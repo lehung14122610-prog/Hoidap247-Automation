@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hoidap247 Automation - Auto giải bài tập bằng AI</title>
+    <meta name="description"
+        content="Extension Chrome để AI tự giải, vẽ hình và nộp bài trên Hoidap247.com. Auto-Router chọn AI theo độ khó, miễn phí mỗi ngày, Pro chỉ từ $2/tháng.">
+    <!-- Google AdSense -->
+    <meta name="google-adsense-account" content="ca-pub-6955977672561820">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6955977672561820"
+        crossorigin="anonymous"></script>
+    <link rel="icon" href="icon/icon48.png" type="image/png">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body data-water="on">
+    <!-- HYDRO BUBBLE ENGINE (bong bóng nước thật, hạt vũ trụ) — mặt nước WebGL do water-engine.js chèn #waterCanvas -->
+    <canvas id="ambientCanvas" class="ambient-canvas"></canvas>
+
+    <!-- 2 QUẢ BÓNG TÍM GÓC MÀN HÌNH: MÀNG ĐÀN HỒI WEBGL (lõm & rung rinh khi lướt chuột) -->
+    <div class="global-blob-container" id="globalBlobContainer">
+        <div class="liquid-blob blob-bottom-left" id="blobBottomLeft"
+            title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-bl">
+                <img id="imgBlobBL" src="images/blob-bottom-left.png" alt="Purple Liquid Glass Bubble Bottom Left"
+                    draggable="false">
+            </div>
+        </div>
+        <div class="liquid-blob blob-top-right" id="blobTopRight"
+            title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-tr">
+                <img id="imgBlobTR" src="images/blob-top-right.png" alt="Purple Liquid Glass Bubble Top Right"
+                    draggable="false">
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="#" class="nav-logo" onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); return false;"
+                title="Cuộn lên đầu trang">
+                <div class="nav-logo-icon">
+                    <img src="icon/icon48.png" alt="Logo" width="28" height="28">
+                </div>
+                <span class="nav-logo-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="#features">Tính năng</a>
+                <a href="#how-it-works">Hướng dẫn</a>
+                <a href="#pricing">Gói dịch vụ</a>
+                <a href="#feedback">Đánh giá</a>
+                <a href="history.html">📊 Lịch sử</a>
+                <a href="/blog">📰 Blog</a>
+            </div>
+            <div class="nav-actions">
+                <!-- Logged out state -->
+                <div id="authLoggedOut">
+                    <a href="/login" class="btn-nav-login" id="loginBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path
+                                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                                fill="#4285F4" />
+                            <path
+                                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                                fill="#34A853" />
+                            <path
+                                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                                fill="#FBBC05" />
+                            <path
+                                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                                fill="#EA4335" />
+                        </svg>
+                        Đăng nhập
+                    </a>
+                </div>
+                <!-- Logged in state -->
+                <div id="authLoggedIn" style="display: none; align-items: center; gap: 6px;">
+                    <div class="user-info-nav" onclick="openDashboardModal()" style="cursor: pointer;"
+                        title="Mở trang cá nhân">
+                        <img id="userAvatar" src="" alt="Avatar" class="user-avatar-small">
+                        <span id="userName" class="user-name-nav"></span>
+                        <span id="userBadge" class="badge badge-free">FREE</span>
+                    </div>
+                    <button class="btn-nav-logout" onclick="signOut()" title="Đăng xuất">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        <span class="logout-text">Đăng xuất</span>
+                    </button>
+                </div>
+                <a href="admin.html" id="adminLink" style="display: none;" class="btn-nav-admin">⚙️ Admin</a>
+            </div>
+            <button class="nav-toggle" id="navToggle" onclick="toggleMobileNav()">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="hero" id="hero">
+        <div class="hero-bg-effects">
+            <div class="hero-glow hero-glow-1"></div>
+            <div class="hero-glow hero-glow-2"></div>
+            <div class="hero-glow hero-glow-3"></div>
+            <div class="hero-grid"></div>
+        </div>
+
+        <div class="hero-content">
+            <div class="hero-badge">🚀 Phiên bản v2.0.0 — AI Powered</div>
+            <h1 class="hero-title">
+                Để AI cày <span class="gradient-text liquid-chrome-text">Hoidap247</span> thay bạn
+            </h1>
+            <p class="hero-subtitle">
+                Bấm một nút — AI tự chọn mô hình hợp độ khó, giải chi tiết từng ý, vẽ hình học chuẩn SGK,
+                gõ đáp án như người thật và tự nộp bài. Toán, Lý, Hóa, Văn, Anh, Tin… đủ mọi môn.
+            </p>
+            <div class="hero-pills" aria-label="Điểm nổi bật">
+                <span class="hero-pill"><i>🧭</i>Auto-Router chọn AI</span>
+                <span class="hero-pill"><i>📐</i>Vẽ hình chuẩn SGK</span>
+                <span class="hero-pill"><i>⌨️</i>Gõ như người thật</span>
+                <span class="hero-pill"><i>🎁</i>Free mỗi ngày</span>
+            </div>
+            <div class="hero-actions">
+                <div class="hero-btn-primary-wrap">
+                    <span class="btn-beam-halo" aria-hidden="true"></span>
+                    <a href="javascript:void(0)" onclick="handleDownloadBtnClick(event)"
+                        class="btn-hero-primary btn-download-loading" id="downloadBtn"
+                        title="Đang kiểm tra kết nối máy chủ..." data-magnetic="true">
+                        <svg class="spin-icon dl-icon" width="17" height="17" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" stroke-dasharray="30" stroke-dashoffset="12" />
+                        </svg>
+                        <span class="dl-text" id="downloadBtnText">Đang kết nối...</span>
+                    </a>
+                </div>
+                <a href="#features" class="btn-hero-secondary" data-magnetic="true">
+                    Xem AI làm việc →
+                </a>
+            </div>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <span class="hero-stat-value" id="totalUsers">1,000+</span>
+                    <span class="hero-stat-label">Người dùng</span>
+                </div>
+                <div class="hero-stat-divider"></div>
+                <div class="hero-stat">
+                    <span class="hero-stat-value">5+</span>
+                    <span class="hero-stat-label">Tầng AI + Auto</span>
+                </div>
+                <div class="hero-stat-divider"></div>
+                <div class="hero-stat">
+                    <span class="hero-stat-value">15+</span>
+                    <span class="hero-stat-label">Môn học</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES SECTION (BENTO) -->
+    <section class="section" id="features">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge">✨ Tính năng</span>
+                <h2 class="section-title">Một extension, <span class="gradient-text">cả bộ công cụ cày top</span></h2>
+                <p class="section-subtitle">Giải bài, vẽ hình, vote, điểm danh — mọi thao tác lặp đi lặp lại trên
+                    Hoidap247 đều đã được tự động hoá.</p>
+            </div>
+            <div class="features-grid bento-grid">
+                <div class="feature-card bento-wide">
+                    <div class="bento-wide-copy">
+                        <span class="feature-tag tag-free">FREE + PRO</span>
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">⚡</div>
+                        <h3>Auto-Loop: quét → giải → nộp, lặp không nghỉ</h3>
+                        <p>Tự tìm câu hỏi mới theo khối lớp & môn, AI giải chi tiết từng ý, gõ vào khung trả lời như
+                            người thật, đếm ngược rồi tự nộp kèm chữ ký. Muốn dừng? Một nút <b>🛑 Hủy</b> là xong.</p>
+                        <ul class="bento-points">
+                            <li>Tốc độ nộp tuỳ chọn, có chế độ nộp tức thì</li>
+                            <li>Terminal hiển thị tiến trình theo thời gian thực</li>
+                            <li>Tự dừng an toàn khi bạn rời Hoidap247</li>
+                        </ul>
+                    </div>
+                    <div class="ai-terminal" id="aiTerminalDemo" aria-hidden="true">
+                        <div class="ai-terminal-bar">
+                            <span></span><span></span><span></span>
+                            <em>Hoidap247 Automation · Terminal</em>
+                        </div>
+                        <div class="ai-terminal-body" id="aiTerminalBody"></div>
+                        <div class="ai-terminal-progress"><i id="aiTerminalProgress"></i></div>
+                    </div>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-free">FREE</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #38bdf8, #0ea5e9);">🪄</div>
+                    <h3>Nút “Giải AI” ngay trên câu hỏi</h3>
+                    <p>Mở Side Panel là nút <b>Giải AI</b> hiện cạnh nút Trả lời. Bấm một cái — AI giải đúng câu bạn
+                        chọn, không cần cấu hình gì thêm.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-free">FREE + PRO</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #a78bfa, #7c3aed);">🧭</div>
+                    <h3>Auto-Router chọn AI thông minh</h3>
+                    <p>Chế độ <b>Auto</b> tự đánh giá độ khó từng câu rồi chọn mô hình & mức suy luận phù hợp — bài dễ
+                        giải nhanh, bài khó suy luận sâu, Usage được dùng hợp lý.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-beta">BETA</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #34d399, #10b981);">📐</div>
+                    <h3>AI Vẽ Hình Toán chuẩn SGK</h3>
+                    <p>Tự dựng hình học phẳng & không gian 3D: nét đứt cạnh khuất, nhãn không đè nhau, nền trắng sạch —
+                        rồi tự đính kèm ảnh vào câu trả lời.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-free">FREE</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #f472b6, #ec4899);">📸</div>
+                    <h3>Đọc đề bằng ảnh, trình bày chuẩn LaTeX</h3>
+                    <p>Đề chụp ảnh, công thức lỗi font đều đọc được. Lời giải hiển thị chuẩn MathJax, code Tin học tự
+                        định dạng thành khối code đẹp.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-pro">PRO</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #fbbf24, #f59e0b);">🎯</div>
+                    <h3>Smart Filter v3 — chỉ giải câu bạn muốn</h3>
+                    <p>Lọc hình học phẳng / không gian, trắc nghiệm A-B-C-D, khoảng số từ, regex & nhóm OR — có Live
+                        Tester xem trước kết quả lọc.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-free">FREE + PRO</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #fb7185, #e11d48);">⭐</div>
+                    <h3>Auto Vote 5★ & Tim, chế độ treo máy</h3>
+                    <p>Xem hồ sơ mục tiêu, chọn câu, rồi để máy tự chạy: ETA thời gian thực, tự gửi bù câu bị trượt, tự
+                        dừng khi phiên đăng nhập có vấn đề.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-zero">0 USAGE</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #22d3ee, #0891b2);">📅</div>
+                    <h3>Điểm danh Daily Quiz miễn phí</h3>
+                    <p>Tự làm bài điểm danh mỗi ngày cho mọi gói — hoàn toàn không trừ Usage, dừng tức thì bất cứ lúc
+                        nào.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-free">FREE</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #c084fc, #9333ea);">✍️</div>
+                    <h3>Ký tên tự động có cá tính</h3>
+                    <p>Đậm / nghiêng / gạch chân, 8 màu có sẵn + bảng màu tự chọn, xem trước trực tiếp — tự gắn cuối mỗi
+                        câu trả lời chuẩn MathJax.</p>
+                </div>
+
+                <div class="feature-card">
+                    <span class="feature-tag tag-free">FREE</span>
+                    <div class="feature-icon" style="background: linear-gradient(135deg, #60a5fa, #2563eb);">🛡️</div>
+                    <h3>Bảo mật & minh bạch</h3>
+                    <p>Đăng nhập Google 1 chạm qua website, không lưu khoá API trên máy. Thanh Usage % hôm nay và lịch
+                        sử giải bài theo lịch luôn rõ ràng.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section section-dark" id="how-it-works">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge">📖 Hướng dẫn</span>
+                <h2 class="section-title">Chỉ <span class="gradient-text">3 bước, chưa tới 2 phút</span></h2>
+                <p class="section-subtitle">Cài một lần, dùng mãi. Bấm vào từng bước để xem hướng dẫn kèm ảnh.</p>
+            </div>
+            <div class="steps-grid steps-flow">
+                <div class="step-card step-card-clickable" onclick="openGuideModal('step1')">
+                    <div class="step-number">01</div>
+                    <div class="step-emoji">📥</div>
+                    <h3>Tải & cài Extension</h3>
+                    <p>Bấm <b>Tải Extension</b>, giải nén, bật <b>Developer Mode</b> tại
+                        <code>chrome://extensions</code> rồi chọn <b>Load unpacked</b>.</p>
+                    <span class="step-detail-btn">Xem chi tiết →</span>
+                </div>
+                <div class="step-card step-card-clickable" onclick="openGuideModal('step2')">
+                    <div class="step-number">02</div>
+                    <div class="step-emoji">🔑</div>
+                    <h3>Đăng nhập Google 1 chạm</h3>
+                    <p>Mở Side Panel, bấm <b>Đăng nhập</b>: website tự xác thực, đồng bộ phiên về extension và đưa bạn
+                        quay lại Hoidap247.</p>
+                    <span class="step-detail-btn">Xem chi tiết →</span>
+                </div>
+                <div class="step-card step-card-clickable" onclick="openGuideModal('step3')">
+                    <div class="step-number">03</div>
+                    <div class="step-emoji">🚀</div>
+                    <h3>Chọn AI & bấm Khởi động</h3>
+                    <p>Chọn <b>Auto</b> (khuyên dùng), khối lớp & môn rồi bấm <b>KHỞI ĐỘNG AUTO</b> — hoặc bấm <b>Giải
+                            AI</b> ngay trên từng câu.</p>
+                    <span class="step-detail-btn">Xem chi tiết →</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GUIDE MODALS -->
+    <div class="guide-modal-overlay" id="guideModalOverlay" onclick="closeGuideModal()">
+        <div class="guide-modal" onclick="event.stopPropagation()">
+            <button class="guide-modal-close" onclick="closeGuideModal()">✕</button>
+            <div class="guide-modal-content" id="guideModalContent"></div>
+        </div>
+    </div>
+
+    <!-- IMAGE LIGHTBOX OVERLAY -->
+    <div class="img-lightbox-overlay" id="imgLightboxOverlay" onclick="closeLightbox()">
+        <button class="img-lightbox-close" onclick="closeLightbox()" title="Đóng">✕</button>
+        <img id="lightboxImg" src="" alt="" onclick="event.stopPropagation()">
+        <div class="img-lightbox-caption" id="lightboxCaption"></div>
+    </div>
+
+    <!-- PRICING -->
+    <section class="section" id="pricing">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge">💎 Gói dịch vụ</span>
+                <h2 class="section-title">Bắt đầu miễn phí, <span class="gradient-text">nâng cấp khi cần bứt tốc</span>
+                </h2>
+                <p class="section-subtitle">Không cần thẻ, không ràng buộc. Pro chỉ từ $2/tháng — rẻ hơn một ly trà sữa.
+                </p>
+            </div>
+            <div class="pricing-grid">
+                <div class="pricing-card">
+                    <div class="pricing-badge">Miễn phí mãi mãi</div>
+                    <h3 class="pricing-name">Free</h3>
+                    <div class="pricing-price">0₫</div>
+                    <p class="pricing-tagline">Đủ để cày đều mỗi ngày</p>
+                    <ul class="pricing-features">
+                        <li><b>Usage hằng ngày</b> ≈ <span data-quota="freeQuestions">10</span> câu AI Standard, tự làm
+                            mới mỗi ngày</li>
+                        <li>Chế độ <b>Auto-Router</b> + AI Standard & AI Pro</li>
+                        <li>Nút Giải AI 1 chạm & Auto-Loop (tối đa <span data-quota="freeLoops">10</span> lượt/lần)</li>
+                        <li>Đọc đề bằng ảnh, LaTeX chuẩn MathJax</li>
+                        <li>AI Vẽ Hình Toán (Beta)</li>
+                        <li>Điểm danh Daily Quiz <b>0 Usage</b></li>
+                        <li>Auto Vote/Tim, Ký tên tự động, Lịch sử giải bài</li>
+                        <li class="is-off">AI Reasoning & Smart Filter v3</li>
+                    </ul>
+                    <button class="btn-pricing" id="freeActionBtn" onclick="handleFreeAction()">Bắt đầu miễn
+                        phí</button>
+                </div>
+                <div class="pricing-card pricing-card-pro">
+                    <div class="pricing-popular">⭐ Được chọn nhiều nhất</div>
+                    <div class="pricing-badge pricing-badge-pro">Nâng cấp</div>
+                    <h3 class="pricing-name">Pro</h3>
+                    <div class="pricing-price-row">
+                        <div class="pricing-price-col">
+                            <div class="pricing-price pricing-price-sm">$2</div>
+                            <div class="pricing-period">/tháng</div>
+                        </div>
+                        <div class="pricing-price-sep"></div>
+                        <div class="pricing-price-col">
+                            <div class="pricing-price pricing-price-sm pricing-price-green">$20</div>
+                            <div class="pricing-period pricing-period-green">/năm <span class="pricing-save">-17%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="pricing-tagline">Cho người muốn leo top thật nhanh</p>
+                    <ul class="pricing-features">
+                        <li><b>Mọi thứ trong Free</b>, cộng thêm:</li>
+                        <li><b><span data-quota="proUsage">Không giới hạn</span></b> Usage AI Standard & AI Pro mỗi ngày
+                        </li>
+                        <li><b>3 tầng AI Reasoning</b>: Standard · Pro · Ultra cho bài khó</li>
+                        <li>Auto-Router tối ưu trên toàn bộ mô hình Pro</li>
+                        <li><b>Smart Filter v3</b>: hình học, trắc nghiệm, số từ, regex</li>
+                        <li>Auto-Loop tối đa <span data-quota="proLoops">100</span> lượt/lần</li>
+                        <li>Ưu tiên hỗ trợ qua Discord & Email</li>
+                    </ul>
+                    <div class="pro-code-input" id="proCodeSection" style="display: flex; gap: 8px; margin-top: 14px;">
+                        <input type="text" id="proCodeInput" class="input-code" placeholder="Nhập mã code Pro..."
+                            style="flex: 1; text-transform: uppercase; font-family: monospace;">
+                        <button class="btn-redeem" onclick="redeemProCode()" style="white-space: nowrap;">Kích
+                            hoạt</button>
+                    </div>
+                    <button class="btn-pricing btn-pricing-pro" id="proActionBtn" onclick="openProRedeemModal()"
+                        style="margin-top: 10px;">💎 Mở Cửa Sổ Nạp Code PRO</button>
+                    <p class="pricing-contact">Để mua code, liên hệ: <a href="mailto:lehung14122610@gmail.com">Email</a>
+                        hoặc <a href="https://discord.com/users/lehungskibidi" target="_blank"
+                            rel="noopener noreferrer">Discord (lehungskibidi)</a></p>
+                </div>
+            </div>
+            <div class="pro-perks">
+                <span class="perk-chip">🤝 Mời bạn bè nhập mã giới thiệu — <b>cả hai +3 ngày PRO</b></span>
+                <span class="perk-chip">🐛 Báo lỗi hữu ích — <b>thưởng 7–30 ngày PRO</b> <a href="/report">Gửi báo cáo
+                        →</a></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-dark" id="faq">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge">❓ Hỏi đáp</span>
+                <h2 class="section-title">Câu hỏi <span class="gradient-text">thường gặp</span></h2>
+            </div>
+            <div class="faq-list">
+                <details class="faq-item">
+                    <summary>Extension có thật sự miễn phí không?</summary>
+                    <p>Có. Gói Free có Usage hằng ngày tự làm mới, dùng được Auto-Router, AI Standard & AI Pro, nút Giải
+                        AI, Auto-Loop và Vẽ Hình. Điểm danh Daily Quiz luôn 0 Usage với mọi gói.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Usage là gì và được tính thế nào?</summary>
+                    <p>Mỗi lần gọi AI trừ một lượng Usage tuỳ mô hình và mức suy luận — AI mạnh hơn tốn nhiều hơn, vẽ
+                        hình tính thêm. Phần trăm Usage còn lại hiển thị ngay trên extension và trang Lịch sử.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Chế độ “Auto” khác gì chọn AI thủ công?</summary>
+                    <p>Auto-Router đọc đề, đánh giá độ khó rồi chọn mô hình + mức suy luận phù hợp trong phạm vi gói của
+                        bạn. Bạn vẫn có thể chọn cố định một tầng AI bất cứ lúc nào.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Dùng có an toàn cho tài khoản Google của tôi không?</summary>
+                    <p>Bạn đăng nhập Google trên website chính thức, phiên được đồng bộ an toàn về extension. Extension
+                        không lưu khoá API trên máy; mọi lệnh gọi AI đi qua máy chủ riêng có xác thực. Khi bạn rời
+                        Hoidap247, extension tự tạm dừng.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Mua Pro như thế nào? Có cách nhận Pro miễn phí không?</summary>
+                    <p>Liên hệ Email hoặc Discord để mua mã, rồi nạp tại “Mở Cửa Sổ Nạp Code PRO” hoặc ngay trong
+                        extension. Bạn cũng có thể nhận Pro miễn phí: mời bạn bè nhập mã giới thiệu (cả hai +3 ngày)
+                        hoặc gửi báo cáo lỗi hữu ích (thưởng 7–30 ngày).</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Dùng được trên trình duyệt nào?</summary>
+                    <p>Khuyên dùng Google Chrome bản mới. Các trình duyệt nhân Chromium có hỗ trợ Side Panel cũng có thể
+                        cài theo cách Load unpacked ở chế độ Developer Mode.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEEDBACK -->
+    <section class="section section-dark" id="feedback">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge">💬 Đánh giá</span>
+                <h2 class="section-title">Người dùng <span class="gradient-text">nói gì?</span></h2>
+            </div>
+            <!-- Feedback Carousel -->
+            <div class="feedback-carousel-wrapper">
+                <button class="feedback-nav-btn feedback-nav-prev" id="fbPrevBtn"
+                    onclick="scrollFeedback(-1)">❮</button>
+                <div class="feedback-carousel" id="feedbackCarousel">
+                    <div class="feedback-carousel-track" id="feedbackTrack">
+                        <!-- Populated by JS -->
+                        <div class="feedback-loading">
+                            <div class="spinner"></div>
+                            <p>Đang tải đánh giá...</p>
+                        </div>
+                    </div>
+                </div>
+                <button class="feedback-nav-btn feedback-nav-next" id="fbNextBtn" onclick="scrollFeedback(1)">❯</button>
+            </div>
+            <!-- Feedback Form -->
+            <div class="feedback-form-section" id="feedbackFormSection">
+                <h3 class="feedback-form-title">✍️ Gửi đánh giá của bạn</h3>
+                <div class="feedback-form-card" id="feedbackForm">
+                    <div id="feedbackLoginPrompt">
+                        <p style="color:var(--text-muted);text-align:center;">Đăng nhập để gửi đánh giá</p>
+                        <button class="btn-pricing" onclick="signInWithGoogle()" style="margin-top:12px;">Đăng
+                            nhập</button>
+                    </div>
+                    <div id="feedbackFormContent" style="display:none;">
+                        <div class="fb-form-row"
+                            style="display:flex;align-items:center;gap:10px;background:var(--bg-elevated);padding:10px 14px;border-radius:8px;border:1px solid var(--border);margin-bottom:12px;">
+                            <img id="fbUserAvatar" src=""
+                                style="width:28px;height:28px;border-radius:50%;border:2px solid var(--accent);"
+                                onerror="this.style.display='none'">
+                            <span id="fbUserDisplayName"
+                                style="font-size:13px;font-weight:600;color:var(--text-primary);"></span>
+                        </div>
+                        <div class="fb-form-row">
+                            <label>Đánh giá</label>
+                            <div class="fb-stars" id="fbStars">
+                                <span class="fb-star" data-val="1">☆</span>
+                                <span class="fb-star" data-val="2">☆</span>
+                                <span class="fb-star" data-val="3">☆</span>
+                                <span class="fb-star" data-val="4">☆</span>
+                                <span class="fb-star" data-val="5">☆</span>
+                            </div>
+                        </div>
+                        <div class="fb-form-row">
+                            <label>Nội dung</label>
+                            <textarea id="fbText" class="fb-textarea" placeholder="Chia sẻ trải nghiệm của bạn..."
+                                rows="3" maxlength="500"></textarea>
+                        </div>
+                        <button class="btn-pricing btn-pricing-pro" id="fbSubmitBtn" onclick="submitWebFeedback()"
+                            style="margin-top:12px;">Gửi đánh giá</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DASHBOARD MODAL (REFERRAL SYSTEM) -->
+    <div class="guide-modal-overlay" id="dashboardModalOverlay" onclick="closeDashboardModal()">
+        <div class="guide-modal" onclick="event.stopPropagation()" style="max-width: 500px;">
+            <button class="guide-modal-close" onclick="closeDashboardModal()">✕</button>
+            <div class="guide-modal-content" style="padding: 20px;">
+                <h2 style="margin-bottom: 20px; font-size: 24px; text-align: center;"><span class="gradient-text">Trang
+                        Cá Nhân</span></h2>
+
+                <!-- QUÀ TẶNG BÁO CÁO LỖI (HIỂN THỊ KHI CÓ MÃ CODE PRO THƯỞNG) -->
+                <div id="dashboardBugRewardsBox" class="modal-card-box"
+                    style="display: none; border-color: rgba(251, 191, 36, 0.42); background: rgba(251, 191, 36, 0.06); margin-bottom: 14px;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <h3 style="font-size: 15px; margin: 0; color: #fbbf24;">🎁 Quà Tặng Báo Cáo Lỗi</h3>
+                        <a href="/report"
+                            style="font-size: 11px; color: var(--neon-blue); text-decoration: none; font-weight: 600;">Xem
+                            tất cả →</a>
+                    </div>
+                    <div id="dashboardBugRewardsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                </div>
+
+                <div class="modal-card-box">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h3 style="font-size: 16px; margin: 0; color: var(--neon-blue);">🎁 Mã Giới Thiệu Của Bạn</h3>
+                        <span id="referralStatusBadge"
+                            style="display: none; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: rgba(239, 68, 68, 0.15); color: var(--neon-red); font-weight: 700;">Tạm
+                            Đóng</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Chia sẻ mã này cho bạn
+                        bè. Khi họ nhập mã, <b>cả hai</b> sẽ được tặng +3 ngày PRO miễn phí!</p>
+                    <div class="code-action-row">
+                        <input type="text" id="myReferralCode" class="input-code code-display" readonly
+                            value="ĐANG TẢI...">
+                        <button class="btn-copy-action" id="copyReferralBtn" onclick="copyReferralCode()"
+                            title="Sao chép mã">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            <span>Sao chép</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FORM NHẬP MÃ GIỚI THIỆU -->
+                <div id="referralInputSection" class="modal-card-box">
+                    <h3 style="font-size: 16px; margin-bottom: 10px; color: var(--neon-green);">🤝 Nhập Mã Giới Thiệu
+                    </h3>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Bạn được bạn bè giới
+                        thiệu? Nhập mã của họ vào đây để nhận ngay +3 ngày PRO.</p>
+                    <div style="display: flex; gap: 10px; flex-direction: column;">
+                        <input type="text" id="friendReferralCode" class="input-code"
+                            placeholder="Nhập mã giới thiệu (ví dụ: REF-A83B)">
+                        <button class="btn-pricing btn-pricing-pro" id="submitReferralBtn"
+                            onclick="submitReferralCode()">Xác Nhận</button>
+                    </div>
+                </div>
+
+                <!-- THÔNG BÁO TẠM TẮT HỆ THỐNG MÃ GIỚI THIỆU -->
+                <div id="referralDisabledNotice" class="referral-notice-box" style="display: none;">
+                    <div style="font-size: 24px; margin-bottom: 6px;">⏸️</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #f87171; margin-bottom: 4px;">Tính Năng Đang
+                        Tạm Đóng</div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.5;">Hệ thống mã giới
+                        thiệu hiện đang tạm thời bị tắt bởi Quản trị viên. Vui lòng quay lại sau!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRO REDEEM MODAL (MODAL NẠP MÃ CODE PRO CHUYÊN DỤNG TRÊN WEB) -->
+    <div class="guide-modal-overlay" id="proRedeemModalOverlay" onclick="closeProRedeemModal()">
+        <div class="guide-modal" onclick="event.stopPropagation()" style="max-width: 440px;">
+            <button class="guide-modal-close" onclick="closeProRedeemModal()">✕</button>
+            <div class="guide-modal-content" style="padding: 24px;">
+                <div style="text-align: center; margin-bottom: 18px;">
+                    <div style="font-size: 28px; margin-bottom: 6px;">💎</div>
+                    <h2 style="font-size: 20px; font-weight: 800; margin: 0 0 6px 0;"><span class="gradient-text">Kích
+                            Hoạt Mã Pro</span></h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 0; line-height: 1.5;">Mở khóa không
+                        giới hạn số câu hỏi, suy luận AI cao cấp và nhận diện ảnh.</p>
+                </div>
+
+                <!-- Trạng thái tài khoản người dùng -->
+                <div id="proModalUserStatus" class="modal-card-box"
+                    style="padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <img id="proModalAvatar" src="icon/icon48.png"
+                            style="width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent);">
+                        <div>
+                            <div id="proModalUserName"
+                                style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Chưa đăng nhập
+                            </div>
+                            <div id="proModalUserExpiry" style="font-size: 11px; color: var(--text-muted);">Đăng nhập để
+                                liên kết mã PRO</div>
+                        </div>
+                    </div>
+                    <span id="proModalBadge" class="badge badge-free">FREE</span>
+                </div>
+
+                <!-- Form nạp mã -->
+                <div id="proModalRedeemForm">
+                    <div style="margin-bottom: 12px;">
+                        <input type="text" id="modalProCodeInput" class="input-code"
+                            placeholder="Nhập mã code Pro (VD: PRO-1M-ABCXYZ)..."
+                            style="width: 100%; box-sizing: border-box; text-align: center; font-size: 15px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-family: monospace;">
+                    </div>
+                    <button class="btn-pricing btn-pricing-pro" id="modalRedeemBtn" onclick="redeemProCodeFromModal()"
+                        style="width: 100%; font-size: 14px; font-weight: 700; padding: 12px; margin-top: 0;">
+                        Xác Nhận Kích Hoạt
+                    </button>
+                    <div id="modalProRedeemMsg"
+                        style="margin-top: 10px; font-size: 12.5px; text-align: center; display: none;"></div>
+                </div>
+
+                <!-- Footer liên hệ mua code -->
+                <div
+                    style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--text-muted); line-height: 1.6;">
+                    Chưa có mã code Pro? Mua trực tiếp chỉ từ $2/tháng:<br>
+                    📧 <a href="mailto:lehung14122610@gmail.com" style="color: var(--accent-light);">Email</a> •
+                    💬 <a href="https://discord.com/users/lehungskibidi" target="_blank" rel="noopener noreferrer"
+                        style="color: var(--accent-light);">Discord: lehungskibidi</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER (ĐẲNG CẤP APPLE x GOOGLE — BỐ CỤC 3 CỘT TINH TẾ) -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand-col">
+                    <a href="#" class="footer-brand"
+                        onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); return false;"
+                        title="Cuộn lên đầu trang">
+                        <div class="footer-brand-icon">
+                            <img src="icon/icon48.png" alt="Logo" width="18" height="18">
+                        </div>
+                        <span class="footer-brand-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+                    </a>
+                    <p class="footer-desc">Tiện ích AI giải bài tập thông minh, chính xác và tự động trên Hoidap247.com.
+                        Thiết kế bởi Lê Hưng.</p>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Khám Phá</h4>
+                    <div class="footer-col-links">
+                        <a href="/blog">📰 Blog &amp; Tin tức</a>
+                        <a href="history.html">📊 Lịch sử giải bài</a>
+                        <a href="/report">🐛 Báo cáo lỗi</a>
+                        <a href="/hoidap-bug">🛡️ Báo Bug Hoidap247</a>
+                        <a href="terms.html">📜 Điều khoản & Bảo mật</a>
+                    </div>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Liên Hệ & Tiện Ích</h4>
+                    <div class="footer-col-links">
+                        <a href="mailto:lehung14122610@gmail.com">📧 lehung14122610@gmail.com</a>
+                        <a href="https://discord.com/users/lehungskibidi" target="_blank" rel="noopener noreferrer">💬
+                            Discord: lehungskibidi</a>
+                        <a href="https://hoidap247.com" target="_blank" rel="noopener noreferrer">🌐 Website
+                            Hoidap247</a>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px;">
+                            <button id="graphicsToggleBtn" onclick="toggleGraphicsMode()" class="btn-sound-mini"
+                                title="Chuyển chế độ đồ họa (Tự động thích ứng GPU)">✨ Đồ họa: Tự động</button>
+                            <button id="soundToggleBtn" onclick="toggleHapticSound()" class="btn-sound-mini active"
+                                title="Bật/Tắt âm thanh click & vỡ bóng">🔊 Âm thanh: Bật</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 Hoidap247 Automation. Toàn bộ quyền được bảo lưu. Phát triển bởi Lê Hưng.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="water-engine.js"></script>
+    <script src="interactive-ui.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="ext-sso-client.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

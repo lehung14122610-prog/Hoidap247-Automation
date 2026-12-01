@@ -1,0 +1,109 @@
+// ==============================================================================
+// FIRESTORE SECURITY RULES — CANONICAL RULES (Zero-Trust Locked Down Backend Architecture)
+// ==============================================================================
+// ĐÂY LÀ FILE RULES DUY NHẤT CỦA TOÀN BỘ HỆ THỐNG HOIDAP AUTOMATION.
+// Firebase Console chỉ có 1 tab Rules duy nhất.
+// Copy toàn bộ nội dung file này và dán vào Firebase Console:
+// https://console.firebase.google.com/project/extension-973b3/firestore/rules
+//
+// NGUYÊN TẮC ZERO-TRUST:
+// - Cloudflare Worker Backend dùng Google Cloud Service Account (có quyền Admin SDK bypass rules).
+// - Toàn bộ client (Website, Admin Dashboard, Extension) thao tác ghi dữ liệu qua Worker API.
+// - Khóa chặt mọi quyền can thiệp trái phép từ client vào Database.
+// ==============================================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: Super Admin
+    function isSuperAdmin() {
+      return request.auth != null && request.auth.token.email == 'lehung14122610@gmail.com';
+    }
+
+    // ====== CONFIG MAIN ======
+    // Cho phép đọc public, ghi chỉ Super Admin hoặc Worker Service Account
+    match /config/main {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // ====== CONFIG SECRETS — API KEYS ======
+    // Khóa chặt với client, API keys được mã hóa và lưu tại Cloudflare Worker KV
+    match /config/secrets {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ====== FEEDBACKS ======
+    // Đọc public cho website hiển thị, ghi chỉ qua Worker API POST /api/v2/feedback
+    match /feedbacks/{feedbackId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
+    // ====== USERS ======
+    // User profile, referral code, Pro expiration. Mọi thao tác bootstrap/update được bảo vệ qua Worker API
+    match /users/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isSuperAdmin());
+      allow write: if isSuperAdmin();
+    }
+
+    // ====== PRO CODES & REFERRALS ======
+    // Quản lý và kích hoạt qua Worker API /api/v2/pro-codes
+    match /proCodes/{code} {
+      allow read, write: if isSuperAdmin();
+    }
+    match /referralCodes/{code} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ====== USAGE TRACKING ======
+    // Quản lý qua Worker API GET/POST /api/v2/me/usage
+    match /usage/{uid} {
+      allow read, write: if isSuperAdmin();
+    }
+    match /usage/{uid}/daily/{date} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ====== SUBMISSIONS ======
+    // Lưu lịch sử bài giải, chống spam qua Worker API POST /api/v2/submissions
+    match /submissions/{subId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ====== VOTE BLACKLIST ======
+    // Quản lý qua Worker API /api/v2/votes/blacklist
+    match /voteBlacklist/{docId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ====== DAILY QUIZ QUESTIONS & CANDIDATES ======
+    // Tra cứu và kiểm duyệt qua Worker API /api/v2/daily-questions
+    match /daily_questions/{questionId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+    match /dailyQuestionCandidates/{candidateId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ====== CHANGE REQUESTS & RELEASES ======
+    match /changeRequests/{requestId} {
+      allow read, write: if isSuperAdmin();
+    }
+    match /extensionReleases/{releaseId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ====== AI METRICS ======
+    match /ai_metrics/{metricId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // ====== MẶC ĐỊNH KHÓA TẤT CẢ CÒN LẠI ======
+    match /{document=**} {
+      allow read, write: if isSuperAdmin();
+    }
+  }
+}

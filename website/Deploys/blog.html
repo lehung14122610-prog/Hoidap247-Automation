@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog &amp; Tin Tức — Hoidap247 Automation</title>
+    <meta name="description" content="Cập nhật tính năng mới, hướng dẫn sử dụng, mẹo giải bài AI và chia sẻ từ đội ngũ Hoidap247 Automation.">
+    <meta name="google-adsense-account" content="ca-pub-6955977672561820">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6955977672561820" crossorigin="anonymous"></script>
+    <link rel="icon" href="/icon/icon48.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/blog.css">
+</head>
+<body class="blog-page-body">
+    <canvas id="ambientCanvas" class="ambient-canvas"></canvas>
+
+    <div class="global-blob-container" id="globalBlobContainer">
+        <svg class="blob-filters" style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+            <defs>
+                <filter id="liquidWaveBL" x="-25%" y="-25%" width="150%" height="150%">
+                    <feTurbulence id="turbBL" type="turbulence" baseFrequency="0.025 0.025" numOctaves="2" result="turb" />
+                    <feDisplacementMap id="dispBL" in="SourceGraphic" in2="turb" scale="0" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+                <filter id="liquidWaveTR" x="-25%" y="-25%" width="150%" height="150%">
+                    <feTurbulence id="turbTR" type="turbulence" baseFrequency="0.025 0.025" numOctaves="2" result="turb" />
+                    <feDisplacementMap id="dispTR" in="SourceGraphic" in2="turb" scale="0" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+            </defs>
+        </svg>
+        <div class="liquid-blob blob-bottom-left" id="blobBottomLeft" title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-bl">
+                <img id="imgBlobBL" src="/images/blob-bottom-left.png" alt="Purple Liquid Glass Bubble Bottom Left" draggable="false">
+            </div>
+        </div>
+        <div class="liquid-blob blob-top-right" id="blobTopRight" title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-tr">
+                <img id="imgBlobTR" src="/images/blob-top-right.png" alt="Purple Liquid Glass Bubble Top Right" draggable="false">
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="/index.html" class="nav-logo" title="Trang chủ Hoidap247 Automation">
+                <div class="nav-logo-icon">
+                    <img src="/icon/icon48.png" alt="Logo" width="28" height="28">
+                </div>
+                <span class="nav-logo-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="/index.html#features">Tính năng</a>
+                <a href="/index.html#how-it-works">Hướng dẫn</a>
+                <a href="/index.html#pricing">Gói dịch vụ</a>
+                <a href="/index.html#feedback">Đánh giá</a>
+                <a href="/history.html">📊 Lịch sử</a>
+                <a href="/blog" class="active" style="color: #38bdf8; font-weight: 700;">📰 Blog</a>
+            </div>
+            <div class="nav-actions">
+                <div id="authLoggedOut">
+                    <button type="button" class="btn-nav-login" id="navLoginBtn" onclick="blogSignIn()">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Đăng nhập
+                    </button>
+                </div>
+                <div id="authLoggedIn" style="display: none; align-items: center; gap: 8px;">
+                    <div class="user-info-nav" style="cursor: default;">
+                        <img id="userAvatar" src="/icon/icon48.png" alt="Avatar" class="user-avatar-small">
+                        <span id="userName" class="user-name-nav"></span>
+                        <span id="userBadge" class="badge badge-free">FREE</span>
+                    </div>
+                    <button type="button" class="btn-nav-logout" onclick="blogSignOut()" style="margin-left: 6px;">Đăng xuất</button>
+                </div>
+                <a href="/admin.html" id="adminLink" style="display: none;" class="btn-nav-admin">⚙️ Admin</a>
+            </div>
+            <button type="button" class="nav-toggle" id="navToggle" onclick="toggleMobileNavBlog()" aria-label="Mở menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="blog-main">
+        <!-- VIEW 1: CLEAN EDITORIAL BLOG FEED -->
+        <section id="blogFeedView" class="blog-container">
+            <header class="blog-hero">
+                <div class="blog-hero-text">
+                    <span class="blog-eyebrow">Blog &amp; Tin tức</span>
+                    <h1 class="blog-title">Bài viết từ <span class="gradient-text">Hoidap247 Automation</span></h1>
+                    <p class="blog-subtitle">Cập nhật tính năng mới, hướng dẫn sử dụng và chia sẻ từ đội ngũ phát triển.</p>
+                </div>
+                <div id="blogStaffActions" class="blog-staff-actions" style="display: none;">
+                    <button type="button" class="btn-blog-write" onclick="openBlogStudio()">✍️ Viết bài mới</button>
+                </div>
+            </header>
+
+            <div id="blogFeedLoading" class="blog-loading-box">
+                <div class="blog-spinner"></div>
+                <span>Đang tải bài viết...</span>
+            </div>
+
+            <div id="blogList" class="blog-list"></div>
+
+            <div id="blogEmptyState" class="blog-empty-state" style="display: none;">
+                <div class="blog-empty-ico">📝</div>
+                <h3>Chưa có bài viết nào</h3>
+                <p>Bài viết mới từ Admin và Cộng tác viên sẽ xuất hiện tại đây.</p>
+            </div>
+        </section>
+
+        <!-- VIEW 2: CLEAN MAGAZINE ARTICLE READER + COMMENTS -->
+        <section id="blogArticleView" class="blog-article-container" style="display: none;">
+            <div class="article-topbar">
+                <button type="button" class="blog-back-btn" onclick="navigateToBlogFeed()">← Quay lại Blog</button>
+                <div id="articleOwnerActions" class="article-owner-actions" style="display: none;"></div>
+            </div>
+
+            <article class="article-sheet" id="articleCard">
+                <header class="article-header">
+                    <div class="article-eyebrow-row">
+                        <div class="article-badges-row" id="articleBadgesRow"></div>
+                        <span class="article-date-meta" id="articleDateMeta"></span>
+                    </div>
+                    <h1 class="article-title" id="articleTitle"></h1>
+                    <p class="article-excerpt" id="articleExcerpt" style="display: none;"></p>
+
+                    <div class="article-author-line">
+                        <img id="articleAuthorAvatar" src="/icon/icon48.png" alt="Avatar">
+                        <span id="articleAuthorName" class="article-author-name"></span>
+                        <span id="articleAuthorRoleBadge" class="blog-role-badge"></span>
+                    </div>
+                </header>
+
+                <div id="articleCoverWrap" class="article-cover-wrap" style="display: none;">
+                    <img id="articleCoverImg" src="" alt="Ảnh bìa bài viết" onclick="openArticleImageLightbox(this.src)">
+                </div>
+
+                <details id="articleTocWrap" class="article-toc-inline" style="display: none;">
+                    <summary>📑 Mục lục bài viết</summary>
+                    <nav id="articleTocList" class="article-toc-list"></nav>
+                </details>
+
+                <div id="articleBody" class="article-body"></div>
+
+                <div id="articleTagsRow" class="article-tags-row"></div>
+
+                <!-- Single Logical Action Bar -->
+                <div class="article-reaction-bar">
+                    <div class="article-reaction-left">
+                        <button type="button" id="articleLikeBtn" class="article-like-btn" onclick="toggleCurrentPostLike()">
+                            <span class="heart-ico">🤍</span>
+                            <span id="articleLikesBtnCount">0</span>
+                        </button>
+                        <a href="#commentsSection" class="article-metric-pill" title="Bình luận">💬 <span id="articleCommentsStat">0</span></a>
+                        <span class="article-metric-pill" title="Lượt xem">👁️ <span id="articleViewsCount">0</span></span>
+                    </div>
+                    <button type="button" class="article-share-btn" onclick="copyCurrentPostLink()">🔗 Chia sẻ</button>
+                </div>
+
+                <!-- Comments Section -->
+                <section class="comments-section" id="commentsSection">
+                    <div class="comments-header">
+                        <h2>Bình luận (<span id="commentsHeaderCount">0</span>)</h2>
+                    </div>
+
+                    <div id="commentBanNotice" class="comment-ban-notice" style="display: none;"></div>
+
+                    <div id="commentLoginPrompt" class="comment-login-prompt" style="display: none;">
+                        <span>Đăng nhập để bình luận, trả lời hoặc thả tim bình luận.</span>
+                        <button type="button" class="btn-blog-write" onclick="blogSignIn()">Đăng nhập Google</button>
+                    </div>
+
+                    <div id="commentComposerBox" class="comment-composer" style="display: none;">
+                        <img id="commentUserAvatar" src="/icon/icon48.png" alt="Avatar" class="comment-avatar">
+                        <div class="comment-composer-main">
+                            <textarea id="commentInput" class="comment-textarea" rows="3" maxlength="2000" placeholder="Viết bình luận của bạn... (Ctrl+Enter để gửi)"></textarea>
+                            <div class="comment-composer-foot">
+                                <div class="comment-emoji-bar">
+                                    <button type="button" onclick="appendCommentEmoji('👍')">👍</button>
+                                    <button type="button" onclick="appendCommentEmoji('❤️')">❤️</button>
+                                    <button type="button" onclick="appendCommentEmoji('🔥')">🔥</button>
+                                    <button type="button" onclick="appendCommentEmoji('🎉')">🎉</button>
+                                    <button type="button" onclick="appendCommentEmoji('😂')">😂</button>
+                                    <button type="button" onclick="appendCommentEmoji('🤔')">🤔</button>
+                                </div>
+                                <button type="button" id="submitCommentBtn" class="btn-blog-primary" onclick="submitBlogComment()">Gửi bình luận</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="commentsList" class="comments-list"></div>
+                </section>
+            </article>
+        </section>
+    </main>
+
+    <!-- CLEAN NOTION-STYLE BLOG STUDIO + AI STUDIO PANEL -->
+    <div id="blogStudioOverlay" class="studio-overlay" style="display: none;">
+        <div class="studio-shell" id="studioShell">
+            <!-- Top Bar (1 clean row) -->
+            <header class="studio-header">
+                <div class="studio-header-left">
+                    <button type="button" class="studio-btn" onclick="closeBlogStudio()">← Thoát</button>
+                    <span class="studio-mode-title" id="studioModeTitle">Soạn bài mới</span>
+                    <span class="studio-live-stats" id="studioLiveStats">0 từ · 0 ảnh</span>
+                </div>
+                <div class="studio-header-actions">
+                    <button type="button" class="studio-btn" id="studioSettingsToggleBtn" onclick="toggleStudioSettings()">⚙️ Cài đặt bài</button>
+                    <button type="button" class="studio-btn" id="studioPreviewBtn" onclick="toggleStudioPreviewMode()">👁️ Xem trước</button>
+                    <button type="button" class="studio-btn" id="studioSourceBtn" onclick="toggleStudioHtmlSource()">⟨/⟩ HTML</button>
+                    <button type="button" class="studio-btn active" id="studioAiToggleBtn" onclick="toggleStudioAiPanel()">✨ AI Studio</button>
+                    <button type="button" class="studio-btn" onclick="saveBlogPost('draft')">Lưu nháp</button>
+                    <button type="button" class="btn-blog-primary" id="studioPublishBtn" onclick="saveBlogPost('published')">Đăng bài</button>
+                </div>
+            </header>
+
+            <div class="studio-workspace">
+                <!-- Left: Clean Toolbar + Collapsible Settings + Airy Writing Sheet -->
+                <div class="studio-editor-col">
+                    <!-- Collapsible Post Settings Drawer -->
+                    <div id="studioSettingsDrawer" class="studio-settings-drawer" style="display: none;">
+                        <div class="studio-settings-grid">
+                            <div class="studio-field">
+                                <label>Đường dẫn (Slug)</label>
+                                <input type="text" id="postSlugInput" class="studio-input" maxlength="100" placeholder="tu-dong-theo-tieu-de">
+                            </div>
+                            <div class="studio-field">
+                                <label>Danh mục</label>
+                                <select id="postCategoryInput" class="studio-input">
+                                    <option value="update">Cập nhật</option>
+                                    <option value="guide">Hướng dẫn</option>
+                                    <option value="tips">Mẹo hay</option>
+                                    <option value="ai">AI Studio</option>
+                                    <option value="showcase">Chia sẻ</option>
+                                    <option value="general">Chung</option>
+                                </select>
+                            </div>
+                            <div class="studio-field">
+                                <label>Tags (cách nhau dấu phẩy)</label>
+                                <input type="text" id="postTagsInput" class="studio-input" placeholder="hoidap247, ai, huong-dan">
+                            </div>
+                            <div class="studio-field">
+                                <label>Hiển thị</label>
+                                <label class="studio-check-pill">
+                                    <input type="checkbox" id="postPinnedInput">
+                                    <span>Ghim lên đầu trang</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="studio-settings-grid-2">
+                            <div class="studio-field">
+                                <label>Mô tả ngắn (Excerpt)</label>
+                                <input type="text" id="postExcerptInput" class="studio-input" maxlength="500" placeholder="Tự động trích đoạn đầu nếu bỏ trống...">
+                            </div>
+                            <div class="studio-field">
+                                <label>Ảnh bìa (Cover)</label>
+                                <div class="studio-cover-input-row">
+                                    <input type="text" id="postCoverInput" class="studio-input" placeholder="Dán URL ảnh hoặc bấm Tải bìa...">
+                                    <button type="button" class="studio-btn-nowrap" onclick="triggerCoverUpload()">⬆️ Tải bìa</button>
+                                    <button type="button" class="studio-btn-nowrap" onclick="toggleMediaDrawer()">📚 Kho ảnh</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slim Single-Row Formatting Bar -->
+                    <div class="studio-toolbar" id="studioToolbar">
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('undo')" title="Hoàn tác">↶</button>
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('redo')" title="Làm lại">↷</button>
+                        <span class="tb-sep"></span>
+                        <select class="tb-select" id="tbHeadingSelect" onchange="applyBlockFormat(this.value); this.value='p';" title="Cỡ tiêu đề">
+                            <option value="p">Văn bản</option>
+                            <option value="h1">Tiêu đề H1</option>
+                            <option value="h2">Tiêu đề H2</option>
+                            <option value="h3">Tiêu đề H3</option>
+                        </select>
+                        <span class="tb-sep"></span>
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('bold')" title="Đậm"><b>B</b></button>
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('italic')" title="Nghiêng"><i>I</i></button>
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('underline')" title="Gạch chân"><u>U</u></button>
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('strikeThrough')" title="Gạch ngang"><s>S</s></button>
+                        <button type="button" class="tb-btn" onclick="insertInlineCode()" title="Code inline">&lt;/&gt;</button>
+                        <label class="tb-color-btn" title="Màu chữ">
+                            <span>A</span>
+                            <input type="color" id="tbForeColor" value="#38bdf8" oninput="execEditorCmd('foreColor', this.value)">
+                        </label>
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('removeFormat')" title="Xóa định dạng">🧹</button>
+                        <span class="tb-sep"></span>
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('insertUnorderedList')" title="Danh sách">• List</button>
+                        <button type="button" class="tb-btn" onclick="execEditorCmd('insertOrderedList')" title="Danh sách số">1. List</button>
+                        <button type="button" class="tb-btn" onclick="insertChecklist()" title="Checklist">☑</button>
+                        <button type="button" class="tb-btn" onclick="insertBlockquote()" title="Trích dẫn">❝</button>
+                        <span class="tb-sep"></span>
+                        <button type="button" class="tb-btn tb-btn-accent" onclick="triggerUnlimitedMediaUpload()" title="Tải ảnh không giới hạn (hỗ trợ chọn nhiều ảnh, kéo-thả & Ctrl+V)">🖼️ Thêm ảnh</button>
+                        <button type="button" class="tb-btn" onclick="toggleMediaDrawer()" title="Kho ảnh đã tải">📚 Kho ảnh</button>
+                        <button type="button" class="tb-btn" onclick="openCalloutPrompt()" title="Hộp ghi chú">💡 Ghi chú</button>
+                        <button type="button" class="tb-btn" onclick="openCodeBlockPrompt()" title="Khối Code">💻 Code</button>
+                        <button type="button" class="tb-btn" onclick="openTablePrompt()" title="Chèn Bảng">📊 Bảng</button>
+                        <button type="button" class="tb-btn" onclick="insertLinkPrompt()" title="Chèn Link">🔗</button>
+                        <button type="button" class="tb-btn" onclick="insertHrDivider()" title="Đường kẻ">―</button>
+                        <button type="button" class="tb-btn" onclick="toggleFindReplaceBar()" title="Tìm & thay thế">🔍</button>
+                    </div>
+
+                    <!-- Find & Replace Bar -->
+                    <div id="studioFindBar" class="studio-find-bar" style="display: none;">
+                        <input type="text" id="findTextInput" class="studio-input" placeholder="Tìm...">
+                        <input type="text" id="replaceTextInput" class="studio-input" placeholder="Thay thế...">
+                        <button type="button" class="studio-btn-nowrap" onclick="runEditorFindReplace(false)">Thay 1</button>
+                        <button type="button" class="studio-btn-nowrap" onclick="runEditorFindReplace(true)">Tất cả</button>
+                        <button type="button" class="studio-btn-nowrap" onclick="toggleFindReplaceBar()">✕</button>
+                    </div>
+
+                    <!-- Media Library Drawer -->
+                    <div id="studioMediaDrawer" class="studio-media-drawer" style="display: none;">
+                        <div class="media-drawer-head">
+                            <span>Kho ảnh bài viết (<b id="mediaDrawerCount">0</b> ảnh — Không giới hạn)</span>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" class="studio-btn-nowrap" onclick="triggerUnlimitedMediaUpload()">+ Tải thêm ảnh</button>
+                                <button type="button" class="studio-btn-nowrap" onclick="toggleMediaDrawer()">✕</button>
+                            </div>
+                        </div>
+                        <div id="mediaDrawerGrid" class="media-drawer-grid"></div>
+                    </div>
+
+                    <!-- Clean Airy Writing Canvas -->
+                    <div class="studio-canvas-wrap" id="studioCanvasWrap">
+                        <div class="studio-rich-pane" id="studioRichPane">
+                            <div class="studio-sheet">
+                                <input type="text" id="postTitleInput" class="studio-paper-title" maxlength="200" placeholder="Tiêu đề bài viết..." oninput="onStudioTitleInput()">
+                                <div id="postRichEditor" class="studio-rich-editor article-body" contenteditable="true"
+                                     data-placeholder="Bắt đầu viết nội dung tại đây... Bạn có thể kéo-thả hoặc Ctrl+V bao nhiêu ảnh tùy thích."></div>
+                                <textarea id="postHtmlSource" class="studio-html-source" style="display: none;" placeholder="<h2>Mã nguồn HTML...</h2>"></textarea>
+                            </div>
+
+                            <!-- Floating Image Popover -->
+                            <div id="imageFloatPopover" class="img-float-popover" style="display: none;">
+                                <button type="button" onclick="resizeSelectedImage('25%')">25%</button>
+                                <button type="button" onclick="resizeSelectedImage('50%')">50%</button>
+                                <button type="button" onclick="resizeSelectedImage('75%')">75%</button>
+                                <button type="button" onclick="resizeSelectedImage('100%')">100%</button>
+                                <span class="pop-sep"></span>
+                                <button type="button" onclick="alignSelectedImage('left')" title="Căn trái">⬅</button>
+                                <button type="button" onclick="alignSelectedImage('center')" title="Căn giữa">⬌</button>
+                                <button type="button" onclick="alignSelectedImage('right')" title="Căn phải">➡</button>
+                                <span class="pop-sep"></span>
+                                <button type="button" onclick="editSelectedImageCaption()">Chú thích</button>
+                                <button type="button" onclick="setSelectedImageAsCover()">Đặt làm bìa</button>
+                                <button type="button" class="is-danger" onclick="removeSelectedImage()">🗑️</button>
+                            </div>
+                        </div>
+
+                        <div id="studioSplitPreview" class="studio-split-preview article-body" style="display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Google AI Studio Detailed Assistant -->
+                <aside class="studio-ai-panel" id="studioAiPanel">
+                    <div class="ai-panel-head">
+                        <div>
+                            <div class="ai-panel-title">✨ Google AI Studio</div>
+                            <div class="ai-panel-sub">Chọn Model &amp; tinh chỉnh tham số chi tiết</div>
+                        </div>
+                        <button type="button" class="studio-btn-nowrap" onclick="loadBlogAiModels(true)" title="Làm mới danh sách model">🔄</button>
+                    </div>
+
+                    <div class="ai-panel-body">
+                        <div class="ai-field">
+                            <label>🤖 Model AI Studio</label>
+                            <select id="aiStudioModelSelect" class="studio-input" onchange="onAiStudioModelChange()"></select>
+                            <div id="aiStudioModelLimits" class="ai-model-meta">Đang tải danh sách model...</div>
+                        </div>
+
+                        <div class="ai-params-grid">
+                            <div class="ai-field">
+                                <label>🧠 Thinking Level</label>
+                                <select id="aiStudioThinkingSelect" class="studio-input"></select>
+                            </div>
+                            <div class="ai-field">
+                                <label>🎭 Văn phong (Tone)</label>
+                                <select id="aiStudioToneSelect" class="studio-input">
+                                    <option value="chuyên nghiệp, mạch lạc, giàu giá trị thực tiễn">Chuyên nghiệp</option>
+                                    <option value="thân thiện, gần gũi, dễ hiểu cho học sinh">Thân thiện</option>
+                                    <option value="sáng tạo, thu hút, kể chuyện lôi cuốn">Sáng tạo</option>
+                                    <option value="kỹ thuật chuyên sâu, chuẩn xác thuật ngữ">Kỹ thuật</option>
+                                    <option value="ngắn gọn, súc tích, đi thẳng vào trọng tâm">Súc tích</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="ai-params-grid">
+                            <div class="ai-field">
+                                <label>🌡️ Temperature: <b id="aiTempVal">0.70</b></label>
+                                <input type="range" id="aiStudioTempRange" min="0" max="2" step="0.05" value="0.7" oninput="document.getElementById('aiTempVal').textContent=Number(this.value).toFixed(2)">
+                            </div>
+                            <div class="ai-field">
+                                <label>🎯 Top-P: <b id="aiTopPVal">0.95</b></label>
+                                <input type="range" id="aiStudioTopPRange" min="0.1" max="1" step="0.05" value="0.95" oninput="document.getElementById('aiTopPVal').textContent=Number(this.value).toFixed(2)">
+                            </div>
+                        </div>
+
+                        <div class="ai-params-grid">
+                            <div class="ai-field">
+                                <label>📏 Max Output Tokens</label>
+                                <input type="number" id="aiStudioMaxTokens" class="studio-input" min="256" max="65536" step="256" value="8192">
+                            </div>
+                            <div class="ai-field">
+                                <label>🎯 Phạm vi áp dụng</label>
+                                <select id="aiStudioScopeSelect" class="studio-input">
+                                    <option value="full">Toàn bộ bài viết</option>
+                                    <option value="selection">Đoạn đang bôi đen</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <details class="ai-sys-details">
+                            <summary>⚙️ System Instruction tùy chỉnh (Nâng cao)</summary>
+                            <textarea id="aiStudioSystemPrompt" class="studio-textarea" rows="3" placeholder="Để trống để dùng System Prompt chuẩn biên tập HTML Blog..."></textarea>
+                        </details>
+
+                        <div class="ai-field">
+                            <label>⚡ Tác vụ nhanh</label>
+                            <div class="ai-quick-actions">
+                                <button type="button" class="ai-chip-btn" onclick="runBlogAiAssist('draft')">📝 Viết từ dàn ý</button>
+                                <button type="button" class="ai-chip-btn" onclick="runBlogAiAssist('polish')">✨ Nâng cấp bài</button>
+                                <button type="button" class="ai-chip-btn" onclick="runBlogAiAssist('grammar')">✅ Sửa chính tả</button>
+                                <button type="button" class="ai-chip-btn" onclick="runBlogAiAssist('expand')">➕ Mở rộng ý</button>
+                                <button type="button" class="ai-chip-btn" onclick="runBlogAiAssist('summarize')">📌 Tóm tắt</button>
+                                <button type="button" class="ai-chip-btn is-seo" onclick="runBlogAiAssist('seo')">🔍 Tối ưu SEO</button>
+                            </div>
+                        </div>
+
+                        <div class="ai-field">
+                            <label>💬 Yêu cầu chi tiết cho AI</label>
+                            <textarea id="aiStudioPromptInput" class="studio-textarea" rows="3" placeholder="Ví dụ: Viết thêm phần hướng dẫn 3 bước kèm bảng so sánh, giữ nguyên toàn bộ ảnh..."></textarea>
+                            <div class="ai-run-row">
+                                <button type="button" id="aiStudioRunBtn" class="btn-blog-primary" style="flex:1;" onclick="runBlogAiAssist('custom')">🚀 Chạy AI Studio</button>
+                                <button type="button" id="aiStudioUndoBtn" class="studio-btn-nowrap" style="display: none;" onclick="undoLastAiApply()" title="Khôi phục nội dung trước khi AI sửa">↩️ Hoàn tác AI</button>
+                            </div>
+                        </div>
+
+                        <div id="aiStudioStatus" class="ai-status-box" style="display: none;"></div>
+
+                        <div id="aiStudioResultBox" class="ai-result-box" style="display: none;">
+                            <div class="ai-result-head">
+                                <span id="aiResultMetaBadge">Kết quả AI</span>
+                                <div class="ai-result-btns">
+                                    <button type="button" class="studio-btn-nowrap is-apply" id="aiApplyReplaceBtn" onclick="applyAiResult('replace')">✅ Thay thế</button>
+                                    <button type="button" class="studio-btn-nowrap" id="aiApplyInsertBtn" onclick="applyAiResult('insert')">➕ Chèn</button>
+                                    <button type="button" class="studio-btn-nowrap is-apply" id="aiApplySeoBtn" style="display: none;" onclick="applyAiSeoResult()">🏷️ Áp dụng SEO</button>
+                                </div>
+                            </div>
+                            <details id="aiThoughtsDetails" class="ai-thoughts-details" style="display: none;">
+                                <summary>🧠 Xem quá trình suy nghĩ (Thoughts)</summary>
+                                <pre id="aiThoughtsPre"></pre>
+                            </details>
+                            <div id="aiResultPreview" class="ai-result-preview article-body"></div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIDDEN FILE INPUTS -->
+    <input type="file" id="blogMediaMultiInput" accept="image/*" multiple style="display: none;" onchange="handleUnlimitedMediaFiles(this.files); this.value='';">
+    <input type="file" id="blogCoverFileInput" accept="image/*" style="display: none;" onchange="handleCoverUploadFile(this.files?.[0]); this.value='';">
+
+    <!-- QUICK CHAT BAN MODAL -->
+    <div id="blogChatBanModal" class="guide-modal-overlay" onclick="closeBlogChatBanModal()">
+        <div class="guide-modal" onclick="event.stopPropagation()" style="max-width: 440px;">
+            <button type="button" class="guide-modal-close" onclick="closeBlogChatBanModal()">✕</button>
+            <div class="guide-modal-content" style="padding: 22px;">
+                <h3 style="margin: 0 0 8px; font-size: 18px;">🔇 Cấm Chat / Bình Luận User</h3>
+                <p id="banModalUserLabel" style="font-size: 13px; color: var(--text-secondary); margin: 0 0 14px;"></p>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div>
+                        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px;">⏱️ Thời hạn cấm</label>
+                        <select id="blogBanDurationSelect" class="studio-input">
+                            <option value="24h">24 giờ (1 ngày)</option>
+                            <option value="3d">3 ngày</option>
+                            <option value="7d" selected>7 ngày (1 tuần)</option>
+                            <option value="30d">30 ngày (1 tháng)</option>
+                            <option value="forever">Vĩnh viễn</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px;">📝 Lý do cấm chat</label>
+                        <input type="text" id="blogBanReasonInput" class="studio-input" maxlength="300" placeholder="Ví dụ: Spam bình luận, ngôn từ thiếu chuẩn mực...">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+                    <button type="button" class="studio-btn" onclick="closeBlogChatBanModal()">Hủy</button>
+                    <button type="button" class="btn-blog-danger" id="confirmBlogChatBanBtn" onclick="confirmBlogChatBan()">🔇 Xác nhận cấm chat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IMAGE LIGHTBOX -->
+    <div class="img-lightbox-overlay" id="blogLightboxOverlay" onclick="closeBlogLightbox()">
+        <button type="button" class="img-lightbox-close" onclick="closeBlogLightbox()" title="Đóng">✕</button>
+        <img id="blogLightboxImg" src="" alt="Ảnh bài viết" onclick="event.stopPropagation()">
+    </div>
+
+    <div id="blogToast" class="blog-toast"></div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand-col">
+                    <a href="/index.html" class="footer-brand" title="Về trang chủ Hoidap247 Automation">
+                        <div class="footer-brand-icon">
+                            <img src="/icon/icon48.png" alt="Logo" width="18" height="18">
+                        </div>
+                        <span class="footer-brand-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+                    </a>
+                    <p class="footer-desc">Tiện ích AI giải bài tập thông minh, chính xác và tự động trên Hoidap247.com. Thiết kế bởi Lê Hưng.</p>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Khám Phá</h4>
+                    <div class="footer-col-links">
+                        <a href="/blog">📰 Blog &amp; Tin tức</a>
+                        <a href="/history.html">📊 Lịch sử giải bài</a>
+                        <a href="/report">🐛 Báo cáo lỗi</a>
+                        <a href="/hoidap-bug">🛡️ Báo Bug Hoidap247</a>
+                        <a href="/terms.html">📜 Điều khoản &amp; Bảo mật</a>
+                    </div>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Liên Hệ &amp; Tiện Ích</h4>
+                    <div class="footer-col-links">
+                        <a href="mailto:lehung14122610@gmail.com">📧 lehung14122610@gmail.com</a>
+                        <a href="https://discord.com/users/lehungskibidi" target="_blank" rel="noopener noreferrer">💬 Discord: lehungskibidi</a>
+                        <a href="https://hoidap247.com" target="_blank" rel="noopener noreferrer">🌐 Website Hoidap247</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 Hoidap247 Automation. Toàn bộ quyền được bảo lưu. Phát triển bởi Lê Hưng.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/interactive-ui.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="/firebase-config.js"></script>
+    <script src="/ext-sso-client.js"></script>
+    <script src="/blog.js"></script>
+</body>
+</html>

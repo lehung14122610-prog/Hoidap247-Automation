@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo Cáo Lỗi &amp; Nhận Thưởng PRO — Hoidap247 Automation</title>
+    <meta name="description" content="Báo cáo lỗi chi tiết kèm tối đa 5 ảnh chụp màn hình. Nếu báo cáo hữu ích, nhận ngay từ 1 tuần đến 1 tháng gói PRO miễn phí!">
+    <link rel="icon" href="icon/icon48.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="report.css">
+</head>
+<body class="report-page-body">
+    <canvas id="ambientCanvas" class="ambient-canvas"></canvas>
+
+    <div class="global-blob-container" id="globalBlobContainer">
+        <svg class="blob-filters" style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+            <defs>
+                <filter id="liquidWaveBL" x="-25%" y="-25%" width="150%" height="150%">
+                    <feTurbulence id="turbBL" type="turbulence" baseFrequency="0.025 0.025" numOctaves="2" result="turb" />
+                    <feDisplacementMap id="dispBL" in="SourceGraphic" in2="turb" scale="0" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+                <filter id="liquidWaveTR" x="-25%" y="-25%" width="150%" height="150%">
+                    <feTurbulence id="turbTR" type="turbulence" baseFrequency="0.025 0.025" numOctaves="2" result="turb" />
+                    <feDisplacementMap id="dispTR" in="SourceGraphic" in2="turb" scale="0" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+            </defs>
+        </svg>
+        <div class="liquid-blob blob-bottom-left" id="blobBottomLeft" title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-bl">
+                <img id="imgBlobBL" src="images/blob-bottom-left.png" alt="Purple Liquid Glass Bubble Bottom Left" draggable="false">
+            </div>
+        </div>
+        <div class="liquid-blob blob-top-right" id="blobTopRight" title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-tr">
+                <img id="imgBlobTR" src="images/blob-top-right.png" alt="Purple Liquid Glass Bubble Top Right" draggable="false">
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo" title="Trang chủ Hoidap247 Automation">
+                <div class="nav-logo-icon">
+                    <img src="icon/icon48.png" alt="Logo" width="28" height="28">
+                </div>
+                <span class="nav-logo-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="index.html#features">Tính năng</a>
+                <a href="index.html#how-it-works">Hướng dẫn</a>
+                <a href="index.html#pricing">Gói dịch vụ</a>
+                <a href="index.html#feedback">Đánh giá</a>
+                <a href="history.html">📊 Lịch sử</a>
+                <a href="/blog">📰 Blog</a>
+            </div>
+            <div class="nav-actions">
+                <div id="authLoggedOut">
+                    <button type="button" class="btn-nav-login" id="navLoginBtn" onclick="reportSignInGoogle()">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Đăng nhập
+                    </button>
+                </div>
+                <div id="authLoggedIn" style="display: none; align-items: center; gap: 8px;">
+                    <div class="user-info-nav" style="cursor: default;">
+                        <img id="userAvatar" src="icon/icon48.png" alt="Avatar" class="user-avatar-small">
+                        <span id="userName" class="user-name-nav"></span>
+                        <span id="userBadge" class="badge badge-free">FREE</span>
+                    </div>
+                    <button type="button" class="btn-nav-logout" onclick="reportSignOut()" style="margin-left: 6px;">Đăng xuất</button>
+                </div>
+                <a href="admin.html" id="adminLink" style="display: none;" class="btn-nav-admin">⚙️ Admin</a>
+            </div>
+            <button type="button" class="nav-toggle" id="navToggle" onclick="toggleMobileNavReport()" aria-label="Mở menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="report-main">
+        <div class="report-container">
+            <!-- HERO & REWARD BANNER -->
+            <header class="report-hero">
+                <span class="section-badge">🐛 Trung Tâm Báo Cáo Lỗi</span>
+                <h1 class="report-title">Báo cáo lỗi &amp; <span class="gradient-text">Nhận thưởng PRO</span></h1>
+                <p class="report-subtitle">Giúp Hoidap247 Automation hoàn thiện hơn mỗi ngày. Mọi báo cáo được Admin &amp; Cộng tác viên trực tiếp xem xét và phản hồi.</p>
+
+                <div class="reward-callout-card">
+                    <div class="reward-callout-icon">🎁</div>
+                    <div class="reward-callout-body">
+                        <div class="reward-callout-title">Chính sách thưởng săn lỗi (Bug Bounty)</div>
+                        <p class="reward-callout-desc">
+                            <strong>Nếu báo cáo hữu ích, bạn sẽ được tặng từ 1 tuần đến 1 tháng gói PRO tùy độ hữu ích</strong> sau khi Admin / CTV kiểm tra và khắc phục xong. Mã Code PRO thưởng sẽ xuất hiện ngay tại mục <b>Báo cáo của tôi</b> bên cạnh để bạn sao chép hoặc kích hoạt 1 chạm!
+                        </p>
+                    </div>
+                    <div class="reward-callout-pills">
+                        <span class="reward-tier-pill">🗓️ 1 Tuần (7 ngày)</span>
+                        <span class="reward-tier-pill is-gold">💎 Đến 1 Tháng (30 ngày)</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- WORKSPACE GRID -->
+            <div class="report-grid">
+                <!-- LEFT: SUBMISSION FORM -->
+                <section class="report-card">
+                    <div class="report-card-head">
+                        <h2>📝 Gửi báo cáo lỗi chi tiết</h2>
+                        <span class="report-card-hint">Hỗ trợ tối đa 5 ảnh chụp màn hình</span>
+                    </div>
+
+                    <!-- Logged-out state -->
+                    <div id="reportLoginGate" class="report-login-gate" style="display: none;">
+                        <div class="report-gate-icon">🔐</div>
+                        <h3>Đăng nhập để gửi báo cáo &amp; nhận mã PRO</h3>
+                        <p>Đăng nhập tài khoản Google giúp hệ thống gắn báo cáo với hồ sơ của bạn và gửi trực tiếp mã Code PRO thưởng khi báo cáo được duyệt.</p>
+                        <button type="button" class="btn-hero-primary" onclick="reportSignInGoogle()" style="padding: 12px 24px; font-size: 14px;">
+                            Đăng nhập tài khoản Google
+                        </button>
+                    </div>
+
+                    <!-- Form -->
+                    <form id="bugReportForm" class="report-form" style="display: none;" novalidate>
+                        <div class="rf-field">
+                            <label for="bugTitle">Tiêu đề lỗi <span class="rf-req">*</span></label>
+                            <input type="text" id="bugTitle" class="rf-input" maxlength="160" placeholder="Ví dụ: Auto Vẽ Hình không tải ảnh lên được trên câu hỏi Toán lớp 9" required>
+                        </div>
+
+                        <div class="rf-row-2">
+                            <div class="rf-field">
+                                <label for="bugCategory">Phân loại <span class="rf-req">*</span></label>
+                                <select id="bugCategory" class="rf-input">
+                                    <option value="extension">🧩 Extension Chrome</option>
+                                    <option value="ai">🤖 AI Giải Bài / Auto-Loop</option>
+                                    <option value="geometry">📐 AI Vẽ Hình Toán</option>
+                                    <option value="autovote">⭐ Auto Vote &amp; Tim</option>
+                                    <option value="dailyquiz">🎁 Điểm Danh Nhận Quà</option>
+                                    <option value="website">🌐 Website / Đăng nhập</option>
+                                    <option value="other">📌 Khác</option>
+                                </select>
+                            </div>
+                            <div class="rf-field">
+                                <label>Mức độ ảnh hưởng</label>
+                                <div class="rf-severity-group" id="bugSeverityGroup">
+                                    <button type="button" class="rf-sev-pill" data-sev="low">Nhẹ</button>
+                                    <button type="button" class="rf-sev-pill active" data-sev="medium">Trung bình</button>
+                                    <button type="button" class="rf-sev-pill" data-sev="high">Nặng</button>
+                                    <button type="button" class="rf-sev-pill is-crit" data-sev="critical">Khẩn cấp</button>
+                                </div>
+                                <input type="hidden" id="bugSeverity" value="medium">
+                            </div>
+                        </div>
+
+                        <div class="rf-field">
+                            <label for="bugDescription">Mô tả chi tiết lỗi <span class="rf-req">*</span></label>
+                            <textarea id="bugDescription" class="rf-input rf-textarea" rows="4" maxlength="5000" placeholder="Mô tả rõ lỗi xảy ra khi nào, biểu hiện ra sao, có thông báo lỗi gì không..." required></textarea>
+                        </div>
+
+                        <div class="rf-field">
+                            <label for="bugSteps">Các bước tái hiện lỗi / Link câu hỏi (tùy chọn)</label>
+                            <textarea id="bugSteps" class="rf-input rf-textarea" rows="3" maxlength="3000" placeholder="1. Mở trang câu hỏi https://hoidap247.com/cau-hoi/...&#10;2. Bấm Khởi động Auto&#10;3. Lỗi xuất hiện ở bước..."></textarea>
+                        </div>
+
+                        <div class="rf-row-2">
+                            <div class="rf-field">
+                                <label for="bugPageUrl">Link trang gặp lỗi (tùy chọn)</label>
+                                <input type="url" id="bugPageUrl" class="rf-input" maxlength="500" placeholder="https://hoidap247.com/...">
+                            </div>
+                            <div class="rf-field">
+                                <label for="bugExtVersion">Phiên bản Extension (tùy chọn)</label>
+                                <input type="text" id="bugExtVersion" class="rf-input" maxlength="40" placeholder="Ví dụ: v2.0.1">
+                            </div>
+                        </div>
+
+                        <!-- IMAGE UPLOADER (MAX 5) -->
+                        <div class="rf-field">
+                            <div class="rf-upload-label-row">
+                                <label>Ảnh chụp màn hình minh họa (tối đa 5 ảnh)</label>
+                                <span id="bugImageCountBadge" class="rf-img-count">0 / 5 ảnh</span>
+                            </div>
+                            <div id="bugDropzone" class="rf-dropzone" tabindex="0">
+                                <input type="file" id="bugImageInput" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+                                <div class="rf-dropzone-icon">🖼️</div>
+                                <div class="rf-dropzone-text">
+                                    <strong>Kéo thả ảnh vào đây</strong>, bấm để chọn file, hoặc nhấn <kbd>Ctrl + V</kbd> để dán ảnh
+                                </div>
+                                <div class="rf-dropzone-sub">Hỗ trợ PNG, JPG, WebP, GIF • Tự động tối ưu dung lượng</div>
+                            </div>
+                            <div id="bugImagePreviewGrid" class="rf-preview-grid" style="display: none;"></div>
+                        </div>
+
+                        <div id="bugFormFeedback" class="rf-feedback" style="display: none;"></div>
+
+                        <button type="submit" id="bugSubmitBtn" class="btn-submit-bug">
+                            <span>🚀</span>
+                            <span>Gửi Báo Cáo Lỗi</span>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- RIGHT: MY REPORTS & REWARDS -->
+                <aside class="report-card report-history-card">
+                    <div class="report-card-head">
+                        <h2>🎁 Báo cáo của tôi &amp; Code PRO</h2>
+                        <button type="button" id="refreshMyReportsBtn" class="rf-refresh-btn" onclick="loadMyBugReports()">🔄 Làm mới</button>
+                    </div>
+                    <div id="myBugReportsContainer" class="my-reports-list">
+                        <div class="my-reports-empty">Đăng nhập để xem lịch sử báo cáo lỗi và nhận mã thưởng PRO của bạn.</div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <!-- DETAIL MODAL -->
+    <div id="bugDetailOverlay" class="guide-modal-overlay" onclick="closeBugDetailModal()">
+        <div class="guide-modal bug-detail-modal" onclick="event.stopPropagation()">
+            <button type="button" class="guide-modal-close" onclick="closeBugDetailModal()">✕</button>
+            <div id="bugDetailContent" class="bug-detail-content">Đang tải...</div>
+        </div>
+    </div>
+
+    <!-- IMAGE LIGHTBOX -->
+    <div class="img-lightbox-overlay" id="imgLightboxOverlay" onclick="closeReportLightbox()">
+        <button type="button" class="img-lightbox-close" onclick="closeReportLightbox()" title="Đóng">✕</button>
+        <img id="lightboxImg" src="" alt="Ảnh đính kèm" onclick="event.stopPropagation()">
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand-col">
+                    <a href="index.html" class="footer-brand" title="Về trang chủ Hoidap247 Automation">
+                        <div class="footer-brand-icon">
+                            <img src="icon/icon48.png" alt="Logo" width="18" height="18">
+                        </div>
+                        <span class="footer-brand-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+                    </a>
+                    <p class="footer-desc">Tiện ích AI giải bài tập thông minh, chính xác và tự động trên Hoidap247.com. Thiết kế bởi Lê Hưng.</p>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Khám Phá</h4>
+                    <div class="footer-col-links">
+                        <a href="/blog">📰 Blog &amp; Tin tức</a>
+                        <a href="history.html">📊 Lịch sử giải bài</a>
+                        <a href="/report">🐛 Báo cáo lỗi</a>
+                        <a href="/hoidap-bug">🛡️ Báo Bug Hoidap247</a>
+                        <a href="terms.html">📜 Điều khoản &amp; Bảo mật</a>
+                    </div>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Liên Hệ &amp; Tiện Ích</h4>
+                    <div class="footer-col-links">
+                        <a href="mailto:lehung14122610@gmail.com">📧 lehung14122610@gmail.com</a>
+                        <a href="https://discord.com/users/lehungskibidi" target="_blank" rel="noopener noreferrer">💬 Discord: lehungskibidi</a>
+                        <a href="https://hoidap247.com" target="_blank" rel="noopener noreferrer">🌐 Website Hoidap247</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 Hoidap247 Automation. Toàn bộ quyền được bảo lưu. Phát triển bởi Lê Hưng.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="interactive-ui.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="ext-sso-client.js"></script>
+    <script src="report.js"></script>
+</body>
+</html>

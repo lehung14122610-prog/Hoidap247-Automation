@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điều khoản & Bảo mật - Hoidap247 Automation</title>
+    <meta name="description" content="Điều khoản sử dụng và Chính sách bảo mật của tiện ích Hoidap247 Automation. Tìm hiểu về quyền lợi, nghĩa vụ và chính sách bảo vệ dữ liệu người dùng.">
+    <!-- Google AdSense -->
+    <meta name="google-adsense-account" content="ca-pub-6955977672561820">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6955977672561820"
+     crossorigin="anonymous"></script>
+    <link rel="icon" href="icon/icon48.png" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .terms-page-wrapper {
+            flex: 1 0 auto;
+            width: 100%;
+            padding: 120px 20px 60px;
+            max-width: 860px;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+        .terms-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 26px;
+            padding: 44px;
+            box-shadow: 
+                inset 0 1px 1px rgba(255, 255, 255, 0.25),
+                0 25px 60px rgba(0, 0, 0, 0.5),
+                0 0 35px rgba(99, 102, 241, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        .terms-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--accent), var(--neon-purple));
+        }
+        .terms-header {
+            margin-bottom: 32px;
+            text-align: center;
+        }
+        .terms-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            color: var(--neon-blue);
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 14px;
+            letter-spacing: 0.5px;
+        }
+        .terms-title {
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--text-primary);
+            line-height: 1.3;
+            margin-bottom: 10px;
+        }
+        .terms-meta {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .terms-body {
+            font-size: 14.5px;
+            line-height: 1.8;
+            color: #cbd5e1;
+        }
+        .terms-body h3 {
+            color: #f1f5f9;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 28px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .terms-body h3 span {
+            color: var(--neon-blue);
+        }
+        .terms-body p {
+            margin-bottom: 14px;
+        }
+        .terms-body ul {
+            margin-bottom: 16px;
+            padding-left: 20px;
+        }
+        .terms-body li {
+            margin-bottom: 8px;
+        }
+        .terms-highlight-box {
+            background: rgba(99, 102, 241, 0.08);
+            border-left: 4px solid var(--accent);
+            padding: 16px 20px;
+            border-radius: 0 12px 12px 0;
+            margin: 20px 0;
+            font-size: 14px;
+            color: #e2e8f0;
+        }
+        @media (max-width: 768px) {
+            .terms-page-wrapper { padding: 90px 16px 40px; }
+            .terms-card { padding: 24px; }
+            .terms-title { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- AMBIENT PARTICLES CANVAS -->
+    <canvas id="ambientCanvas" class="ambient-canvas"></canvas>
+
+    <!-- NAVBAR (100% GIỐNG TRANG CHỦ) -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">
+                <div class="nav-logo-icon">
+                    <img src="icon/icon48.png" alt="Logo" width="28" height="28">
+                </div>
+                <span class="nav-logo-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="index.html#features">Tính năng</a>
+                <a href="index.html#how-it-works">Hướng dẫn</a>
+                <a href="index.html#pricing">Gói dịch vụ</a>
+                <a href="index.html#feedback">Đánh giá</a>
+                <a href="history.html">📊 Lịch sử</a>
+                <a href="/blog">📰 Blog</a>
+            </div>
+            <div class="nav-actions">
+                <!-- Logged out state -->
+                <div id="authLoggedOut">
+                    <button class="btn-nav-login" id="loginBtn" onclick="signInWithGoogle()">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Đăng nhập
+                    </button>
+                </div>
+                <!-- Logged in state -->
+                <div id="authLoggedIn" style="display: none; align-items: center; gap: 8px;">
+                    <div class="user-info-nav" onclick="openDashboardModal()" style="cursor: pointer;" title="Mở trang cá nhân">
+                        <img id="userAvatar" src="" alt="Avatar" class="user-avatar-small">
+                        <span id="userName" class="user-name-nav"></span>
+                        <span id="userBadge" class="badge badge-free">FREE</span>
+                    </div>
+                    <button class="btn-nav-logout" onclick="signOut()" style="margin-left: 8px;">Đăng xuất</button>
+                </div>
+                <a href="admin.html" id="adminLink" style="display: none;" class="btn-nav-admin">⚙️ Admin</a>
+            </div>
+            <button class="nav-toggle" id="navToggle" onclick="toggleMobileNav()">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="terms-page-wrapper">
+        <div class="terms-card">
+            <div class="terms-header">
+                <div class="terms-badge">📜 ĐIỀU KHOẢN & BẢO MẬT</div>
+                <h1 class="terms-title" id="termsTitle">Điều Khoản Sử Dụng & Chính Sách Bảo Mật</h1>
+                <div class="terms-meta" id="termsMeta">Đang đồng bộ từ hệ thống...</div>
+            </div>
+
+            <div class="terms-body" id="termsContent">
+                <div style="text-align: center; padding: 70px 20px; color: var(--text-muted); font-size: 13px;">
+                    <div style="width: 28px; height: 28px; border: 3px solid rgba(56, 189, 248, 0.2); border-top-color: var(--neon-blue); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px;"></div>
+                    <span style="letter-spacing: 0.5px;">Đang tải nội dung Điều khoản & Bảo mật từ hệ thống...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER (ĐẲNG CẤP APPLE x GOOGLE — BỐ CỤC 3 CỘT TINH TẾ) -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand-col">
+                    <a href="index.html" class="footer-brand" title="Trang chủ">
+                        <div class="footer-brand-icon">
+                            <img src="icon/icon48.png" alt="Logo" width="24" height="24">
+                        </div>
+                        <span class="footer-brand-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+                    </a>
+                    <p class="footer-desc">Tiện ích AI giải bài tập thông minh, chính xác và tự động trên Hoidap247.com. Thiết kế bởi Lê Hưng.</p>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Khám Phá</h4>
+                    <div class="footer-col-links">
+                        <a href="/blog">📰 Blog &amp; Tin tức</a>
+                        <a href="history.html">📊 Lịch sử giải bài</a>
+                        <a href="/report">🐛 Báo cáo lỗi</a>
+                        <a href="/hoidap-bug">🛡️ Báo Bug Hoidap247</a>
+                        <a href="terms.html">📜 Điều khoản & Bảo mật</a>
+                    </div>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Liên Hệ & Tiện Ích</h4>
+                    <div class="footer-col-links">
+                        <a href="mailto:lehung14122610@gmail.com">📧 lehung14122610@gmail.com</a>
+                        <a href="https://discord.com/users/lehungskibidi" target="_blank" rel="noopener noreferrer">💬 Discord: lehungskibidi</a>
+                        <a href="https://hoidap247.com" target="_blank" rel="noopener noreferrer">🌐 Website Hoidap247</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 Hoidap247 Automation. Toàn bộ quyền được bảo lưu. Phát triển bởi Lê Hưng.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Firebase Authentication & Dynamic Terms Loader -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="ext-sso-client.js"></script>
+    <script src="app.js"></script>
+    <script>
+        // Helper: Escape HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // Helper: Format inline markdown bold, italic, code
+        function formatInlineMarkdown(str) {
+            if (!str) return '';
+            let s = escapeHtml(str);
+            s = s.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+            s = s.replace(/__(.*?)__/g, '<b>$1</b>');
+            s = s.replace(/\*(.*?)\*/g, '<i>$1</i>');
+            s = s.replace(/`([^`]+)`/g, '<code style="background:rgba(255,255,255,0.08);padding:2px 6px;border-radius:4px;font-family:monospace;color:#38bdf8;">$1</code>');
+            return s;
+        }
+
+        // Helper: Convert Markdown to structured terms HTML
+        function renderTermsMarkdown(raw) {
+            if (!raw || !raw.trim()) return '';
+            const lines = raw.split('\n');
+            let html = '';
+            let inList = false;
+
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i].trim();
+                if (!line) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    continue;
+                }
+
+                // Headers: ###, ##, #
+                if (line.startsWith('###') || line.startsWith('##') || line.startsWith('#')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    const headerText = line.replace(/^#+\s*/, '');
+                    html += `<h3>${escapeHtml(headerText)}</h3>`;
+                    continue;
+                }
+
+                // Numbered headings like "01. Giới thiệu" or "1. Giới thiệu"
+                const sectionMatch = line.match(/^(\d{1,2}\.)\s*(.*)$/);
+                if (sectionMatch && (line.length < 120 || !lines[i+1] || lines[i+1].trim() === '')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    html += `<h3><span>${escapeHtml(sectionMatch[1])}</span> ${escapeHtml(sectionMatch[2])}</h3>`;
+                    continue;
+                }
+
+                // Bullet lists
+                if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ')) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    const itemText = line.replace(/^[-*•]\s*/, '');
+                    html += `<li>${formatInlineMarkdown(itemText)}</li>`;
+                    continue;
+                }
+
+                // Highlight box
+                if (line.startsWith('> ') || line.startsWith('💡')) {
+                    if (inList) { html += '</ul>'; inList = false; }
+                    const quoteText = line.replace(/^>\s*/, '');
+                    html += `<div class="terms-highlight-box">${formatInlineMarkdown(quoteText)}</div>`;
+                    continue;
+                }
+
+                if (inList) { html += '</ul>'; inList = false; }
+                html += `<p>${formatInlineMarkdown(line)}</p>`;
+            }
+            if (inList) { html += '</ul>'; }
+            return html;
+        }
+
+        // Apply terms data into DOM
+        function applyTermsData(tc) {
+            if (!tc) return;
+            if (tc.title) {
+                const elTitle = document.getElementById('termsTitle');
+                if (elTitle) elTitle.textContent = tc.title;
+            }
+            if (tc.version !== undefined) {
+                const elMeta = document.getElementById('termsMeta');
+                if (elMeta) {
+                    const dateStr = tc.updatedAt ? new Date(tc.updatedAt).toLocaleDateString('vi-VN') : '2026';
+                    elMeta.textContent = `Phiên bản: v${tc.version} • Cập nhật: ${dateStr}`;
+                }
+            }
+            if (tc.content) {
+                const elContent = document.getElementById('termsContent');
+                if (elContent) {
+                    elContent.innerHTML = renderTermsMarkdown(tc.content);
+                }
+            }
+        }
+
+        // 1. Tải tức thì qua Worker API
+        async function fetchTermsREST() {
+            try {
+                const url = `https://hoidap-backend.lehung14122610.workers.dev/api/v2/config/extension`;
+                const res = await fetch(url);
+                if (res.ok) {
+                    const json = await res.json();
+                    const tc = json.config?.termsConfig;
+                    if (tc) {
+                        applyTermsData({
+                            title: tc.title,
+                            version: tc.version,
+                            content: tc.content,
+                            updatedAt: tc.updatedAt
+                        });
+                    }
+                }
+            } catch (e) {
+                console.warn('[Terms] Worker load error:', e);
+            }
+        }
+
+        // Chạy ngay khi file được parse
+        fetchTermsREST();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchTermsREST();
+        });
+    </script>
+    <script src="interactive-ui.js"></script>
+</body>
+</html>

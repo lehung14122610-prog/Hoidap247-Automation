@@ -1,0 +1,18 @@
+{
+  "name": "hoidap-automation-backend",
+  "version": "4.0.0",
+  "description": "Zero-Trust Cloudflare Worker AI Gateway for Hoidap247 Automation",
+  "type": "module",
+  "main": "src/worker.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": ["cloudflare-workers", "ai-gateway", "zero-trust", "hoidap247"],
+  "author": "LeHung",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^3.100.0"
+  }
+}

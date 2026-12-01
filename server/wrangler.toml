@@ -1,0 +1,42 @@
+name = "hoidap-backend"
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Môi trường công khai (khác "production" → CORS cho phép http://localhost khi phát triển)
+ENVIRONMENT = "production"
+
+# Cloudflare AI Gateway cho Google AI Studio (định danh công khai, không phải bí mật).
+# Có thể ghi đè bằng trường `aiGatewayUrl` trong Firestore config/main.
+AI_GATEWAY_URL = "https://gateway.ai.cloudflare.com/v1/f576d7937cf98ed951ef3ef488048cc4/hoidap/google-ai-studio"
+
+# ID extension được phép gọi API (cách nhau bằng dấu phẩy). Để trống = chấp nhận mọi chrome-extension://.
+ALLOWED_EXTENSION_IDS = ""
+
+# Bí mật (đặt bằng `wrangler secret put <NAME>`): FIREBASE_SERVICE_ACCOUNT_JSON, KEY_ENCRYPTION_SECRET,
+# FIRESTORE_WEBHOOK_SECRET. Key Gemini được quản lý trong Dashboard Admin (mã hoá AES-GCM trong KV);
+# GEMINI_API_KEYS chỉ còn dùng để nhập lần đầu (bootstrap).
+
+# Cloudflare Workers KV (config đồng bộ và bản phát hành Extension; không dùng R2)
+[[kv_namespaces]]
+binding = "EXTENSION_KV"
+id = "5557c0b7303741faa38ed0c10fcd7bab"
+
+# Atomic per-key RPM/RPD counters, one-minute metric aggregation and SSE fan-out.
+[[durable_objects.bindings]]
+name = "METRICS_COORDINATOR"
+class_name = "MetricsCoordinator"
+
+[[migrations]]
+tag = "v1-metrics-coordinator"
+new_sqlite_classes = ["MetricsCoordinator"]
+
+[triggers]
+crons = ["* * * * *"]
+
+# Ép vị trí chạy Worker về Bắc Mỹ (US East / AWS us-east-1 hoặc GCP us-central1)
+# Tránh trường hợp Anycast tự động gom traffic VN về Hong Kong (HKG) khiến Google Gemini chặn IP
+[placement]
+mode = "targeted"
+region = "aws:us-east-1"

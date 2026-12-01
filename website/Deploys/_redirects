@@ -1,0 +1,9 @@
+/terms          /terms.html  200
+/login          /login.html  200
+/auth-success   /login.html  200
+/report         /report.html 200
+/bug-report     /report.html 200
+/hoidap-bug     /hoidap-bug.html 200
+/bug-hoidap247  /hoidap-bug.html 200
+/blog           /blog.html   200
+/blog/*         /blog.html   200

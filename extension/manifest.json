@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "Hoidap247 Automation",
+  "version": "2.0.1",
+  "description": "Tool AI tự động cày cuốc, giải bài và nộp trên Hoidap247. Tự động giải bài tập, trả lời câu hỏi và nộp bài trên Hoidap247 một cách nhanh chóng.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqoD3Xn8YRdXJVZGpM5FiO+N2kU+YNvVx7Hw4bPnJLJWm0bH8rG7cQj2dV0mXFQ3YvK/J6e6t2c/MqR8oP4bMNc5vQKvSf8YOqJh2dFVmRpN1mM3OxPGke5hH7lVXecR8XbnbZsK0wFHqXG3M3zUlpE0yVLCVRpQbSJ1VxM7kS+sYn9xVN0eXHrV5PZn3PBhZNJxfCVKZXTsCH8oGVTpMBz9GaQkTt0bXP1qkM+E3N+h0e7y6E0w4ZGPXZ1wGRV0qWkMZVY3r5s9e0F+P3nQ2kW5bJeM3G+dWqL/8ELzCxBLVj5M3qX8zMXp0PzE+5wYtN+r7k4MDaVGX0lKyqQIDAQAB",
+  "externally_connectable": {
+    "matches": [
+      "https://hoidap247automation.netlify.app/*"
+    ]
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "sidePanel",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://*.hoidap247.com/*",
+    "*://hoidap247.com/*",
+    "https://hoidap247automation.netlify.app/*",
+    "https://*.googleapis.com/*",
+    "https://accounts.google.com/*",
+    "https://*.workers.dev/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.hoidap247.com/*",
+        "*://hoidap247.com/*"
+      ],
+      "js": [
+        "shared/text-mask.js",
+        "interceptor.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.hoidap247.com/*",
+        "*://hoidap247.com/*"
+      ],
+      "js": [
+        "shared/text-mask.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://hoidap247automation.netlify.app/*"
+      ],
+      "js": [
+        "web-auth-bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Mở Auto Agent Pro",
+    "default_icon": {
+      "16": "icon/icon16.png",
+      "48": "icon/icon48.png",
+      "128": "icon/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon/icon16.png",
+    "48": "icon/icon48.png",
+    "128": "icon/icon128.png"
+  }
+}

@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <title>Hoidap247 Automation</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+
+<body class="intro-active">
+  <!-- INTRO ANIMATION OVERLAY -->
+  <div class="intro-overlay" id="introOverlay">
+    <div class="intro-hex-grid"></div>
+    <div class="intro-glow-1"></div>
+    <div class="intro-glow-2"></div>
+    <div class="intro-glow-3"></div>
+    <div class="intro-arc" style="width: 60%; top: 25%; left: 20%;"></div>
+    <div class="intro-arc" style="width: 40%; top: 75%; left: 30%; animation-delay: 1.5s;"></div>
+    <div class="intro-arc" style="width: 50%; top: 50%; left: 10%; animation-delay: 2.8s;"></div>
+    <div class="intro-content">
+      <div class="intro-logo-wrapper">
+        <div class="intro-orbit intro-orbit-3"></div>
+        <div class="intro-orbit intro-orbit-1"></div>
+        <div class="intro-orbit intro-orbit-2"></div>
+        <div class="intro-logo">
+          <img src="icon/icon48.png" alt="Logo" />
+        </div>
+      </div>
+      <div class="intro-title" data-text="Hoidap247 Automation">Hoidap247 Automation</div>
+      <div class="intro-version">v2.0.1 • AI Powered</div>
+      <div class="intro-terminal" id="introTerminal"></div>
+      <div class="intro-progress-container">
+        <div class="intro-progress-bar" id="introProgressBar"></div>
+      </div>
+      <div class="intro-status" id="introStatus">INITIALIZING SYSTEM...</div>
+    </div>
+  </div>
+
+  <div class="app-container hidden-during-intro" id="appContainer">
+    <!-- INACTIVE SAFETY OVERLAY (KHI KHÔNG Ở HOIDAP247.COM) -->
+    <div id="extSafetyOverlay"
+      style="display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(10, 14, 26, 0.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 28px 20px; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+      <div
+        style="width: 72px; height: 72px; border-radius: 50%; background: rgba(148, 163, 184, 0.12); border: 2px solid rgba(148, 163, 184, 0.35); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; box-shadow: 0 0 30px rgba(148, 163, 184, 0.2);">
+        <span style="font-size: 36px;">🛡️</span>
+      </div>
+      <h3 style="font-size: 16px; font-weight: 800; color: #f1f5f9; margin: 0 0 10px 0; letter-spacing: 0.5px;">Chế Độ
+        An Toàn • Đang Tạm Dừng</h3>
+      <p style="font-size: 12.5px; color: #94a3b8; line-height: 1.6; margin: 0 0 22px 0; max-width: 300px;">
+        Tiện ích chỉ hoạt động trên <strong>hoidap247.com</strong>. Dữ liệu duyệt web và quyền riêng tư của bạn trên
+        trang này được bảo vệ an toàn 100%.
+      </p>
+      <button id="openHoidapBtn" type="button"
+        style="background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 12px 24px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4); transition: transform 0.2s ease;">
+        <span>🚀</span> Mở Hoidap247.com Để Bắt Đầu
+      </button>
+      <span style="font-size: 10.5px; color: #64748b; margin-top: 16px;">Extension sẽ tự động tiếp tục khi bạn chuyển
+        sang tab Hoidap247</span>
+    </div>
+
+    <!-- UPDATE BANNER (THÔNG BÁO CẬP NHẬT) -->
+    <div id="updateBanner"
+      style="display: none; margin-bottom: 12px; background: rgba(220, 38, 38, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 12px; padding: 12px 14px; position: relative; overflow: hidden; backdrop-filter: blur(8px);">
+      <div
+        style="position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--neon-red); box-shadow: 0 0 10px var(--neon-red);">
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-left: 8px;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <span
+            style="font-size: 10px; font-weight: 800; color: var(--neon-red); text-transform: uppercase; letter-spacing: 1px;">⚠️
+            Cập nhật quan trọng</span>
+          <span id="updateBannerMsg"
+            style="font-size: 12px; font-weight: 500; color: #fecaca; line-height: 1.4;"></span>
+        </div>
+        <a id="updateBannerLink" href="#" target="_blank"
+          style="display: none; font-size: 11px; font-weight: 700; color: white; background: linear-gradient(135deg, #ef4444, #b91c1c); padding: 6px 12px; border-radius: 6px; text-decoration: none; white-space: nowrap; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); transition: all 0.2s;">TẢI
+          VỀ</a>
+      </div>
+    </div>
+
+    <!-- SYSTEM BROADCAST BANNER (THÔNG BÁO TỚI EXTENSION) -->
+    <div id="broadcastBanner"
+      style="display: none; margin-bottom: 12px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: 12px; padding: 12px 14px; position: relative; overflow: hidden; backdrop-filter: blur(8px);">
+      <div id="broadcastBannerBar"
+        style="position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: #818cf8; box-shadow: 0 0 10px #818cf8;">
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-left: 8px;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <span id="broadcastBannerTag"
+            style="font-size: 10px; font-weight: 800; color: #818cf8; text-transform: uppercase; letter-spacing: 1px;">📢
+            THÔNG BÁO TỪ ADMIN</span>
+          <span id="broadcastBannerMsg"
+            style="font-size: 12px; font-weight: 500; color: #e0e7ff; line-height: 1.4;"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- STICKY TOP HEADER -->
+    <div class="app-header-sticky" id="appHeaderSticky">
+      <!-- HEADER (COMPACT) -->
+      <div class="header"
+        style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <div class="logo-box" style="width: 24px; height: 24px; border-radius: 6px;">
+            <img src="icon/icon48.png" width="18" height="18" style="border-radius: 4px;" />
+          </div>
+          <div class="header-text">
+            <h2 style="font-size: 13px; line-height: 1.1;">Hoidap247 Automation</h2>
+            <span class="version" id="extHeaderVersion" style="font-size: 8px; letter-spacing: 0.8px;">v2.0.1 • AI
+              Powered</span>
+          </div>
+        </div>
+
+        <!-- CẬP NHẬT EXTENSION NÚT GÓC TRÊN BÊN PHẢI -->
+        <div class="ext-update-btn-wrapper" id="extUpdateBtnWrapper" style="position: relative;">
+          <button class="btn-ext-update is-dimmed" id="extHeaderUpdateBtn" title="Kiểm tra & Cập nhật Extension"
+            style="padding: 3px 6px; font-size: 9.5px;">
+            <span class="update-icon-spin">🔄</span>
+            <span class="update-label-text" style="display:none;">Cập nhật</span>
+            <span class="update-badge-pill" id="extHeaderUpdateBadge" style="display: none;">NEW</span>
+          </button>
+          <!-- Hover Tooltip -->
+          <div class="ext-update-tooltip" id="extHeaderUpdateTooltip">
+            <div class="tooltip-header">
+              <span class="tooltip-dot" id="extTooltipDot"></span>
+              <span class="tooltip-title" id="extTooltipTitle">Trạng thái cập nhật</span>
+            </div>
+            <div class="tooltip-versions">
+              <div class="ver-row">
+                <span class="ver-label">📌 Bản hiện tại:</span>
+                <span class="ver-val" id="extTooltipCurrentVer">v2.0.1</span>
+              </div>
+              <div class="ver-row">
+                <span class="ver-label">✨ Bản mới nhất:</span>
+                <span class="ver-val text-neon" id="extTooltipLatestVer">v2.0.1</span>
+              </div>
+            </div>
+            <div class="tooltip-footer" id="extTooltipDesc">
+              Bạn đang sử dụng phiên bản mới nhất!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUTH LOGIN SECTION -->
+      <div class="card" id="authSection" style="border-color: rgba(52,211,153,0.3); padding: 10px;">
+        <div class="card-title" style="color: var(--neon-green); margin-bottom: 6px;">🔐 ĐĂNG NHẬP</div>
+        <p style="font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.4;">
+          Đăng nhập tài khoản Google để sử dụng được các tính năng.
+        </p>
+        <button id="extLoginBtn"
+          style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-primary); font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+          <svg width="16" height="16" viewBox="0 0 24 24">
+            <path
+              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+              fill="#4285F4" />
+            <path
+              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+              fill="#34A853" />
+            <path
+              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+              fill="#FBBC05" />
+            <path
+              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+              fill="#EA4335" />
+          </svg>
+          Đăng nhập
+        </button>
+      </div>
+
+      <!-- USER INFO BAR (shown when logged in, clean 2-row profile + unmistakable Usage Bar) -->
+      <div id="userInfoBar" class="user-info-sleek-bar" style="display: none;">
+        <div class="user-info-main-row">
+          <div style="display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;">
+            <img id="extUserAvatar" src=""
+              style="width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--accent); flex-shrink: 0;">
+            <div style="display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; flex-wrap: nowrap;">
+              <span id="extUserName"
+                style="font-weight: 700; font-size: 11px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; min-width: 0;"></span>
+              <span id="extUserBadge"
+                style="padding: 1.5px 5px; border-radius: 4px; font-size: 8px; font-weight: 800; background: rgba(100,116,139,0.2); color: var(--text-muted); width: fit-content; line-height: 1.2; flex-shrink: 0;">FREE</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+            <span id="toggleProCardBtn"
+              style="display: none; cursor: pointer; color: #fbbf24; font-weight: 700; font-size: 9px; background: rgba(251,191,36,0.14); padding: 3px 6px; border-radius: 6px; border: 1px solid rgba(251,191,36,0.38); transition: all 0.2s;"
+              title="Nhấp để nhập code PRO">💎 PRO</span>
+            <button type="button" id="extLogoutBtn" class="ext-logout-btn" title="Đăng xuất tài khoản">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Đăng xuất</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- CLEAR USAGE PROGRESS BAR (PERCENTAGE ONLY ON CLIENT) -->
+        <div id="extUsagePill" class="ext-usage-section"
+          title="Thanh Usage hôm nay (Tính theo Credits cấu hình từ Admin)">
+          <div class="ext-usage-header">
+            <span class="ext-usage-label">Usage hôm nay</span>
+            <span id="extQuotaText" class="ext-usage-value">100 %</span>
+          </div>
+          <div id="extUsageBarContainer" class="ext-usage-track">
+            <div id="extUsageBarFill" class="ext-usage-fill"></div>
+          </div>
+        </div>
+        <span id="extUsageMetaText" style="display: none;"></span>
+
+        <!-- ROLE TEST SWITCHER (For Admin Testing - Compact Single Line) -->
+        <div id="extRoleTestSwitcher" class="role-test-switcher"
+          style="display: none; margin-top: 3px; padding-top: 3px; border-top: 1px dashed rgba(239, 68, 68, 0.3);">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 3px;">
+            <div style="display: flex; align-items: center; gap: 3px;">
+              <span style="font-size: 8.5px; font-weight: 700; color: var(--neon-red);">🧪 Test:</span>
+              <button type="button" id="extDevConsoleToggleBtn"
+                style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; border-radius: 4px; padding: 1px 4px; font-size: 7.5px; font-weight: 700; cursor: pointer;"
+                title="Bật / Ẩn Developer Console">🛠️</button>
+            </div>
+            <div class="role-test-pills" style="display: flex; gap: 2px;">
+              <button type="button" id="btnRoleTestAdmin" class="role-pill-btn active" data-role="admin"
+                style="padding: 1px 4px; font-size: 8px;">👑 Admin</button>
+              <button type="button" id="btnRoleTestContributor" class="role-pill-btn" data-role="contributor"
+                style="padding: 1px 4px; font-size: 8px;">⭐ CTV</button>
+              <button type="button" id="btnRoleTestUser" class="role-pill-btn" data-role="user"
+                style="padding: 1px 4px; font-size: 8px;">👤 User</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATUS BAR (COMPACT) -->
+      <div class="status-bar" id="statusBar"
+        style="padding: 4px 8px; font-size: 10px; border-radius: 6px; min-height: 20px;">
+        <div class="status-dot" id="statusDot" style="width: 6px; height: 6px; min-width: 6px;"></div>
+        <span class="status-text" id="statusText">Sẵn sàng • Chờ khởi động</span>
+        <div class="separator" id="statusModelSep" style="display: none; height: 10px;"></div>
+        <span class="status-tag" id="statusModel"
+          style="color: var(--accent-light); display: none; font-size: 9.5px;"></span>
+        <div class="separator" id="apiKeyStatusSep" style="display: none; height: 10px;"></div>
+        <span class="status-tag" id="apiKeyStatus"
+          style="color: var(--neon-yellow); font-size: 9.5px; display: none;"></span>
+      </div>
+
+      <!-- GLOBAL LOCK OVERLAY (Hiển thị khi Admin kích hoạt Khóa Toàn Bộ) -->
+      <div id="globalLockOverlay"
+        style="display: none; margin-top: 4px; padding: 16px 12px; background: rgba(15, 23, 42, 0.92); border: 1px dashed rgba(239, 68, 68, 0.45); border-radius: 10px; backdrop-filter: blur(4px); text-align: center;">
+        <div style="font-size: 24px; margin-bottom: 4px;">🔒</div>
+        <div
+          style="font-size: 11px; font-weight: 800; color: #f87171; letter-spacing: 0.5px; margin-bottom: 4px; text-transform: uppercase;">
+          HỆ THỐNG ĐÃ KHÓA • CHỜ MỞ KHÓA</div>
+        <p id="globalLockMessage"
+          style="font-size: 10px; color: var(--text-secondary); line-height: 1.4; margin-bottom: 6px; background: rgba(0,0,0,0.3); padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border);">
+          Toàn bộ tính năng đang tạm khóa bởi Quản trị viên. Vui lòng quay lại sau!
+        </p>
+        <div
+          style="display: inline-flex; align-items: center; gap: 4px; font-size: 9px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">
+          <span
+            style="display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #ef4444;"></span>
+          Trạng thái: LOCKED BY ADMIN
+        </div>
+      </div>
+
+      <!-- 🔄 SEGMENTED MODE SWITCHER (COMPACT) -->
+      <div class="mode-dual-container" id="modeDualContainer">
+        <!-- Segmented Control Bar -->
+        <div class="mode-segment-bar" style="padding: 2px; border-radius: 8px;">
+          <button type="button" class="mode-segment-btn active-task" id="segmentTaskBtn"
+            style="padding: 5px 6px; font-size: 10.5px;">🤖 Cấu Hình Nhiệm Vụ</button>
+          <button type="button" class="mode-segment-btn" id="segmentVoteBtn"
+            style="padding: 5px 6px; font-size: 10.5px;">⭐ Auto Vote + Tim</button>
+        </div>
+        <!-- Legacy elements (hidden by CSS, kept for JS compatibility) -->
+        <div class="mode-bars-grid">
+          <div class="mode-bar-card active task-mode" id="switchTaskConfig" role="button" tabindex="0">
+            <div class="mode-bar-badge" id="taskModeBadge">ĐANG CHỌN</div>
+          </div>
+          <div class="mode-bar-card vote-mode" id="switchAutoVote" role="button" tabindex="0">
+            <div class="mode-bar-badge" id="voteModeBadge">CHỌN CHẾ ĐỘ</div>
+          </div>
+        </div>
+        <div class="mode-quick-flip-bar">
+          <div class="mode-flip-switch-group">
+            <span class="mode-flip-name task-lbl active" id="lblTask">🤖 Cấu hình</span>
+            <label class="switch mode-slider-switch"
+              style="position: relative; display: inline-block; width: 38px; height: 20px; margin: 0; flex-shrink: 0;">
+              <input type="checkbox" id="modeFlipToggle"
+                style="opacity: 0; width: 0; height: 0; position: absolute;">
+              <span class="slider round"
+                style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--accent); transition: .3s; border-radius: 20px;"></span>
+            </label>
+            <span class="mode-flip-name vote-lbl" id="lblVote">⭐ Auto Vote</span>
+          </div>
+        </div>
+      </div>
+    </div> <!-- /app-header-sticky -->
+
+    <!-- WRAPPER CHO TOÀN BỘ CÁC MỤC THAO TÁC (Có thể bị làm mờ / khóa) -->
+    <div id="interactiveSectionsWrapper"
+      style="display: flex; flex-direction: column; gap: 8px; transition: all 0.25s ease;">
+
+      <!-- 🛡️ BYPASS BỘ LỌC TỪ CẤM — Inline Toggle (Scrolls with content, not sticky) -->
+      <div id="bypassCommentCard"
+        style="display: none; align-items: center; justify-content: space-between; padding: 7px 10px; background: rgba(14,165,233,0.06); border: 1px solid rgba(14,165,233,0.2); border-radius: 8px; position: relative; transition: all 0.2s ease;"
+        title="Tự động lách kiểm duyệt từ nhạy cảm khi đăng Câu hỏi, Câu trả lời & Bình luận">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 12px;">🛡️</span>
+          <span style="font-size: 10px; font-weight: 700; color: var(--neon-blue); letter-spacing: 0.5px;">BYPASS BỘ LỌC
+            TỪ CẤM</span>
+        </div>
+        <label class="smooth-switch" title="Bật/Tắt Bypass từ cấm">
+          <input type="checkbox" id="bypassCommentToggle" checked>
+          <span class="smooth-slider"></span>
+          <span class="smooth-knob"></span>
+        </label>
+        <div id="bypassLockOverlay" class="feature-lock-overlay" style="display: none; border-radius: 8px;">
+          <span style="font-size: 10px; font-weight: 700; color: var(--neon-red);">🔒 BYPASS TẠM KHÓA BỞI ADMIN</span>
+        </div>
+      </div>
+
+      <!-- CONFIG CARD -->
+      <div class="card" id="configCard" style="display: none; position: relative;">
+        <div id="taskConfigLockOverlay" class="feature-lock-overlay" style="display: none;">
+          <span style="font-size: 24px; margin-bottom: 4px;">🔒</span>
+          <span style="font-size: 11px; font-weight: 700; color: var(--neon-red); margin-bottom: 2px;">CẤU HÌNH NHIỆM VỤ
+            TẠM KHÓA</span>
+          <span style="font-size: 10px; color: var(--text-muted);">Tính năng giải bài tự động đang bị khóa bởi Quản trị
+            viên.</span>
+        </div>
+        <div class="card-title" style="font-size: 10px; letter-spacing: 0.5px;">BỘ LỌC & TÙY CHỈNH</div>
+        <div id="questionFilterRows">
+          <div class="form-row">
+            <div class="form-col" style="position: relative;">
+              <label>🎓 Khối Lớp</label>
+              <div class="custom-multiselect" id="gradeMultiselect">
+                <div class="multiselect-trigger" id="gradeTrigger">Tất cả lớp</div>
+                <div class="multiselect-dropdown" id="gradeDropdown">
+                  <label class="multiselect-option"><input type="checkbox" value="all" checked> Tất cả lớp</label>
+                  <label class="multiselect-option"><input type="checkbox" value="1"> Lớp 1</label>
+                  <label class="multiselect-option"><input type="checkbox" value="2"> Lớp 2</label>
+                  <label class="multiselect-option"><input type="checkbox" value="3"> Lớp 3</label>
+                  <label class="multiselect-option"><input type="checkbox" value="4"> Lớp 4</label>
+                  <label class="multiselect-option"><input type="checkbox" value="5"> Lớp 5</label>
+                  <label class="multiselect-option"><input type="checkbox" value="6"> Lớp 6</label>
+                  <label class="multiselect-option"><input type="checkbox" value="7"> Lớp 7</label>
+                  <label class="multiselect-option"><input type="checkbox" value="8"> Lớp 8</label>
+                  <label class="multiselect-option"><input type="checkbox" value="9"> Lớp 9</label>
+                  <label class="multiselect-option"><input type="checkbox" value="10"> Lớp 10</label>
+                  <label class="multiselect-option"><input type="checkbox" value="11"> Lớp 11</label>
+                  <label class="multiselect-option"><input type="checkbox" value="12"> Lớp 12</label>
+                </div>
+              </div>
+            </div>
+            <div class="form-col" style="position: relative;">
+              <label>📚 Môn Học</label>
+              <div class="custom-multiselect" id="subjectMultiselect">
+                <div class="multiselect-trigger" id="subjectTrigger">Tất cả môn</div>
+                <div class="multiselect-dropdown" id="subjectDropdown">
+                  <!-- Populated dynamically based on grade selection -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-bottom: 10px;">
+            <div class="form-col" style="position: relative;">
+              <label>🪙 Lọc Điểm Thưởng</label>
+              <div class="custom-multiselect" id="pointMultiselect">
+                <div class="multiselect-trigger" id="pointTrigger">Tất cả điểm</div>
+                <div class="multiselect-dropdown" id="pointDropdown">
+                  <label class="multiselect-option"><input type="checkbox" value="all" checked> Tất cả điểm</label>
+                  <label class="multiselect-option"><input type="checkbox" value="10"> 10 điểm</label>
+                  <label class="multiselect-option"><input type="checkbox" value="20"> 20 điểm</label>
+                  <label class="multiselect-option"><input type="checkbox" value="30"> 30 điểm</label>
+                  <label class="multiselect-option"><input type="checkbox" value="40"> 40 điểm</label>
+                  <label class="multiselect-option"><input type="checkbox" value="50"> 50 điểm</label>
+                  <label class="multiselect-option"><input type="checkbox" value="60"> 60 điểm</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🤖 MÔ HÌNH AI -->
+        <div id="louisagaAdvancedToggle" class="form-col" style="margin-bottom: 10px;"></div>
+
+        <div class="form-col" style="margin-bottom: 8px;">
+          <label>✨ Lệnh Tùy Chỉnh (Tùy chọn)</label>
+          <textarea id="customPrompt" class="form-control" style="resize: vertical; min-height: 40px; font-size: 11px;"
+            placeholder="Vd: Hãy xưng anh/chị, giải thích chi tiết từng bước..."></textarea>
+        </div>
+
+        <div class="form-col smart-filter-compact-box"
+          style="position: relative; margin-bottom: 6px; background: rgba(99,102,241,0.04); padding: 8px 9px; border-radius: 8px; border: 1px dashed var(--border); overflow: hidden;">
+          <div id="smartFilterLock"
+            style="position: absolute; inset: 0; background: rgba(10, 14, 26, 0.78); backdrop-filter: blur(2px); border-radius: 8px; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+            <span style="font-size: 16px; margin-bottom: 2px;">🔒</span>
+            <span style="font-size: 10px; font-weight: 700; color: var(--neon-yellow);">NÂNG CẤP PRO ĐỂ MỞ KHÓA</span>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
+            <label
+              style="color: var(--neon-purple); display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 10.5px; margin-bottom: 0;">
+              <span>🎯</span> BỘ LỌC NÂNG CAO
+            </label>
+            <div style="display: flex; align-items: center; gap: 4px;">
+              <button type="button" class="filter-preset-btn" data-preset="reset"
+                style="padding: 1px 6px; font-size: 8.5px;" title="Đặt lại bộ lọc">🔄 Reset</button>
+              <span
+                style="font-size: 8.5px; background: linear-gradient(135deg, #a855f7, #6366f1); color: white; padding: 1px 6px; border-radius: 4px; font-weight: 700;">PRO</span>
+            </div>
+          </div>
+
+          <!-- COMPACT PRESET PILLS -->
+          <div class="filter-preset-bar">
+            <button type="button" class="filter-preset-btn" data-preset="quick-choice">⚡ Trắc nghiệm</button>
+            <button type="button" class="filter-preset-btn" data-preset="only-choice">☑️ Chỉ A/B/C/D</button>
+            <button type="button" class="filter-preset-btn" data-preset="short-essay">📝 Tự luận ngắn</button>
+            <button type="button" class="filter-preset-btn" data-preset="only-geometry">📐 Chỉ Hình</button>
+            <button type="button" class="filter-preset-btn" data-preset="no-geo">🚫 Bỏ Hình</button>
+            <button type="button" class="filter-preset-btn" data-preset="images-only">📷 Có ảnh</button>
+          </div>
+
+          <!-- COMPACT GRID OF CHIP CARDS (3 COLUMNS MINI) -->
+          <div class="filter-chip-grid">
+            <label class="filter-chip-card" id="chipCardGeometry" title="Bỏ bài vẽ hình / đồ thị">
+              <input type="checkbox" id="sfGeometry">
+              <span class="filter-chip-icon">📐</span>
+              <span class="filter-chip-text">Bỏ vẽ hình</span>
+            </label>
+            <label class="filter-chip-card" id="chipCardOnlyGeometry" title="Chỉ làm bài Hình học">
+              <input type="checkbox" id="sfOnlyGeometry">
+              <span class="filter-chip-icon">🔺</span>
+              <span class="filter-chip-text">Chỉ Hình học</span>
+            </label>
+            <label class="filter-chip-card" id="chipCardProve" title="Bỏ câu chứng minh">
+              <input type="checkbox" id="sfProve">
+              <span class="filter-chip-icon">⚖️</span>
+              <span class="filter-chip-text">Bỏ C/minh</span>
+            </label>
+            <label class="filter-chip-card" id="chipCardSkipMultiChoice" title="Bỏ câu trắc nghiệm">
+              <input type="checkbox" id="sfSkipMultiChoice">
+              <span class="filter-chip-icon">🚫</span>
+              <span class="filter-chip-text">Bỏ T/nghiệm</span>
+            </label>
+            <label class="filter-chip-card" id="chipCardOnlyMultiChoice" title="Chỉ làm câu trắc nghiệm">
+              <input type="checkbox" id="sfOnlyMultiChoice">
+              <span class="filter-chip-icon">☑️</span>
+              <span class="filter-chip-text">Chỉ T/nghiệm</span>
+            </label>
+            <label class="filter-chip-card" id="chipCardLong" title="Bỏ câu quá dài">
+              <input type="checkbox" id="sfLong">
+              <span class="filter-chip-icon">📏</span>
+              <span class="filter-chip-text">Bỏ câu dài</span>
+            </label>
+          </div>
+
+          <div class="filter-tags-container" id="sfTagsList"></div>
+
+          <!-- COLLAPSIBLE EXTRA CHIPS, KEYWORD TAGS, WORD COUNT & REGEX -->
+          <details style="margin-top: 4px;">
+            <summary
+              style="font-size: 9.5px; color: var(--text-muted); cursor: pointer; user-select: none; font-weight: 600;">
+              ➕ Lọc từ khóa, số từ & tùy chọn thêm...</summary>
+            <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 5px;">
+              <div class="filter-chip-grid">
+                <label class="filter-chip-card" id="chipCardShort">
+                  <input type="checkbox" id="sfShort">
+                  <span class="filter-chip-icon">⏳</span>
+                  <span class="filter-chip-text">Bỏ câu ngắn</span>
+                </label>
+                <label class="filter-chip-card" id="chipCardLinks">
+                  <input type="checkbox" id="sfLinks">
+                  <span class="filter-chip-icon">🔗</span>
+                  <span class="filter-chip-text">Bỏ chứa Link</span>
+                </label>
+                <label class="filter-chip-card" id="chipCardEnglish">
+                  <input type="checkbox" id="sfEnglish">
+                  <span class="filter-chip-icon">🔤</span>
+                  <span class="filter-chip-text">Bỏ tiếng Anh</span>
+                </label>
+                <label class="filter-chip-card" id="chipCardCode">
+                  <input type="checkbox" id="sfCode">
+                  <span class="filter-chip-icon">💻</span>
+                  <span class="filter-chip-text">Bỏ lập trình</span>
+                </label>
+                <label class="filter-chip-card" id="chipCardImageOnly">
+                  <input type="checkbox" id="sfImageOnly">
+                  <span class="filter-chip-icon">🖼️</span>
+                  <span class="filter-chip-text">Bỏ chỉ ảnh</span>
+                </label>
+                <label class="filter-chip-card" id="chipCardOnlyImage">
+                  <input type="checkbox" id="sfOnlyImage">
+                  <span class="filter-chip-icon">📷</span>
+                  <span class="filter-chip-text">Chỉ câu có ảnh</span>
+                </label>
+              </div>
+              <div style="display: flex; align-items: center; gap: 5px;">
+                <span
+                  style="font-size: 9.5px; color: var(--text-secondary); font-weight: 600; white-space: nowrap;">🔢
+                  Số từ:</span>
+                <input type="number" id="sfMinWords" class="form-control" min="0" max="500" placeholder="Min"
+                  style="font-size: 10px; padding: 3px 6px; flex: 1;">
+                <span style="font-size: 9px; color: var(--text-muted);">→</span>
+                <input type="number" id="sfMaxWords" class="form-control" min="0" max="2000" placeholder="Max"
+                  style="font-size: 10px; padding: 3px 6px; flex: 1;">
+              </div>
+              <div style="display: flex; gap: 4px; align-items: center;">
+                <input type="text" id="sfKeywordInput" class="form-control" placeholder="Từ khóa lọc..."
+                  style="font-size: 10px; flex: 1; padding: 4px 7px;">
+                <button type="button" id="sfAddIncludeBtn" class="btn-primary"
+                  style="padding: 4px 7px; font-size: 9.5px; width: auto; background: linear-gradient(135deg, #10b981, #059669); white-space: nowrap;">+
+                  Có</button>
+                <button type="button" id="sfAddExcludeBtn" class="btn-danger"
+                  style="padding: 4px 7px; font-size: 9.5px; width: auto; white-space: nowrap;">- Bỏ</button>
+              </div>
+              <textarea id="smartFilterKeywords" class="form-control"
+                style="resize: vertical; min-height: 34px; font-size: 9.5px; font-family: 'JetBrains Mono', monospace;"
+                placeholder="+toán, -chứng minh, /vẽ hình/i, #min:10, #geo, #mc"></textarea>
+              <div style="display: flex; gap: 4px; align-items: center;">
+                <input type="text" id="sfTestInput" class="form-control" placeholder="Dán câu hỏi mẫu để test..."
+                  style="font-size: 9.5px; padding: 4px 6px; flex: 1;">
+                <button type="button" id="sfTestRunBtn"
+                  style="background: rgba(99,102,241,0.2); border: 1px solid rgba(99,102,241,0.45); color: #a5b4fc; border-radius: 5px; padding: 4px 7px; font-size: 9.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">🧪
+                  Test</button>
+              </div>
+              <div id="sfTestResult"
+                style="display: none; font-size: 9px; padding: 4px 6px; border-radius: 5px; background: rgba(15,23,42,0.85); border: 1px solid rgba(148,163,184,0.2);">
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- TÙY CHỈNH NÂNG CAO (LUÔN HIỂN THỊ) -->
+        <div style="margin-top: 6px; border-top: 1px solid var(--border); padding-top: 8px;">
+          <div
+            style="font-size: 10px; color: var(--accent-light); user-select: none; font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; letter-spacing: 0.3px;">
+            <span>⚙️</span> TÙY CHỈNH NÂNG CAO (DRAFT MODE, LOOP, TỐC ĐỘ)
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div id="geometryDrawCard" class="geo-draw-card"
+              title="Tự động vẽ và tải ảnh gốc lên Hoidap247 khi giải bài toán Hình học phẳng">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span style="font-size: 11px; font-weight: 700; color: var(--text-primary);">📐 Auto Vẽ Hình
+                      Toán</span>
+                    <span class="beta-badge-aurora"><svg viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M8 1l1.8 4.4L14 7.2l-4.2 1.8L8 13.4 6.2 9 2 7.2l4.2-1.8L8 1z" />
+                      </svg>BETA</span>
+                  </div>
+                  <span style="font-size: 9px; color: var(--text-muted);">Tự tải ảnh gốc lên Hoidap247 khi giải Toán
+                    Hình (x2 Usage)</span>
+                </div>
+                <label class="smooth-switch" title="Bật/Tắt tự động vẽ hình khi giải Toán Hình">
+                  <input type="checkbox" id="geometryDrawToggle" checked>
+                  <span class="smooth-slider"></span>
+                  <span class="smooth-knob"></span>
+                </label>
+              </div>
+              <div id="geometryDrawModeBar" class="geo-mode-segment-bar">
+                <button type="button" class="geo-mode-pill active" data-geo-mode="auto"
+                  title="Tự động vẽ khi đề bài yêu cầu vẽ hình hoặc cần hình minh họa để giải">🎯 Khi đề yêu
+                  cầu</button>
+                <button type="button" class="geo-mode-pill" data-geo-mode="always"
+                  title="Luôn tự động dựng hình cho mọi bài Toán Hình học">📐 Luôn luôn vẽ</button>
+              </div>
+              <input type="hidden" id="geometryDrawModeInput" value="auto">
+              <div id="geometryDrawLockOverlay" class="feature-lock-overlay" style="display: none; border-radius: 8px;">
+                <span style="font-size: 10px; font-weight: 700; color: var(--neon-red);">🔒 AI VẼ HÌNH TẠM KHÓA BỞI
+                  ADMIN</span>
+              </div>
+            </div>
+
+            <div
+              style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: var(--bg-elevated); border-radius: 8px; border: 1px solid var(--border);">
+              <span style="font-size: 11px; font-weight: 600; color: var(--text-primary);">Chế Độ Nháp (Draft
+                Mode)</span>
+              <label class="smooth-switch" title="Bật/Tắt Chế độ nháp">
+                <input type="checkbox" id="draftModeToggle">
+                <span class="smooth-slider"></span>
+                <span class="smooth-knob"></span>
+              </label>
+            </div>
+
+            <div class="form-row" style="margin-bottom: 0;">
+              <div class="form-col" style="flex: 1;">
+                <label>🔁 Số lượt Loop</label>
+                <input type="number" id="loopCount" class="form-control" min="1" max="100" value="1"
+                  style="font-weight: 700; color: var(--accent-light); font-size: 12px;">
+              </div>
+              <div class="form-col" style="flex: 1.5;">
+                <label>⏱️ Tốc độ nộp bài</label>
+                <select id="submitSpeedSelect" class="form-control" style="font-size: 12px; font-weight: 600;">
+                  <option value="instant">🚀 Nộp luôn</option>
+                  <option value="fast">⚡ Nhanh</option>
+                  <option value="medium" selected>⏳ Vừa</option>
+                  <option value="slow">🛡️ Chậm</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SIGNATURE SECTION (COMPACT & SLEEK) -->
+        <div class="sig-box" id="sigBox">
+          <div class="sig-header-row">
+            <div class="sig-title-group">
+              <span class="sig-title">✍️ Ký tên tự động</span>
+              <span class="sig-subtitle">Chèn chữ ký cuối bài (LaTeX)</span>
+            </div>
+            <label class="smooth-switch" title="Bật/Tắt Ký tên tự động">
+              <input type="checkbox" id="sigEnabled">
+              <span class="smooth-slider"></span>
+              <span class="smooth-knob"></span>
+            </label>
+          </div>
+          <div id="sigConfigArea" class="sig-config-body" style="display: none;">
+            <div class="sig-input-row">
+              <input type="text" id="sigText" class="form-control sig-text-input"
+                placeholder="Tên chữ ký (vd: Admin)" value="Admin">
+              <div class="sig-style-group" role="group" aria-label="Kiểu chữ ký tên">
+                <button type="button" class="sig-style-btn" data-sig-flag="bold" title="In đậm (Bold)"><b>B</b></button>
+                <button type="button" class="sig-style-btn" data-sig-flag="italic" title="In nghiêng (Italic)"><i>I</i></button>
+                <button type="button" class="sig-style-btn" data-sig-flag="underline" title="Gạch chân (Underline)"><u>U</u></button>
+              </div>
+              <input type="hidden" id="sigStyle" value="normal">
+            </div>
+
+            <div class="sig-color-row">
+              <div class="sig-swatches" id="sigSwatches">
+                <button type="button" class="sig-swatch" data-color="#2563eb" style="--swatch:#2563eb;" title="Xanh dương"></button>
+                <button type="button" class="sig-swatch" data-color="#7c3aed" style="--swatch:#7c3aed;" title="Tím"></button>
+                <button type="button" class="sig-swatch" data-color="#dc2626" style="--swatch:#dc2626;" title="Đỏ"></button>
+                <button type="button" class="sig-swatch" data-color="#059669" style="--swatch:#059669;" title="Xanh lá"></button>
+                <button type="button" class="sig-swatch" data-color="#ea580c" style="--swatch:#ea580c;" title="Cam"></button>
+                <button type="button" class="sig-swatch" data-color="#db2777" style="--swatch:#db2777;" title="Hồng"></button>
+                <button type="button" class="sig-swatch" data-color="#0891b2" style="--swatch:#0891b2;" title="Xanh ngọc"></button>
+                <button type="button" class="sig-swatch" data-color="#1e293b" style="--swatch:#1e293b;" title="Đen mực"></button>
+                <label class="sig-swatch sig-swatch-picker" title="Chọn màu tùy chỉnh">
+                  <input type="color" id="sigColorPicker" value="#2563eb">
+                  <span>+</span>
+                </label>
+              </div>
+              <input type="text" id="sigColor" class="sig-hex-input" value="#2563eb" placeholder="#2563eb"
+                title="Mã màu Hex hoặc tên màu LaTeX">
+            </div>
+
+            <div id="sigPreview" class="sig-preview-bar">
+              <span class="sig-preview-label">Xem trước</span>
+              <span id="sigPreviewText" class="sig-preview-render"></span>
+              <code id="sigLatexBadge" class="sig-latex-chip" title="Mã LaTeX sẽ chèn vào bài"></code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-container" style="display: flex; gap: 6px; flex-wrap: wrap;">
+        <button id="startBtn" class="btn-primary" style="display: none; flex: 1; min-width: 140px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span id="startBtnText">KHỞI ĐỘNG AUTO</span>
+        </button>
+        <button id="dailyQuizBtn" class="btn-primary" title="Điểm danh nhận quà hoàn toàn miễn phí (0 Usage)"
+          style="display: none; flex: 0 0 auto; padding: 12px 12px; background: linear-gradient(135deg, #0d9488, #0891b2); box-shadow: 0 0 15px rgba(13,148,136,0.3), 0 4px 12px rgba(0,0,0,0.3); font-size: 11.5px;">
+          🎁 Điểm Danh
+        </button>
+      </div>
+
+      <!-- AUTO VOTE + TIM (THANK) SECTION -->
+      <div class="card vote-card" id="autoVoteCard" style="display: none; position: relative;">
+        <div id="autoVoteLockOverlay" class="feature-lock-overlay" style="display: none;">
+          <span style="font-size: 24px; margin-bottom: 4px;">🔒</span>
+          <span style="font-size: 11px; font-weight: 700; color: var(--accent-light); margin-bottom: 2px;">AUTO VOTE + TIM TẠM KHÓA</span>
+          <span style="font-size: 10px; color: var(--text-muted);">Tính năng Auto Vote &amp; Tim đang bị khóa bởi Quản trị viên.</span>
+        </div>
+
+        <div class="vote-card-head">
+          <div class="card-title vote-card-title">⭐ AUTO VOTE &amp; BẮN TIM</div>
+          <button type="button" id="voteToggleConfigBtn" class="vote-mini-pill-btn" style="display: none;"
+            title="Ẩn / Hiện bảng tùy chỉnh">⚙️ Cấu hình</button>
+        </div>
+
+        <!-- THẺ HỒ SƠ MỤC TIÊU (CẬP NHẬT TRỰC TIẾP TỪ API USER/WINFO) -->
+        <div class="vote-profile-card is-empty" id="voteProfileCard">
+          <div class="vote-profile-top">
+            <div class="vote-avatar-wrap">
+              <img id="voteProfileAvatar" class="vote-profile-avatar" src="icon/icon48.png" alt="Avatar" />
+            </div>
+            <div class="vote-profile-meta">
+              <div class="vote-profile-name-row">
+                <span id="voteProfileName" class="vote-profile-name">Chưa chọn hồ sơ mục tiêu</span>
+                <span id="voteProfileUidBadge" class="vote-profile-uid">ID: --</span>
+              </div>
+              <div id="voteProfileHint" class="vote-profile-sub">Nhập User ID hoặc dán link hồ sơ để xem chỉ số</div>
+            </div>
+            <button type="button" id="voteRefreshProfileBtn" class="vote-icon-action-btn"
+              title="Làm mới thông tin hồ sơ từ Hoidap247">🔄</button>
+          </div>
+
+          <div class="vote-profile-metrics">
+            <div class="vote-metric-item is-thank" id="voteMetricThankBox" title="Tổng lượt Cảm ơn trên hồ sơ">
+              <div class="vote-metric-val-row">
+                <span id="voteProfileThanks" class="vote-metric-val">--</span>
+                <span id="voteProfileThanksDelta" class="vote-metric-delta" style="display: none;"></span>
+              </div>
+              <div class="vote-metric-lbl">❤️ Cảm ơn</div>
+            </div>
+            <div class="vote-metric-item is-star" id="voteMetricStarBox" title="Tổng lượt bình chọn 5 Sao trên hồ sơ">
+              <div class="vote-metric-val-row">
+                <span id="voteProfileStars5" class="vote-metric-val">--</span>
+                <span id="voteProfileStars5Delta" class="vote-metric-delta" style="display: none;"></span>
+              </div>
+              <div class="vote-metric-lbl">⭐ 5 Sao</div>
+            </div>
+            <div class="vote-metric-item is-answer" id="voteMetricAnswerBox" title="Tổng số câu trả lời trên hồ sơ">
+              <div class="vote-metric-val-row">
+                <span id="voteProfileAnswers" class="vote-metric-val">--</span>
+              </div>
+              <div class="vote-metric-lbl">💬 Trả lời</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KHỐI TIẾN TRÌNH, BỘ ĐẾM SỐNG & ETA (HIỆN KHI ĐANG CHẠY HOẶC CÓ HÀNG ĐỢI) -->
+        <div id="voteLiveStatusBox" class="vote-live-box" style="display: none;">
+          <div class="vote-live-head">
+            <span id="voteLivePhaseText" class="vote-live-phase">Đang khởi tạo...</span>
+            <div class="vote-live-actions">
+              <span id="voteEtaBadge" class="vote-eta-badge">⏱️ ETA: --</span>
+              <button type="button" id="stopVoteBtn" class="btn-danger vote-stop-inline-btn" style="display: none;">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                </svg>
+                <span>Dừng</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="vote-progress-track">
+            <div id="voteProgressBarFill" class="vote-progress-fill" style="width: 0%;"></div>
+          </div>
+
+          <div id="voteStatsRow" class="vote-stats-grid">
+            <div class="vote-stat-cell">
+              <div id="voteStatPending" class="vote-stat-num is-pending">0</div>
+              <div class="vote-stat-lbl">Chờ gửi</div>
+            </div>
+            <div class="vote-stat-cell">
+              <div id="voteStatVoted" class="vote-stat-num is-vote">0</div>
+              <div class="vote-stat-lbl">Đã Vote</div>
+            </div>
+            <div class="vote-stat-cell">
+              <div id="voteStatThanked" class="vote-stat-num is-thank">0</div>
+              <div class="vote-stat-lbl">Đã Tim</div>
+            </div>
+            <div class="vote-stat-cell">
+              <div id="voteStatDone" class="vote-stat-num is-done">0</div>
+              <div class="vote-stat-lbl">Đã làm</div>
+            </div>
+          </div>
+          <span id="voteStatScanned" style="display: none;">0</span>
+          <span id="voteStatSkipped" style="display: none;">0</span>
+        </div>
+
+        <!-- KHỐI CẤU HÌNH (TỰ THU GỌN KHI ĐANG QUÉT / ĐANG GỬI ĐỂ NHƯỜNG CHỖ CHO TERMINAL) -->
+        <div id="voteConfigBody" class="vote-config-body">
+          <div class="form-col">
+            <div class="vote-label-bar">
+              <label for="voteTargetUserId">🆔 User ID hoặc Link Hồ Sơ</label>
+              <button type="button" id="voteDetectTabBtn" class="vote-detect-tab-btn"
+                title="Lấy tự động User ID từ trang cá nhân đang mở trên tab Hoidap247">📌 Lấy từ tab mở</button>
+            </div>
+            <input type="text" id="voteTargetUserId" class="form-control vote-uid-input"
+              placeholder="VD: 2575150 hoặc dán link hồ sơ...">
+          </div>
+
+          <div class="form-row vote-compact-form-row">
+            <div class="form-col">
+              <label for="voteStarCount">⭐ Mức sao</label>
+              <select id="voteStarCount" class="form-control">
+                <option value="5">5 ★</option>
+                <option value="4">4 ★</option>
+                <option value="3">3 ★</option>
+                <option value="2">2 ★</option>
+                <option value="1">1 ★</option>
+              </select>
+            </div>
+            <div class="form-col">
+              <label for="voteStartPage">📄 Từ trang</label>
+              <input type="number" id="voteStartPage" class="form-control" min="1" max="9999" value="1">
+            </div>
+            <div class="form-col">
+              <label for="voteMaxQuestions">🎯 Giới hạn</label>
+              <input type="number" id="voteMaxQuestions" class="form-control" min="0" max="5000" placeholder="Tất cả"
+                title="Số câu tối đa muốn xử lý (để trống hoặc 0 = quét toàn bộ)">
+            </div>
+          </div>
+
+          <div class="vote-switches-grid">
+            <div class="vote-switch-tile">
+              <span class="vote-switch-label">⭐ Vote sao</span>
+              <label class="smooth-switch" title="Bật/Tắt bình chọn sao">
+                <input type="checkbox" id="voteDoVote" checked>
+                <span class="smooth-slider"></span>
+                <span class="smooth-knob"></span>
+              </label>
+            </div>
+            <div class="vote-switch-tile">
+              <span class="vote-switch-label">❤️ Tim cảm ơn</span>
+              <label class="smooth-switch" title="Bật/Tắt thả tim cảm ơn">
+                <input type="checkbox" id="voteDoThank" checked>
+                <span class="smooth-slider"></span>
+                <span class="smooth-knob"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="vote-auto-afk-row">
+            <div class="vote-auto-afk-info">
+              <span class="vote-auto-afk-title">🚀 Tự động gửi &amp; treo máy</span>
+              <span class="vote-auto-afk-sub">Quét xong tự gửi liền mạch đến khi hoàn tất 100%</span>
+            </div>
+            <label class="smooth-switch" title="Tự động gửi ngay sau khi quét và tự bù đến khi hết hàng đợi">
+              <input type="checkbox" id="voteAutoSubmit" checked>
+              <span class="smooth-slider"></span>
+              <span class="smooth-knob"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- THANH NÚT ĐIỀU KHIỂN CHÍNH -->
+        <div class="vote-action-bar" id="voteActionBar">
+          <button id="startVoteBtn" type="button" class="btn-primary vote-start-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span id="startVoteBtnText">BẮT ĐẦU QUÉT</span>
+          </button>
+
+          <button id="submitVoteBtn" type="button" class="btn-primary vote-submit-queue-btn" style="display: none;">
+            ⚡ GỬI HÀNG ĐỢI (<span id="submitVoteBtnCount">0</span> câu)
+          </button>
+        </div>
+
+        <!-- Vote Admin Section (Visible only to Admin) -->
+        <div id="voteAdminSection" class="vote-admin-bar" style="display: none;">
+          <button id="voteClearBlacklistBtn" type="button" class="vote-admin-clear-btn">🗑️ Xóa Blacklist</button>
+          <span id="voteBlacklistCount" class="vote-admin-bl-text">Blacklist: 0 câu</span>
+        </div>
+
+        <!-- Admin Debug Panel (Visible only to Admin) -->
+        <div id="voteDebugPanel" class="vote-debug-panel" style="display: none;">
+          <div class="vote-debug-title">🛠️ ADMIN DEBUG PARAMS</div>
+          <div class="vote-debug-list">
+            <div>• Voter ID: <span id="debugVoterId" style="color: var(--neon-yellow);">-</span></div>
+            <div>• Recipient ID: <span id="debugRecipientId" style="color: var(--neon-yellow);">-</span></div>
+            <div>• Auth Token: <span id="debugToken" style="color: var(--neon-yellow); font-size: 8px;">-</span></div>
+            <div>• Last Status: <span id="debugLastResp" style="color: var(--neon-green);">-</span></div>
+            <div>• Headers: <span id="debugHeaders" style="color: var(--neon-purple); font-size: 8px; white-space: pre-wrap;">-</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS ROW (shown during run) -->
+      <div class="stats-row" id="statsRow" style="display: none;">
+        <div class="stat-chip accent">
+          <span class="stat-value" id="statLoop">1/1</span>
+          <span class="stat-label">Lượt</span>
+        </div>
+        <div class="stat-chip green">
+          <span class="stat-value" id="statDone">0</span>
+          <span class="stat-label">Hoàn thành</span>
+        </div>
+        <div class="stat-chip blue">
+          <span class="stat-value" id="statTimer">00:00</span>
+          <span class="stat-label">Thời gian</span>
+        </div>
+      </div>
+
+      <!-- TERMINAL -->
+      <div id="terminalSection" style="display: none;">
+        <div class="card terminal-card">
+          <div class="terminal-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="terminal-dots">
+                <div class="dot red"></div>
+                <div class="dot yellow"></div>
+                <div class="dot green"></div>
+              </div>
+              <div class="terminal-title" id="loopCounterUi">AGENT TERMINAL</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button id="toggleTerminalDetailsBtn" type="button"
+                style="background:rgba(255,255,255,0.08); color:var(--text-secondary); border:1px solid var(--border); padding:3px 8px; border-radius:6px; font-size:10px; cursor:pointer; font-weight:600; transition:all 0.2s;"
+                title="Chuyển chế độ xem log chi tiết / rút gọn">👁️ Chi tiết</button>
+              <button id="exitTerminalHeaderBtn"
+                style="display:none; background:rgba(255,255,255,0.08); color:var(--text-secondary); border:1px solid var(--border); padding:3px 8px; border-radius:6px; font-size:10px; cursor:pointer; font-weight:600; transition:all 0.2s;"
+                title="Thoát Terminal">🚪 Thoát</button>
+              <button id="stopBtn" class="btn-danger" style="display: none;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                </svg>
+                Stop
+              </button>
+            </div>
+          </div>
+          <div class="terminal-body" id="terminalBody">
+            <!-- Log entries -->
+          </div>
+          <button id="terminalJumpBottomBtn" type="button" class="terminal-jump-bottom-btn" style="display: none;"
+            title="Bật lại tự động cuộn xuống dòng mới nhất">↓ Cuộn xuống cuối</button>
+        </div>
+      </div>
+
+      <!-- AUTO VOTE DISCLAIMER MODAL -->
+      <div id="voteDisclaimerModal" class="vote-overlay-modal" style="display: none;">
+        <div class="vote-overlay-box">
+          <div style="font-size: 26px; margin-bottom: 6px;">⚡</div>
+          <div class="vote-overlay-title">LƯU Ý TRƯỚC KHI CHẠY AUTO VOTE &amp; TIM</div>
+          <div class="vote-overlay-desc">
+            • Vui lòng đăng nhập sẵn tài khoản phụ trên <strong>hoidap247.com</strong> trước khi bắt đầu.<br>
+            • Với số lượng câu trả lời lớn, hệ thống sẽ tự động điều tiết nhịp gửi an toàn và đối soát thực nhận — bạn có thể để máy chạy tự động đến khi hoàn tất.
+          </div>
+          <button id="voteDisclaimerConfirmBtn" type="button" class="btn-primary vote-start-btn"
+            style="padding: 10px; font-size: 12px;">Tôi đã hiểu &amp; Bắt đầu</button>
+        </div>
+      </div>
+
+      <!-- MODAL CHỌN CÂU HỎI KHI VƯỢT HẠN MỨC CREDITS -->
+      <div id="voteQuotaSelectModal" class="vote-overlay-modal" style="display: none;">
+        <div class="vote-quota-modal-box">
+          <div class="vote-quota-head">
+            <div class="vote-quota-title">🎯 Chọn Câu Hỏi Theo Hạn Mức</div>
+            <div id="voteQuotaModalSub" class="vote-quota-sub">Hạn mức hiện tại đủ cho tối đa 0 câu.</div>
+          </div>
+
+          <div class="vote-quota-toolbar">
+            <button type="button" id="voteQuotaSelectNewestBtn" class="vote-quota-chip-btn">✨ Chọn mới nhất</button>
+            <button type="button" id="voteQuotaSelectOldestBtn" class="vote-quota-chip-btn">📜 Chọn cũ nhất</button>
+            <button type="button" id="voteQuotaClearSelectBtn" class="vote-quota-chip-btn is-muted">Bỏ chọn</button>
+          </div>
+
+          <input type="text" id="voteQuotaSearchInput" class="form-control vote-quota-search"
+            placeholder="🔍 Tìm theo nội dung hoặc ID câu trả lời...">
+
+          <div id="voteQuotaListContainer" class="vote-quota-list"></div>
+
+          <div class="vote-quota-foot">
+            <span id="voteQuotaSelectedCounter" class="vote-quota-counter">Đã chọn: 0 / 0</span>
+            <div class="vote-quota-foot-btns">
+              <button type="button" id="voteQuotaCancelBtn" class="hd-modal-btn-cancel"
+                style="padding: 8px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;">Hủy</button>
+              <button type="button" id="voteQuotaConfirmBtn" class="btn-primary"
+                style="padding: 8px 12px; border-radius: 8px; font-size: 11px; width: auto;">Xác nhận gửi</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRO CODE SECTION -->
+      <div class="card" id="proCodeCard" style="display: none; border-color: rgba(251,191,36,0.3);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+          <div class="card-title" style="color: var(--neon-yellow); margin-bottom: 0;">💎 NÂNG CẤP PRO</div>
+          <span id="closeProCardBtn"
+            style="cursor: pointer; color: var(--text-muted); font-size: 11px; padding: 0 4px; line-height: 1;"
+            title="Đóng">✕</span>
+        </div>
+        <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.6;">
+          <div style="display: flex; gap: 12px; margin-bottom: 8px;">
+            <div
+              style="flex:1; background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.2); border-radius: 8px; padding: 8px; text-align: center;">
+              <div style="font-size: 18px; font-weight: 900; color: #fbbf24;">$2</div>
+              <div style="font-size: 9px; color: var(--text-muted); font-weight: 600;">/THÁNG</div>
+            </div>
+            <div
+              style="flex:1; background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.2); border-radius: 8px; padding: 8px; text-align: center;">
+              <div style="font-size: 18px; font-weight: 900; color: #34d399;">$20</div>
+              <div style="font-size: 9px; color: var(--text-muted); font-weight: 600;">/NĂM <span
+                  style="color:#34d399;">-17%</span></div>
+            </div>
+          </div>
+          <div style="font-size: 10px; color: var(--text-muted); line-height: 1.5;">
+            ✅ Không giới hạn số câu/ngày<br>
+            ✅ Suy luận nâng cao<br>
+            ✅ Ưu tiên câu hỏi mới nhất<br>
+            ✅ Hỗ trợ kỹ thuật ưu tiên
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="extProCodeInput" class="form-control" placeholder="Nhập code Pro..."
+            style="flex: 1; font-size: 12px; font-family: 'JetBrains Mono', monospace;">
+          <button id="extRedeemBtn" class="btn-primary"
+            style="width: auto; padding: 9px 14px; font-size: 11px; white-space: nowrap; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #0a0e1a;">Kích
+            hoạt</button>
+        </div>
+        <p id="extProStatus" style="font-size: 10px; color: var(--text-muted); margin-top: 6px;">Mua code:
+          lehung14122610@gmail.com • Discord: lehungskibidi</p>
+      </div>
+
+    </div> <!-- /interactiveSectionsWrapper -->
+
+    <!-- STAFF DEVELOPER CONSOLE (2 EDITIONS: ADMIN & CTV — COMPACT COLLAPSIBLE) -->
+    <div class="card dev-console-card" id="devModeCard" data-console-role="none" style="display: none;">
+      <div class="dev-console-head" id="devConsoleHeaderBar" role="button" tabindex="0"
+        title="Nhấn để mở rộng / thu gọn Console">
+        <div class="dev-console-head-left">
+          <span class="dev-console-dot" id="devConsoleDot"></span>
+          <span class="dev-console-title" id="devConsoleTitleText">Admin Console</span>
+          <span class="dev-console-role-pill" id="devConsoleRolePill">ADMIN</span>
+        </div>
+        <div class="dev-console-head-actions">
+          <button type="button" id="devQuickStopAllBtn" class="dev-mini-icon-btn is-danger"
+            title="Dừng khẩn cấp mọi tác vụ">⛔</button>
+          <button type="button" id="devConsoleCollapseBtn" class="dev-mini-icon-btn"
+            title="Mở rộng / Thu gọn">▾</button>
+          <button type="button" id="devConsoleHideBtn" class="dev-mini-icon-btn" title="Ẩn Console">✕</button>
+        </div>
+      </div>
+
+      <div id="devConsoleCollapsible" class="dev-console-collapsible" style="display: none;">
+        <!-- Live Compact Telemetry Strip -->
+        <div class="dev-telemetry-strip" id="devTelemetryStrip">
+          <span id="devTelWorker">Worker: --</span>
+          <span class="dev-tel-sep">•</span>
+          <span id="devTelKeys">Keys: --</span>
+          <span class="dev-tel-sep">•</span>
+          <span id="devTelBugs">Lỗi chờ: --</span>
+        </div>
+
+        <!-- EDITION 1: ADMIN TOOLS -->
+        <div id="devConsoleAdminBody" class="dev-console-body" style="display: none;">
+          <div class="dev-tool-grid">
+            <button type="button" class="dev-tool-btn" data-dev-action="sync-admin"
+              title="Xóa cache Worker và tải lại Cloud Config mới nhất">
+              <span>🔄</span><span>Sync &amp; Flush</span>
+            </button>
+            <button type="button" class="dev-tool-btn is-danger" data-dev-action="stop-all"
+              title="Dừng toàn bộ AutoPilot, Điểm Danh, Auto Vote &amp; lệnh Console">
+              <span>⛔</span><span>Dừng tất cả</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="inspect-tab"
+              title="Soi tab Hoidap247 hiện tại: QID, Lớp/Môn, Nick, Ảnh, SmartFilter">
+              <span>🔍</span><span>Soi trang</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="test-ai"
+              title="Kiểm tra nhanh kết nối AI Backend &amp; đo độ trễ (hỗ trợ hủy)">
+              <span>⚡</span><span>Test AI</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="api-health"
+              title="Kiểm tra tình trạng API Keys, RPM/RPD hôm nay">
+              <span>🔑</span><span>API Health</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="bug-queue"
+              title="Xem nhanh báo cáo lỗi chờ duyệt &amp; mở trang duyệt">
+              <span>🐛</span><span id="devAdminBugLabel">Báo lỗi</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="export-logs"
+              title="Xuất nhật ký Terminal &amp; thông số chẩn đoán ra file .txt">
+              <span>📤</span><span>Xuất Log</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="clear-cache"
+              title="Xóa cache cấu hình tạm (không đăng xuất tài khoản)">
+              <span>🧹</span><span>Reset Cache</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- EDITION 2: CTV TOOLS (Read-only diagnostics + Bug Review) -->
+        <div id="devConsoleCtvBody" class="dev-console-body" style="display: none;">
+          <div class="dev-tool-grid">
+            <button type="button" class="dev-tool-btn" data-dev-action="sync-ctv"
+              title="Tải lại Cloud Config mới nhất">
+              <span>🔄</span><span>Sync Config</span>
+            </button>
+            <button type="button" class="dev-tool-btn is-danger" data-dev-action="stop-all"
+              title="Dừng toàn bộ tác vụ đang chạy">
+              <span>⛔</span><span>Dừng tất cả</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="inspect-tab"
+              title="Soi câu hỏi trên tab Hoidap247 hiện tại &amp; thử SmartFilter">
+              <span>🔍</span><span>Soi trang</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="test-ai"
+              title="Kiểm tra phản hồi AI &amp; độ trễ">
+              <span>⚡</span><span>Test AI</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="bug-queue"
+              title="Xem danh sách báo cáo lỗi chờ duyệt &amp; mở CTV Panel">
+              <span>🐛</span><span id="devCtvBugLabel">Duyệt lỗi</span>
+            </button>
+            <button type="button" class="dev-tool-btn" data-dev-action="export-logs"
+              title="Xuất log Terminal gửi báo cáo kỹ thuật">
+              <span>📤</span><span>Xuất Log</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Shared Abortable Output Drawer -->
+        <div id="devConsoleOutputBox" class="dev-output-box" style="display: none;">
+          <div class="dev-output-bar">
+            <span id="devConsoleOutputTitle" class="dev-output-title">Output</span>
+            <div class="dev-output-actions">
+              <button type="button" id="devConsoleAbortBtn" class="dev-out-btn is-stop" style="display: none;">⏹️
+                Dừng</button>
+              <button type="button" id="devConsoleCopyBtn" class="dev-out-btn">📋 Copy</button>
+              <button type="button" id="devConsoleCloseOutBtn" class="dev-out-btn">✕</button>
+            </div>
+          </div>
+          <pre id="devConsoleOutput" class="dev-output-pre"></pre>
+        </div>
+
+        <!-- Compact Footer Links -->
+        <div class="dev-console-foot">
+          <button type="button" id="devOpenAdminPanelBtn" class="dev-foot-link">⚙️ Admin Panel ↗</button>
+          <span class="dev-tel-sep">·</span>
+          <button type="button" id="devViewConfigBtn" class="dev-foot-link">📋 Config JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-brand">
+      <div class="footer-links-row">
+        <span id="openBugReportBtn" style="color: #fb923c;"
+          title="Báo cáo lỗi chi tiết — nhận thưởng 1 tuần đến 1 tháng PRO nếu hữu ích">🐛 Báo lỗi</span>
+        <span class="footer-sep">·</span>
+        <span id="openHoidapBugBtn" style="color: #c084fc;"
+          title="Báo Bug Hoidap247 &amp; cách khai thác — thưởng Unlimited, làm CTV, Tiền...">🛡️ Báo Bug HD247</span>
+        <span class="footer-sep">·</span>
+        <span id="openHistoryBtn" style="color: var(--neon-green);">📊 Lịch sử</span>
+        <span class="footer-sep">·</span>
+        <span id="openBlogBtn" style="color: #38bdf8;"
+          title="Đọc bài viết, hướng dẫn & cập nhật mới nhất trên Blog">📰 Blog</span>
+        <span class="footer-sep">·</span>
+        <span id="openWebsiteBtn" style="color: var(--neon-purple);">🌐 Web</span>
+      </div>
+      <div class="footer-credit">POWERED BY LÊ HƯNG</div>
+    </div>
+  </div> <!-- /app-container -->
+
+  <!-- CUSTOM MODAL OVERLAY -->
+  <div id="hdModalOverlay" class="hd-modal-overlay">
+    <div class="hd-modal-box">
+      <div id="hdModalIcon" class="hd-modal-icon info">ℹ️</div>
+      <div id="hdModalTitle" class="hd-modal-title"></div>
+      <div id="hdModalMsg" class="hd-modal-msg"></div>
+      <div id="hdModalBtns" class="hd-modal-btns"></div>
+    </div>
+  </div>
+
+  <!-- TERMS & PRIVACY MODAL OVERLAY (FULL-SCREEN BLOCKING + 30s COUNTDOWN) -->
+  <div id="termsModalOverlay"
+    style="display: none; position: fixed; inset: 0; width: 100%; height: 100%; background: rgba(12, 18, 34, 0.98); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); z-index: 100000; flex-direction: column; padding: 18px 16px; box-sizing: border-box;">
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+      <div
+        style="width: 28px; height: 28px; border-radius: 8px; background: rgba(99,102,241,0.2); border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 15px;">
+        📜</div>
+      <div>
+        <h2 id="termsModalTitle"
+          style="font-size: 13px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.2;">
+          ĐIỀU KHOẢN SỬ DỤNG &amp; BẢO MẬT</h2>
+        <p id="termsModalVersion"
+          style="font-size: 10px; color: var(--neon-blue); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">
+          Phiên bản v1.0 • Bắt buộc chấp thuận</p>
+      </div>
+    </div>
+
+    <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.4;">
+      Vui lòng đọc kỹ toàn bộ điều khoản dưới đây trước khi sử dụng tiện ích. Bạn cần chờ hết thời gian đếm ngược và
+      tích cam kết để tiếp tục.
+    </div>
+
+    <div id="termsModalBody"
+      style="flex: 1; overflow-y: auto; background: rgba(17, 26, 48, 0.75); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 10px; padding: 12px; font-size: 11.5px; line-height: 1.6; color: #cbd5e1; margin-bottom: 12px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);">
+      <!-- Rendered Terms Content -->
+    </div>
+
+    <div
+      style="background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px;">
+      <label
+        style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 11px; color: #f1f5f9; line-height: 1.35; user-select: none;">
+        <input type="checkbox" id="termsAgreementCheckbox" disabled
+          style="accent-color: var(--accent); margin-top: 2px; width: 15px; height: 15px; cursor: pointer;">
+        <span>Tôi đã đọc, hiểu rõ và cam kết tuân thủ 100% các điều khoản dịch vụ và chính sách bảo mật của Hoidap247
+          Automation.</span>
+      </label>
+    </div>
+
+    <button id="btnAcceptTerms" class="btn-primary" disabled
+      style="width: 100%; padding: 10px; font-size: 12px; font-weight: 700; border-radius: 8px; transition: all 0.3s; opacity: 0.5; cursor: not-allowed;">
+      ⏳ Vui lòng đọc điều khoản (30s)
+    </button>
+    <a href="https://hoidap247automation.netlify.app/terms/" target="_blank"
+      style="text-align: center; font-size: 10.5px; color: var(--neon-blue); text-decoration: none; margin-top: 6px; display: block;">
+      🌐 Xem chi tiết trên website chính thức ↗
+    </a>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="hdToastContainer" class="hd-toast-container"></div>
+
+  <script src="shared/text-mask.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+
+</html>

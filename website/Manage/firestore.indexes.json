@@ -1,0 +1,20 @@
+{
+  "indexes": [
+    { "collectionGroup": "changeRequests", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "requesterUid", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" }] },
+    { "collectionGroup": "changeRequests", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" }] },
+    { "collectionGroup": "feedbacks", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" }] },
+    { "collectionGroup": "submissions", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "uid", "order": "ASCENDING" }, { "fieldPath": "submittedAt", "order": "DESCENDING" }] },
+    { "collectionGroup": "dailyQuestionCandidates", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "updatedAt", "order": "DESCENDING" }] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "submissions", "fieldPath": "answer", "indexes": [] },
+    { "collectionGroup": "submissions", "fieldPath": "images", "indexes": [] },
+    { "collectionGroup": "feedbacks", "fieldPath": "content", "indexes": [] },
+    { "collectionGroup": "daily_questions", "fieldPath": "question", "indexes": [] },
+    { "collectionGroup": "daily_questions", "fieldPath": "image", "indexes": [] },
+    { "collectionGroup": "dailyQuestionCandidates", "fieldPath": "question", "indexes": [] },
+    { "collectionGroup": "dailyQuestionCandidates", "fieldPath": "image", "indexes": [] },
+    { "collectionGroup": "config", "fieldPath": "promptWithImage", "indexes": [] },
+    { "collectionGroup": "config", "fieldPath": "promptNoImage", "indexes": [] }
+  ]
+}

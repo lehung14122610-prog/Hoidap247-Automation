@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch sử sử dụng - Hoidap247 Automation</title>
+    <!-- Google AdSense -->
+    <meta name="google-adsense-account" content="ca-pub-6955977672561820">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6955977672561820"
+     crossorigin="anonymous"></script>
+    <link rel="icon" href="icon/icon48.png" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .history-container { max-width: 760px; margin: 120px auto 40px; padding: 0 24px; position: relative; z-index: 2; }
+        .history-header { text-align: center; margin-bottom: 36px; }
+        .history-header h1 { font-size: 32px; font-weight: 900; margin-bottom: 8px; letter-spacing: -0.6px; }
+        .history-header p { color: var(--text-secondary); font-size: 14.5px; }
+        .month-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 28px; }
+        .month-nav button {
+            background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-glass); color: var(--text-primary);
+            padding: 9px 18px; border-radius: 9999px; cursor: pointer; font-size: 14px; font-weight: 700; transition: all 0.3s var(--spring-bounce);
+        }
+        .month-nav button:hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.16); transform: scale(1.05); }
+        .month-nav span { font-size: 17px; font-weight: 800; font-family: 'JetBrains Mono', monospace; min-width: 150px; text-align: center; color: #ffffff; }
+        .calendar-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 28px;
+        }
+        .cal-header {
+            text-align: center; font-size: 11.5px; font-weight: 800; color: var(--text-muted);
+            padding: 8px 0; letter-spacing: 0.5px;
+        }
+        .cal-day {
+            aspect-ratio: 1; border-radius: 14px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; font-size: 13.5px; font-weight: 700;
+            background: var(--bg-card); border: 1px solid var(--border-glass); position: relative;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.25s var(--spring-bounce);
+        }
+        .cal-day:hover { transform: translateY(-3px) scale(1.05); border-color: rgba(255, 255, 255, 0.35); }
+        .cal-day.empty { background: transparent; border-color: transparent; box-shadow: none; }
+        .cal-day.empty:hover { transform: none; }
+        .cal-day.today { border-color: var(--neon-blue); box-shadow: 0 0 18px rgba(56, 189, 248, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.4); }
+        .cal-day .day-num { color: var(--text-primary); }
+        .cal-day .day-count {
+            font-size: 10px; font-family: 'JetBrains Mono', monospace; margin-top: 3px;
+            padding: 2px 6px; border-radius: 6px; font-weight: 800;
+        }
+        .cal-day .day-count.has-data { background: rgba(56, 189, 248, 0.2); color: var(--neon-blue); border: 1px solid rgba(56, 189, 248, 0.3); }
+        .cal-day .day-count.zero { color: var(--text-muted); opacity: 0.6; }
+        .history-summary {
+            background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px;
+            padding: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; text-align: center;
+            box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 20px 45px rgba(0, 0, 0, 0.4);
+        }
+        .summary-val { font-size: 32px; font-weight: 900; font-family: 'JetBrains Mono', monospace; color: var(--neon-blue); }
+        .summary-lbl { font-size: 12.5px; color: var(--text-muted); margin-top: 4px; font-weight: 600; }
+        .history-login { text-align: center; padding: 60px 24px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <!-- AMBIENT PARTICLES CANVAS -->
+    <canvas id="ambientCanvas" class="ambient-canvas"></canvas>
+
+    <!-- GLOBAL FIXED 3D PURPLE LIQUID GLASS BLOBS (RESPONSIVE BACKGROUND & BUBBLE PHYSICS) -->
+    <div class="global-blob-container" id="globalBlobContainer">
+        <svg class="blob-filters" style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+            <defs>
+                <filter id="liquidWaveBL" x="-25%" y="-25%" width="150%" height="150%">
+                    <feTurbulence id="turbBL" type="turbulence" baseFrequency="0.025 0.025" numOctaves="2" result="turb" />
+                    <feDisplacementMap id="dispBL" in="SourceGraphic" in2="turb" scale="0" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+                <filter id="liquidWaveTR" x="-25%" y="-25%" width="150%" height="150%">
+                    <feTurbulence id="turbTR" type="turbulence" baseFrequency="0.025 0.025" numOctaves="2" result="turb" />
+                    <feDisplacementMap id="dispTR" in="SourceGraphic" in2="turb" scale="0" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+            </defs>
+        </svg>
+        <div class="liquid-blob blob-bottom-left" id="blobBottomLeft" title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-bl">
+                <img id="imgBlobBL" src="images/blob-bottom-left.png" alt="Purple Liquid Glass Bubble Bottom Left" draggable="false">
+            </div>
+        </div>
+        <div class="liquid-blob blob-top-right" id="blobTopRight" title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-tr">
+                <img id="imgBlobTR" src="images/blob-top-right.png" alt="Purple Liquid Glass Bubble Top Right" draggable="false">
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR (Đồng bộ 100% với index.html & admin.html) -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo" title="Trang chủ Hoidap247 Automation">
+                <div class="nav-logo-icon">
+                    <img src="icon/icon48.png" alt="Logo" width="28" height="28">
+                </div>
+                <span class="nav-logo-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="index.html#features">Tính năng</a>
+                <a href="index.html#how-it-works">Hướng dẫn</a>
+                <a href="index.html#pricing">Gói dịch vụ</a>
+                <a href="index.html#feedback">Đánh giá</a>
+                <a href="history.html" class="active" style="color: #38bdf8; font-weight: 700;">📊 Lịch sử</a>
+                <a href="/blog">📰 Blog</a>
+            </div>
+            <div class="nav-actions">
+                <!-- Logged out state -->
+                <div id="authLoggedOut">
+                    <button class="btn-nav-login" id="loginBtn" onclick="historySignIn()">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Đăng nhập
+                    </button>
+                </div>
+                <!-- Logged in state -->
+                <div id="authLoggedIn" style="display: none; align-items: center; gap: 8px;">
+                    <div class="user-info-nav" onclick="window.location.href='index.html'" style="cursor: pointer;" title="Về trang chủ & quản lý tài khoản">
+                        <img id="userAvatar" src="icon/icon48.png" alt="Avatar" class="user-avatar-small">
+                        <span id="userName" class="user-name-nav"></span>
+                        <span id="userBadge" class="badge badge-free">FREE</span>
+                    </div>
+                    <button class="btn-nav-logout" onclick="historySignOut()" style="margin-left: 8px;">Đăng xuất</button>
+                </div>
+                <a href="admin.html" id="adminLink" style="display: none;" class="btn-nav-admin">⚙️ Admin</a>
+            </div>
+            <button class="nav-toggle" id="navToggle" onclick="toggleMobileNav()" aria-label="Toggle navigation">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="history-container">
+        <div class="history-header">
+            <h1>📊 Lịch sử & Thanh Usage</h1>
+            <p>Theo dõi mức tiêu thụ Usage và số câu đã giải hàng ngày (câu có vẽ hình tính x2 Usage)</p>
+        </div>
+
+        <div id="historyLogin" class="history-login">
+            <p>Đăng nhập để xem lịch sử & thanh Usage</p>
+            <button class="btn-pricing" onclick="historySignIn()" style="max-width:200px;margin:16px auto;">Đăng nhập</button>
+        </div>
+
+        <div id="historyContent" style="display:none;">
+            <!-- TODAY USAGE BAR CARD -->
+            <div id="historyUsageBarCard" style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 20px 24px; margin-bottom: 24px; box-shadow: inset 0 1px 1px rgba(255,255,255,0.2), 0 14px 32px rgba(0,0,0,0.35);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 14px; font-weight: 800; color: #f8fafc;">⚡ Thanh Usage Hôm Nay</span>
+                        <span id="historyUsageTierBadge" style="font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(56,189,248,0.16); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35);">FREE</span>
+                    </div>
+                    <div id="historyUsageText" style="font-size: 13px; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #38bdf8;">100 %</div>
+                </div>
+                <div style="width: 100%; height: 12px; background: rgba(15,23,42,0.75); border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12); position: relative;">
+                    <div id="historyUsageFill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #10b981, #38bdf8, #8b5cf6); border-radius: 999px; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);"></div>
+                </div>
+                <div id="historyUsageMeta" style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 11.5px; color: var(--text-muted);">
+                    <span>Tiêu chuẩn: <b style="color:#e2e8f0;" id="historyCostStd">10</b> Usage/câu</span>
+                    <span>📐 Câu có Vẽ Hình Toán: <b style="color:#f472b6;" id="historyGeoMult">x2 Usage</b></span>
+                </div>
+            </div>
+
+            <div class="month-nav">
+                <button onclick="changeMonth(-1)">◀</button>
+                <span id="monthLabel">-</span>
+                <button onclick="changeMonth(1)">▶</button>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+            <div class="history-summary" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                <div><div class="summary-val" id="monthTotal">0</div><div class="summary-lbl">Tổng câu tháng này</div></div>
+                <div><div class="summary-val" id="todayTotal">0</div><div class="summary-lbl">Câu giải hôm nay</div></div>
+                <div><div class="summary-val" id="monthUsagePoints" style="color: #c084fc;">0</div><div class="summary-lbl">Tổng Usage tháng này</div></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="firebase-config.js"></script>
+    <script src="ext-sso-client.js"></script>
+    <script>
+    let hUser = null;
+    let hToken = null;
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+
+    function loadScriptsSeq(urls, idx, done) {
+        if (idx >= urls.length) { done(); return; }
+        const s = document.createElement('script');
+        s.src = urls[idx];
+        s.onload = () => loadScriptsSeq(urls, idx + 1, done);
+        document.head.appendChild(s);
+    }
+
+    function initHistory() {
+        loadScriptsSeq([
+            'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
+            'https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js'
+        ], 0, () => {
+            firebase.initializeApp(FIREBASE_CONFIG);
+            firebase.auth().onAuthStateChanged(async (user) => {
+                const loggedOutEl = document.getElementById('authLoggedOut');
+                const loggedInEl = document.getElementById('authLoggedIn');
+                const avatarEl = document.getElementById('userAvatar');
+                const nameEl = document.getElementById('userName');
+
+                if (user) {
+                    hUser = user;
+                    hToken = await user.getIdToken();
+                    if (loggedOutEl) loggedOutEl.style.display = 'none';
+                    if (loggedInEl) loggedInEl.style.display = 'flex';
+                    if (avatarEl) avatarEl.src = user.photoURL || 'icon/icon48.png';
+                    if (nameEl) nameEl.textContent = user.displayName || user.email.split('@')[0];
+                    document.getElementById('historyLogin').style.display = 'none';
+                    document.getElementById('historyContent').style.display = 'block';
+                    loadMeAndUsageBar();
+                    renderCalendar();
+                } else {
+                    hUser = null;
+                    hToken = null;
+                    if (loggedOutEl) loggedOutEl.style.display = 'block';
+                    if (loggedInEl) loggedInEl.style.display = 'none';
+                    const adminLink = document.getElementById('adminLink');
+                    if (adminLink) adminLink.style.display = 'none';
+                    document.getElementById('historyLogin').style.display = 'block';
+                    document.getElementById('historyContent').style.display = 'none';
+                }
+            });
+        });
+    }
+
+    async function loadMeAndUsageBar() {
+        if (!hUser || !hToken) return;
+        try {
+            const res = await fetch('https://hoidap-backend.lehung14122610.workers.dev/api/v2/me', {
+                headers: { Authorization: `Bearer ${hToken}` }
+            });
+            if (!res.ok) return;
+            const me = await res.json();
+            const badge = document.getElementById('userBadge');
+            const adminLink = document.getElementById('adminLink');
+            const tierBadge = document.getElementById('historyUsageTierBadge');
+            const role = (me.role || 'user').toLowerCase();
+            const isAdmin = Boolean(me.isSuperAdmin || me.isAdmin || role === 'admin' || role === 'superadmin');
+            const isCtv = Boolean(me.isContributor || role === 'contributor' || role === 'ctv');
+            const isPro = Boolean(me.isPro || isAdmin || isCtv);
+
+            if (adminLink) adminLink.style.display = (isAdmin || isCtv) ? 'inline-flex' : 'none';
+            if (badge) {
+                if (me.isSuperAdmin || role === 'superadmin') {
+                    badge.textContent = 'SUPER ADMIN';
+                    badge.className = 'badge badge-superadmin';
+                } else if (isAdmin) {
+                    badge.textContent = 'ADMIN';
+                    badge.className = 'badge badge-admin';
+                } else if (isCtv) {
+                    badge.textContent = 'CONTRIBUTOR';
+                    badge.className = 'badge badge-contributor';
+                } else if (isPro) {
+                    badge.textContent = 'PRO';
+                    badge.className = 'badge badge-pro';
+                } else {
+                    badge.textContent = 'FREE';
+                    badge.className = 'badge badge-free';
+                }
+            }
+
+            const bar = me.usageBar || {};
+            const fillEl = document.getElementById('historyUsageFill');
+            const textEl = document.getElementById('historyUsageText');
+            const costStdEl = document.getElementById('historyCostStd');
+            const geoMultEl = document.getElementById('historyGeoMult');
+
+            if (costStdEl && bar.costStandard) costStdEl.textContent = bar.costStandard;
+            if (geoMultEl && bar.geometryMultiplier) geoMultEl.textContent = `x${bar.geometryMultiplier} Usage`;
+            if (tierBadge) {
+                tierBadge.textContent = isAdmin ? 'ADMIN ∞' : (isCtv ? 'CONTRIBUTOR ∞' : (isPro ? 'PRO' : 'FREE'));
+            }
+
+            if (bar.isUnlimited || me.isUncapped) {
+                if (textEl) textEl.textContent = '∞ Không giới hạn';
+                if (fillEl) {
+                    fillEl.style.width = '100%';
+                    fillEl.style.background = 'linear-gradient(90deg, #10b981, #38bdf8, #c084fc)';
+                }
+            } else {
+                const pct = Math.min(100, Math.max(0, Number(bar.percent !== undefined ? bar.percent : (bar.remainingPercent || 100))));
+                if (textEl) textEl.textContent = pct <= 0 ? '0 % (Hết lượt)' : `${pct} %`;
+                if (fillEl) {
+                    fillEl.style.width = `${pct}%`;
+                    fillEl.style.background = pct <= 10
+                        ? 'linear-gradient(90deg, #f59e0b, #ef4444)'
+                        : (pct <= 35 ? 'linear-gradient(90deg, #10b981, #f59e0b)' : 'linear-gradient(90deg, #10b981, #38bdf8, #8b5cf6)');
+                }
+            }
+        } catch (e) {
+            console.warn('loadMeAndUsageBar error:', e);
+        }
+    }
+
+    function historySignOut() {
+        if (typeof firebase !== 'undefined' && firebase.auth) {
+            firebase.auth().signOut();
+        }
+        if (window.HD247ExtBridge) {
+            window.HD247ExtBridge.logoutExtension('', 'history_logout').catch(() => {});
+        } else {
+            try {
+                window.postMessage({ source: 'HD247_WEB_APP', type: 'HD247_EXT_AUTH_LOGOUT', reason: 'history_logout' }, window.location.origin);
+            } catch (_) {}
+        }
+    }
+
+    function toggleMobileNav() {
+        const links = document.getElementById('navLinks');
+        const toggle = document.getElementById('navToggle');
+        if (links) {
+            links.classList.toggle('open');
+            links.classList.toggle('active');
+        }
+        if (toggle) toggle.classList.toggle('active');
+    }
+
+    async function historySignIn() {
+        if (typeof firebase === 'undefined' || !firebase.auth) {
+            alert('Đang tải hệ thống xác thực, vui lòng thử lại sau vài giây.');
+            return;
+        }
+        try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            const result = await firebase.auth().signInWithPopup(provider);
+            if (result?.user && window.HD247ExtBridge) {
+                window.HD247ExtBridge.syncAuth(result.user, {
+                    mode: 'interactive',
+                    reason: 'history_login',
+                    userInitiated: true
+                }).catch(() => {});
+            }
+        } catch (e) { alert('Đăng nhập thất bại: ' + e.message); }
+    }
+
+    function changeMonth(delta) {
+        currentMonth += delta;
+        if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+        if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+        renderCalendar();
+    }
+
+    async function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        const monthNames = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+        document.getElementById('monthLabel').textContent = `${monthNames[currentMonth]} ${currentYear}`;
+
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+        const today = new Date();
+        const todayStr = today.toISOString().split('T')[0];
+
+        // Fetch usage data for this month via Worker API
+        let usageData = {};
+        let usageDetails = {};
+        if (hUser && hToken) {
+            try {
+                const monthStr = String(currentMonth + 1).padStart(2, '0');
+                const targetMonth = `${currentYear}-${monthStr}`;
+                const res = await fetch(`https://hoidap-backend.lehung14122610.workers.dev/api/v2/me/usage?month=${targetMonth}`, {
+                    headers: { Authorization: `Bearer ${hToken}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    usageData = data.usage || {};
+                    usageDetails = data.usageDetails || {};
+                }
+            } catch (e) {
+                console.error('Usage fetch error:', e);
+            }
+        }
+
+        const dayNames = ['CN','T2','T3','T4','T5','T6','T7'];
+        let html = dayNames.map(d => `<div class="cal-header">${d}</div>`).join('');
+
+        // Empty cells before first day
+        for (let i = 0; i < firstDay; i++) { html += '<div class="cal-day empty"></div>'; }
+
+        let monthTotal = 0;
+        let todayCount = 0;
+        let monthPointsTotal = 0;
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const count = usageData[dateStr] || 0;
+            const detail = usageDetails[dateStr] || {};
+            const pts = detail.usagePoints !== undefined ? detail.usagePoints : (count * 10);
+            const geoCnt = detail.geometryCount || 0;
+            monthTotal += count;
+            monthPointsTotal += pts;
+            if (dateStr === todayStr) todayCount = count;
+            const isToday = dateStr === todayStr;
+            html += `<div class="cal-day ${isToday ? 'today' : ''}" title="${count} câu • ${pts} điểm Usage${geoCnt > 0 ? ` (${geoCnt} câu có vẽ hình x2)` : ''}">
+                <span class="day-num">${d}</span>
+                <span class="day-count ${count > 0 ? 'has-data' : 'zero'}">${count > 0 ? count + ' câu' : '-'}</span>
+                ${pts > 0 ? `<span style="font-size:9px; color:#c084fc; font-family:'JetBrains Mono',monospace; margin-top:2px;">${pts}U${geoCnt > 0 ? ' 📐' : ''}</span>` : ''}
+            </div>`;
+        }
+
+        grid.innerHTML = html;
+        document.getElementById('monthTotal').textContent = monthTotal;
+        document.getElementById('todayTotal').textContent = todayCount;
+        const mPtsEl = document.getElementById('monthUsagePoints');
+        if (mPtsEl) mPtsEl.textContent = monthPointsTotal;
+    }
+
+    document.addEventListener('DOMContentLoaded', initHistory);
+    </script>
+    <script src="interactive-ui.js"></script>
+</body>
+</html>

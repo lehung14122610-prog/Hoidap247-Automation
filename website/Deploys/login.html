@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập — Hoidap247 Automation</title>
+    <meta name="description" content="Đăng nhập tài khoản Google để sử dụng Hoidap247 Automation trên Website và Extension Chrome.">
+    <link rel="icon" href="icon/icon48.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="login.css">
+</head>
+<body class="login-page-body">
+    <!-- FLAGSHIP LIQUID GLASS BUBBLES & OPTICAL WATER ENGINE (APPLE x GEMINI AURORA) -->
+    <canvas id="ambientCanvas" class="ambient-canvas"></canvas>
+
+    <!-- GLOBAL FIXED 3D PURPLE LIQUID GLASS BLOBS (2 QUẢ BÓNG TÍM TƯƠNG TÁC) -->
+    <div class="global-blob-container" id="globalBlobContainer">
+        <svg class="blob-filters" style="position: absolute; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+            <defs>
+                <filter id="liquidWaveBL" x="-25%" y="-25%" width="150%" height="150%">
+                    <feTurbulence id="turbBL" type="turbulence" baseFrequency="0.025 0.025" numOctaves="2" result="turb" />
+                    <feDisplacementMap id="dispBL" in="SourceGraphic" in2="turb" scale="0" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+                <filter id="liquidWaveTR" x="-25%" y="-25%" width="150%" height="150%">
+                    <feTurbulence id="turbTR" type="turbulence" baseFrequency="0.025 0.025" numOctaves="2" result="turb" />
+                    <feDisplacementMap id="dispTR" in="SourceGraphic" in2="turb" scale="0" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+            </defs>
+        </svg>
+        <div class="liquid-blob blob-bottom-left" id="blobBottomLeft" title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-bl">
+                <img id="imgBlobBL" src="images/blob-bottom-left.png" alt="Purple Liquid Glass Bubble Bottom Left" draggable="false">
+            </div>
+        </div>
+        <div class="liquid-blob blob-top-right" id="blobTopRight" title="Chạm hoặc lướt chuột để tương tác màng bong bóng!">
+            <div class="blob-motion-wrapper blob-float-tr">
+                <img id="imgBlobTR" src="images/blob-top-right.png" alt="Purple Liquid Glass Bubble Top Right" draggable="false">
+            </div>
+        </div>
+    </div>
+
+    <!-- GEMINI AURORA GLOW + GRID BACKGROUND -->
+    <div class="hero-bg-effects login-aurora-bg" aria-hidden="true">
+        <div class="hero-glow hero-glow-1"></div>
+        <div class="hero-glow hero-glow-2"></div>
+        <div class="hero-glow hero-glow-3"></div>
+        <div class="hero-grid"></div>
+    </div>
+
+    <!-- NAVBAR (Đồng bộ 100% với index.html & history.html) -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo" title="Trang chủ Hoidap247 Automation">
+                <div class="nav-logo-icon">
+                    <img src="icon/icon48.png" alt="Logo" width="28" height="28">
+                </div>
+                <span class="nav-logo-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="index.html#features">Tính năng</a>
+                <a href="index.html#how-it-works">Hướng dẫn</a>
+                <a href="index.html#pricing">Gói dịch vụ</a>
+                <a href="index.html#feedback">Đánh giá</a>
+                <a href="history.html">📊 Lịch sử</a>
+                <a href="/blog">📰 Blog</a>
+            </div>
+            <div class="nav-actions">
+                <div id="authLoggedOut">
+                    <button type="button" class="btn-nav-login" id="navLoginBtn" onclick="handleLoginGoogleSignIn()">
+                        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                        Đăng nhập
+                    </button>
+                </div>
+                <div id="authLoggedIn" style="display: none; align-items: center; gap: 8px;">
+                    <div class="user-info-nav" onclick="openDashboardModal()" style="cursor: pointer;" title="Mở trang cá nhân">
+                        <img id="userAvatar" src="icon/icon48.png" alt="Avatar" class="user-avatar-small">
+                        <span id="userName" class="user-name-nav"></span>
+                        <span id="userBadge" class="badge badge-free">FREE</span>
+                    </div>
+                    <button type="button" class="btn-nav-logout" onclick="handleLoginSignOut()" style="margin-left: 8px;">Đăng xuất</button>
+                </div>
+                <a href="admin.html" id="adminLink" style="display: none;" class="btn-nav-admin">⚙️ Admin</a>
+            </div>
+            <button type="button" class="nav-toggle" id="navToggle" onclick="toggleMobileNav()" aria-label="Mở menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- VIEW 1: DEDICATED LOGIN / ACCOUNT CONFIRMATION -->
+    <main class="login-workspace" id="loginAuthView">
+        <div class="login-shell">
+            <div class="login-card">
+                <div class="login-card-header">
+                    <div class="login-brand-emblem">
+                        <img src="icon/icon48.png" alt="Hoidap247 Automation Logo" width="32" height="32">
+                    </div>
+                    <span class="login-scope-pill" id="loginScopePill">🔐 Xác thực &amp; Đồng bộ Extension</span>
+                    <h1 class="login-title" id="loginTitle">Đăng nhập <span class="gradient-text">Hệ thống</span></h1>
+                    <p class="login-subtitle" id="loginSubtitle">Đăng nhập tài khoản Google để đồng bộ trực tiếp với Website và Extension Hoidap247 Automation.</p>
+                </div>
+
+                <div class="login-card-body" id="loginCardBody">
+                    <div class="login-loading-box">
+                        <span class="login-spinner"></span>
+                        <span>Đang kiểm tra phiên đăng nhập...</span>
+                    </div>
+                </div>
+
+                <div class="login-trust-grid">
+                    <div class="login-trust-chip"><span>🔐</span><span>Zero-Trust Auth</span></div>
+                    <div class="login-trust-chip"><span>⚡</span><span>Đồng bộ Extension</span></div>
+                    <div class="login-trust-chip"><span>💎</span><span>Quản lý PRO &amp; Lịch sử</span></div>
+                </div>
+
+                <p class="login-legal-note">
+                    Bằng việc tiếp tục, bạn đồng ý với <a href="terms.html">Điều khoản sử dụng &amp; Chính sách bảo mật</a>.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- VIEW 2: GOOGLE ANTIGRAVITY-INSPIRED AUTH SUCCESS STAGE -->
+    <section class="auth-success-stage" id="authSuccessView" style="display: none;">
+        <canvas id="antigravityHaloCanvas" class="auth-halo-canvas" aria-hidden="true"></canvas>
+        <div class="auth-success-center">
+            <div class="auth-success-brand">
+                <img src="icon/icon48.png" alt="Logo">
+                <span>Hoidap247 Automation</span>
+            </div>
+            <h1 class="auth-success-title">Bạn đã xác thực thành công.</h1>
+            <p class="auth-success-subtitle" id="authSuccessSubtitle">
+                Tài khoản của bạn đã sẵn sàng sử dụng.
+            </p>
+            <div class="auth-success-secondary" id="authSuccessSecondary"></div>
+            <button type="button" class="auth-success-account-pill" id="authSuccessAccountPill" onclick="openDashboardModal()" title="Mở trang cá nhân" style="display: none;">
+                <img id="authSuccessAvatar" src="icon/icon48.png" alt="Avatar">
+                <span id="authSuccessEmail"></span>
+                <span id="authSuccessBadge" class="badge badge-free">FREE</span>
+            </button>
+            <div class="auth-success-links">
+                <a href="index.html">Trang chủ</a>
+                <span class="auth-success-divider" aria-hidden="true"></span>
+                <a href="history.html">Lịch sử</a>
+                <span class="auth-success-divider" aria-hidden="true"></span>
+                <a href="javascript:void(0)" onclick="openProRedeemModal()">Nạp Code PRO</a>
+                <span class="auth-success-divider" aria-hidden="true"></span>
+                <a href="terms.html">Điều khoản</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- DASHBOARD MODAL (TRANG CÁ NHÂN & MÃ GIỚI THIỆU) -->
+    <div class="guide-modal-overlay" id="dashboardModalOverlay" onclick="closeDashboardModal()">
+        <div class="guide-modal" onclick="event.stopPropagation()" style="max-width: 500px;">
+            <button type="button" class="guide-modal-close" onclick="closeDashboardModal()">✕</button>
+            <div class="guide-modal-content" style="padding: 20px;">
+                <h2 style="margin-bottom: 20px; font-size: 24px; text-align: center;"><span class="gradient-text">Trang Cá Nhân</span></h2>
+
+                <div class="modal-card-box">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h3 style="font-size: 16px; margin: 0; color: var(--neon-blue);">🎁 Mã Giới Thiệu Của Bạn</h3>
+                        <span id="referralStatusBadge" style="display: none; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: rgba(239, 68, 68, 0.15); color: var(--neon-red); font-weight: 700;">Tạm Đóng</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Chia sẻ mã này cho bạn bè. Khi họ nhập mã, <b>cả hai</b> sẽ được tặng +3 ngày PRO miễn phí!</p>
+                    <div class="code-action-row">
+                        <input type="text" id="myReferralCode" class="input-code code-display" readonly value="ĐANG TẢI...">
+                        <button type="button" class="btn-copy-action" id="copyReferralBtn" onclick="copyReferralCode()" title="Sao chép mã">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            <span>Sao chép</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FORM NHẬP MÃ GIỚI THIỆU -->
+                <div id="referralInputSection" class="modal-card-box">
+                    <h3 style="font-size: 16px; margin-bottom: 10px; color: var(--neon-green);">🤝 Nhập Mã Giới Thiệu</h3>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">Bạn được bạn bè giới thiệu? Nhập mã của họ vào đây để nhận ngay +3 ngày PRO.</p>
+                    <div style="display: flex; gap: 10px; flex-direction: column;">
+                        <input type="text" id="friendReferralCode" class="input-code" placeholder="Nhập mã giới thiệu (ví dụ: REF-A83B)">
+                        <button type="button" class="btn-pricing btn-pricing-pro" id="submitReferralBtn" onclick="submitReferralCode()">Xác Nhận</button>
+                    </div>
+                </div>
+
+                <!-- THÔNG BÁO TẠM TẮT HỆ THỐNG MÃ GIỚI THIỆU -->
+                <div id="referralDisabledNotice" class="referral-notice-box" style="display: none;">
+                    <div style="font-size: 24px; margin-bottom: 6px;">⏸️</div>
+                    <div style="font-size: 14px; font-weight: 700; color: #f87171; margin-bottom: 4px;">Tính Năng Đang Tạm Đóng</div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.5;">Hệ thống mã giới thiệu hiện đang tạm thời bị tắt bởi Quản trị viên. Vui lòng quay lại sau!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRO REDEEM MODAL (NẠP MÃ CODE PRO) -->
+    <div class="guide-modal-overlay" id="proRedeemModalOverlay" onclick="closeProRedeemModal()">
+        <div class="guide-modal" onclick="event.stopPropagation()" style="max-width: 440px;">
+            <button type="button" class="guide-modal-close" onclick="closeProRedeemModal()">✕</button>
+            <div class="guide-modal-content" style="padding: 24px;">
+                <div style="text-align: center; margin-bottom: 18px;">
+                    <div style="font-size: 28px; margin-bottom: 6px;">💎</div>
+                    <h2 style="font-size: 20px; font-weight: 800; margin: 0 0 6px 0;"><span class="gradient-text">Kích Hoạt Mã Pro</span></h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 0; line-height: 1.5;">Mở khóa không giới hạn số câu hỏi, suy luận AI cao cấp và nhận diện ảnh.</p>
+                </div>
+
+                <div id="proModalUserStatus" class="modal-card-box" style="padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                        <img id="proModalAvatar" src="icon/icon48.png" alt="Avatar" style="width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--accent); flex-shrink: 0;">
+                        <div style="min-width: 0;">
+                            <div id="proModalUserName" style="font-size: 13px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Chưa đăng nhập</div>
+                            <div id="proModalUserExpiry" style="font-size: 11px; color: var(--text-muted);">Đăng nhập để liên kết mã PRO</div>
+                        </div>
+                    </div>
+                    <span id="proModalBadge" class="badge badge-free">FREE</span>
+                </div>
+
+                <div id="proModalRedeemForm">
+                    <div style="margin-bottom: 12px;">
+                        <input type="text" id="modalProCodeInput" class="input-code" placeholder="Nhập mã code Pro (VD: PRO-1M-ABCXYZ)..." style="width: 100%; box-sizing: border-box; text-align: center; font-size: 15px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; font-family: monospace;">
+                    </div>
+                    <button type="button" class="btn-pricing btn-pricing-pro" id="modalRedeemBtn" onclick="redeemProCodeFromModal()" style="width: 100%; font-size: 14px; font-weight: 700; padding: 12px; margin-top: 0;">
+                        Xác Nhận Kích Hoạt
+                    </button>
+                    <div id="modalProRedeemMsg" style="margin-top: 10px; font-size: 12.5px; text-align: center; display: none;"></div>
+                </div>
+
+                <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); text-align: center; font-size: 12px; color: var(--text-muted); line-height: 1.6;">
+                    Chưa có mã code Pro? Mua trực tiếp chỉ từ $2/tháng:<br>
+                    📧 <a href="mailto:lehung14122610@gmail.com" style="color: var(--accent-light);">Email</a> •
+                    💬 <a href="https://discord.com/users/lehungskibidi" target="_blank" rel="noopener noreferrer" style="color: var(--accent-light);">Discord: lehungskibidi</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER (ĐỒNG BỘ 100% VỚI TRANG CHỦ — BỐ CỤC 3 CỘT TINH TẾ) -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand-col">
+                    <a href="index.html" class="footer-brand" title="Về trang chủ Hoidap247 Automation">
+                        <div class="footer-brand-icon">
+                            <img src="icon/icon48.png" alt="Logo" width="18" height="18">
+                        </div>
+                        <span class="footer-brand-text">Hoidap247 <span class="gradient-text">Automation</span></span>
+                    </a>
+                    <p class="footer-desc">Tiện ích AI giải bài tập thông minh, chính xác và tự động trên Hoidap247.com. Thiết kế bởi Lê Hưng.</p>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Khám Phá</h4>
+                    <div class="footer-col-links">
+                        <a href="/blog">📰 Blog &amp; Tin tức</a>
+                        <a href="history.html">📊 Lịch sử giải bài</a>
+                        <a href="/report">🐛 Báo cáo lỗi</a>
+                        <a href="/hoidap-bug">🛡️ Báo Bug Hoidap247</a>
+                        <a href="terms.html">📜 Điều khoản &amp; Bảo mật</a>
+                    </div>
+                </div>
+
+                <div class="footer-links-col">
+                    <h4 class="footer-col-title">Liên Hệ &amp; Tiện Ích</h4>
+                    <div class="footer-col-links">
+                        <a href="mailto:lehung14122610@gmail.com">📧 lehung14122610@gmail.com</a>
+                        <a href="https://discord.com/users/lehungskibidi" target="_blank" rel="noopener noreferrer">💬 Discord: lehungskibidi</a>
+                        <a href="https://hoidap247.com" target="_blank" rel="noopener noreferrer">🌐 Website Hoidap247</a>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px;">
+                            <button type="button" id="graphicsToggleBtn" onclick="toggleGraphicsMode()" class="btn-sound-mini" title="Chuyển chế độ đồ họa (Tự động thích ứng GPU)">✨ Đồ họa: Tự động</button>
+                            <button type="button" id="soundToggleBtn" onclick="toggleHapticSound()" class="btn-sound-mini active" title="Bật/Tắt âm thanh click &amp; vỡ bóng">🔊 Âm thanh: Bật</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 Hoidap247 Automation. Toàn bộ quyền được bảo lưu. Phát triển bởi Lê Hưng.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="interactive-ui.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="ext-sso-client.js"></script>
+    <script src="login.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "javascript-obfuscator": "^5.4.7"
+  },
+  "devDependencies": {
+    "archiver": "^8.0.0"
+  }
+}

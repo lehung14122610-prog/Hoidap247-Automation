@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xác Thực Google — Hoidap247 Automation</title>
+    <link rel="icon" type="image/png" href="icon/icon48.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0b0e;
+            --bg-secondary: #12141a;
+            --bg-card: rgba(20, 24, 33, 0.85);
+            --border: rgba(255, 255, 255, 0.08);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --neon-blue: #38bdf8;
+            --neon-purple: #a855f7;
+            --neon-green: #10b981;
+            --neon-red: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background-image: 
+                radial-gradient(ellipse at 50% -20%, rgba(56, 189, 248, 0.15) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px 24px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo-box {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 10px 20px -5px rgba(56, 189, 248, 0.4);
+        }
+
+        .logo-box img {
+            width: 32px;
+            height: 32px;
+        }
+
+        h1 {
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            background: linear-gradient(135deg, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .btn-google {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 13px 20px;
+            background: #ffffff;
+            color: #1e293b;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-google:hover {
+            background: #f1f5f9;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-google:active {
+            transform: translateY(0);
+        }
+
+        .btn-google svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .status-box {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            display: none;
+            line-height: 1.5;
+        }
+
+        .status-box.loading {
+            display: block;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--neon-blue);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .status-box.success {
+            display: block;
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--neon-green);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-box.error {
+            display: block;
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--neon-red);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            vertical-align: middle;
+            animation: spin 0.8s linear infinite;
+            margin-right: 6px;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer-note {
+            margin-top: 24px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <div class="logo-box">
+            <img src="icon/icon48.png" alt="Logo">
+        </div>
+        <h1>Xác Thực Google</h1>
+        <p class="desc">Đăng nhập tài khoản Google để kích hoạt đầy đủ tính năng giải bài tự động trên Extension Hoidap247.</p>
+
+        <button class="btn-google" id="btnGoogleLogin" onclick="handleGoogleSignIn()">
+            <svg viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+            </svg>
+            <span>Tiếp tục với Google</span>
+        </button>
+
+        <div class="status-box" id="statusBox"></div>
+        <p class="footer-note">Zero-Trust Security • Xác thực an toàn qua Firebase & Google OAuth</p>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="firebase-config.js"></script>
+
+    <script>
+        // Khởi tạo Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const redirectUri = urlParams.get('redirect') || urlParams.get('redirect_uri') || '';
+        const extId = urlParams.get('extId') || 'jgljbhknailihdkogggcakbagbnbhhfg';
+        const mode = urlParams.get('mode') || '';
+
+        const statusBox = document.getElementById('statusBox');
+        const btnLogin = document.getElementById('btnGoogleLogin');
+
+        function setStatus(msg, type) {
+            if (!statusBox) return;
+            statusBox.className = 'status-box ' + type;
+            statusBox.innerHTML = msg;
+        }
+
+        async function deliverAuthResult(authUser) {
+            setStatus('<span class="spinner"></span> Đang tạo phiên làm việc an toàn...', 'loading');
+            try {
+                const idToken = await authUser.getIdToken(true);
+                const refreshToken = authUser.refreshToken;
+                const authData = {
+                    uid: authUser.uid,
+                    email: authUser.email,
+                    displayName: authUser.displayName || authUser.email.split('@')[0],
+                    photoURL: authUser.photoURL || '',
+                    idToken,
+                    refreshToken,
+                    isPro: false
+                };
+
+                // Đảm bảo document user đã tồn tại qua Worker API
+                try {
+                    const bRes = await fetch('https://hoidap-backend.lehung14122610.workers.dev/api/v2/me/bootstrap', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${idToken}`
+                        },
+                        body: JSON.stringify({
+                            displayName: authData.displayName,
+                            photoURL: authData.photoURL
+                        })
+                    });
+                    if (bRes.ok) {
+                        const bData = await bRes.json();
+                        authData.isPro = bData.profile?.isPro || false;
+                        authData.role = bData.role || bData.profile?.role || 'user';
+                    }
+                } catch (eDoc) {
+                    console.warn('Bootstrap user doc err:', eDoc);
+                }
+
+                // Cách 1: Phản hồi về launchWebAuthFlow nếu có redirect URI
+                if (redirectUri && (redirectUri.startsWith('https://') || redirectUri.startsWith('http://'))) {
+                    setStatus('✅ Xác thực thành công! Đang chuyển hướng lại tiện ích...', 'success');
+                    const targetUrl = redirectUri + '#auth=' + encodeURIComponent(JSON.stringify(authData));
+                    window.location.replace(targetUrl);
+                    return;
+                }
+
+                // Cách 2: Gửi qua chrome.runtime.sendMessage tới Extension
+                let delivered = false;
+                if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
+                    try {
+                        chrome.runtime.sendMessage(extId, { type: 'EXT_AUTH_SUCCESS', data: authData }, (resp) => {
+                            delivered = true;
+                            setStatus('✅ Đăng nhập thành công! Cửa sổ sẽ tự đóng trong giây lát...', 'success');
+                            setTimeout(() => window.close(), 1200);
+                        });
+                    } catch (eMsg) {
+                        console.warn('sendMessage err:', eMsg);
+                    }
+                }
+
+                // Fallback nếu cửa sổ popup không tự đóng
+                setTimeout(() => {
+                    setStatus('✅ Đăng nhập thành công! Bạn có thể đóng tab này và mở lại Extension.', 'success');
+                    if (window.opener) {
+                        try {
+                            // SECURITY FIX (H2): Chỉ gửi token về đúng origin, KHÔNG dùng '*'
+                            window.opener.postMessage({ type: 'EXT_AUTH_SUCCESS', data: authData }, 'https://hoidap247automation.netlify.app');
+                        } catch (e) {}
+                    }
+                }, 1500);
+
+            } catch (err) {
+                setStatus('❌ Lỗi tạo token: ' + err.message, 'error');
+            }
+        }
+
+        async function handleGoogleSignIn() {
+            if (btnLogin) {
+                btnLogin.disabled = true;
+                btnLogin.style.opacity = '0.7';
+            }
+            setStatus('<span class="spinner"></span> Đang kết nối tài khoản Google...', 'loading');
+
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.addScope('profile');
+            provider.addScope('email');
+
+            try {
+                const result = await firebase.auth().signInWithPopup(provider);
+                if (result && result.user) {
+                    await deliverAuthResult(result.user);
+                } else {
+                    throw new Error('Không nhận được thông tin tài khoản.');
+                }
+            } catch (error) {
+                setStatus('❌ Đăng nhập thất bại: ' + (error.message || error), 'error');
+                if (btnLogin) {
+                    btnLogin.disabled = false;
+                    btnLogin.style.opacity = '1';
+                }
+            }
+        }
+
+        // Tự động kiểm tra nếu đã đăng nhập từ trước
+        window.addEventListener('DOMContentLoaded', () => {
+            firebase.auth().onAuthStateChanged(async (user) => {
+                if (user) {
+                    await deliverAuthResult(user);
+                } else {
+                    // Tự động mở popup đăng nhập khi vừa mở trang
+                    setTimeout(handleGoogleSignIn, 200);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
