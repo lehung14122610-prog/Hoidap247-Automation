@@ -9,6 +9,7 @@ import { HttpError, docPath, readJson, reply, safeText } from './lib/http.js';
 import { getConfig, getPlanQuotas, projectForClient, projectForStaff } from './lib/config-service.js';
 import { buildUsageBarSummary, getUsage, getSharedUsage, incrementUsage, isEffectivePro, normalizeHdUser, normalizeIp, todayKey } from './lib/quota-service.js';
 import { FREE_DAILY_LIMIT, MAX_REFERRAL_REWARDS_PER_USER, PRO_REASONING_DAILY_LIMIT } from './lib/constants.js';
+import { listStaffSelectableModels } from './lib/models.js';
 import { getRoleState, invalidateProfile, isBlogChatBanned, loadProfile, normalizeProfile } from './auth-service.js';
 import { openPayload } from './lib/crypto-service.js';
 import { publish } from './metrics-coordinator.js';
@@ -90,6 +91,7 @@ export async function getMe({ request, env, user, url }) {
         : null;
     const quotas = getPlanQuotas(config);
     const usageBar = buildUsageBarSummary(usage, quotas, isPro, roles.isUncapped, profile);
+    const isStaff = Boolean(roles?.isAdmin || roles?.isSuperAdmin || roles?.isContributor);
     return {
         uid: identity.uid,
         email: identity.email,
@@ -108,6 +110,7 @@ export async function getMe({ request, env, user, url }) {
         proExpiresAt: profile.proExpiresAt,
         profile,
         unclaimedBugReward,
+        ...(isStaff ? { staffModels: listStaffSelectableModels(config.customGeminiModels) } : {}),
         usage: {
             todayCount: usage.count,
             freeLimit: quotas.freeDailyLimit ?? FREE_DAILY_LIMIT,
@@ -221,6 +224,12 @@ export async function configExtension({ env, user }) {
     const config = await getConfig(env);
     const staff = user && (user.roles.isAdmin || user.roles.isContributor);
     return { config: staff ? projectForStaff(config) : projectForClient(config) };
+}
+
+/** Danh sách models đầy đủ cho Admin/CTV chọn thẳng trên Extension. */
+export async function listStaffModels({ env }) {
+    const config = await getConfig(env).catch(() => ({}));
+    return { models: listStaffSelectableModels(config.customGeminiModels) };
 }
 
 // ---------------------------------------------------------------------------

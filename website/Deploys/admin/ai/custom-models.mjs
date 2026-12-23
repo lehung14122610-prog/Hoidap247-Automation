@@ -1,5 +1,319 @@
 import { adminV2, escapeHtml, isPanelContributor } from './bridge.mjs';
 
+export const BUILTIN_GEMINI_MODELS = [
+    {
+        id: 'gemini-3.1-flash-lite',
+        label: 'Gemini 3.1 Flash-Lite',
+        shortOptionText: 'gemini-3.1-flash-lite (15 RPM • 500 RPD)',
+        vision: true,
+        rpm: 15,
+        rpd: 500,
+        thinkingLevels: ['minimal', 'low', 'medium', 'high']
+    },
+    {
+        id: 'gemini-3.5-flash-lite',
+        label: 'Gemini 3.5 Flash-Lite',
+        shortOptionText: 'gemini-3.5-flash-lite (15 RPM • 500 RPD)',
+        vision: true,
+        rpm: 15,
+        rpd: 500,
+        thinkingLevels: ['minimal', 'low', 'medium', 'high']
+    },
+    {
+        id: 'gemini-3.6-flash',
+        label: 'Gemini 3.6 Flash',
+        shortOptionText: 'gemini-3.6-flash (5 RPM • 20 RPD)',
+        vision: true,
+        rpm: 5,
+        rpd: 20,
+        thinkingLevels: ['minimal', 'low', 'medium', 'high']
+    },
+    {
+        id: 'gemini-3.8-flash',
+        label: 'Gemini 3.8 Flash',
+        shortOptionText: 'gemini-3.8-flash (Pro-Grade • 5 RPM • 20 RPD)',
+        vision: true,
+        rpm: 5,
+        rpd: 20,
+        thinkingLevels: ['low', 'medium', 'high']
+    },
+    {
+        id: 'gemini-4-hydrogen',
+        label: 'Gemini 4 Hydrogen',
+        shortOptionText: 'gemini-4-hydrogen (Next-Gen • 5 RPM • 20 RPD)',
+        vision: true,
+        rpm: 5,
+        rpd: 20,
+        thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ)',
+            medium: 'Medium (Cân bằng)',
+            high: 'High (Mặc định)',
+            xhigh: 'XHigh (Tối đa)'
+        }
+    },
+    {
+        id: 'gemini-helium',
+        label: 'Gemini Helium',
+        shortOptionText: 'gemini-helium (Next-Gen • 5 RPM • 20 RPD)',
+        vision: true,
+        rpm: 5,
+        rpd: 20,
+        thinkingLevels: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            minimal: 'Minimal (Gần như tắt • Nhanh nhất)',
+            low: 'Low (Nhẹ)',
+            medium: 'Medium (Cân bằng)',
+            high: 'High (Mặc định)',
+            xhigh: 'XHigh (Tối đa)'
+        }
+    }
+];
+
+export const BUILTIN_GROQ_MODELS = [
+    {
+        id: 'qwen/qwen3.8-27b',
+        label: 'Qwen 3.8 27B',
+        shortOptionText: 'Qwen 3.8 27B (Free • 30 RPM • Groq Cloud)',
+        free: true,
+        vision: true,
+        rpm: 30,
+        rpd: 1000,
+        thinkingLevels: ['minimal', 'low', 'medium', 'high'],
+        thinkingOptionLabels: {
+            minimal: 'Minimal (Tắt suy luận • none)',
+            low: 'Low (Nhẹ • effort: low)',
+            medium: 'Medium (Cân bằng • effort: medium)',
+            high: 'High (Tối đa / native xhigh • high)'
+        },
+        defaultCredits: { high: 12, medium: 8, low: 5, minimal: 4 }
+    }
+];
+
+export const BUILTIN_OPENROUTER_MODELS = [
+    {
+        id: 'z-ai/glm-5.3:free',
+        label: 'GLM 5.3',
+        shortOptionText: 'GLM 5.3 (Free • Text • OpenRouter Free)',
+        free: true,
+        vision: false,
+        rpm: 20,
+        rpd: 50,
+        thinkingLevels: ['low', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ • effort: low)',
+            high: 'High (Chuyên sâu • effort: high)',
+            xhigh: 'XHigh (Tối đa • effort: xhigh)'
+        },
+        defaultCredits: { xhigh: 18, high: 14, low: 6 }
+    },
+    {
+        id: 'nvidia/nemotron-3.5-super-vl:free',
+        label: 'Nvidia Nemotron 3.5 Super VL',
+        shortOptionText: 'Nvidia Nemotron 3.5 Super VL (Free • Vision • OpenRouter Free)',
+        free: true,
+        vision: true,
+        rpm: 20,
+        rpd: 50,
+        thinkingLevels: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            minimal: 'Minimal (Tắt suy luận • none)',
+            low: 'Low (Nhẹ • effort: low)',
+            medium: 'Medium (Cân bằng • effort: medium)',
+            high: 'High (Chuyên sâu • effort: high)',
+            xhigh: 'XHigh (Tối đa • effort: xhigh)'
+        },
+        defaultCredits: { xhigh: 18, high: 14, medium: 10, low: 6, minimal: 5 }
+    }
+];
+
+export const BUILTIN_IFM_MODELS = [
+    {
+        id: 'IFM/K2-Horizon-375B-A23B',
+        label: 'K2 Horizon',
+        shortOptionText: 'K2 Horizon (Free • Text-only • 30M TPD/key • IFM)',
+        free: true,
+        vision: false,
+        rpm: 60,
+        rpd: 10000,
+        tpd: 30_000_000,
+        thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ • effort: low)',
+            medium: 'Medium (Cân bằng • effort: medium)',
+            high: 'High (Chuyên sâu • effort: high)',
+            xhigh: 'XHigh (Tối đa • effort: xhigh)'
+        },
+        defaultCredits: { xhigh: 20, high: 16, medium: 12, low: 8 }
+    }
+];
+
+export const BUILTIN_BEEKNOEE_MODELS = [
+    {
+        id: 'bee-tok/deepseek-v4.1-flash-1214',
+        label: 'DeepSeek V4.1 Flash 1214',
+        shortOptionText: 'DeepSeek V4.1 Flash 1214 (Free 0₫ • Vision • 30 RPM • Beeknoee)',
+        free: true,
+        pricingVnd: { inputPer1M: 0, outputPer1M: 0, cachePer1M: 165 },
+        vision: true,
+        rpm: 30,
+        rpd: 250,
+        thinkingLevels: ['minimal', 'low', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            minimal: 'Minimal (Tắt suy luận • none)',
+            low: 'Low (Nhẹ • effort: low)',
+            high: 'High (Chuyên sâu • effort: high)',
+            xhigh: 'XHigh (Tối đa • effort: max)'
+        },
+        defaultCredits: { xhigh: 14, high: 10, low: 5, minimal: 4 }
+    },
+    {
+        id: 'bee-tok/claude-haiku-5-5',
+        label: 'Claude Haiku 5.5',
+        shortOptionText: 'Claude Haiku 5.5 (825₫/4.125₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 825, outputPer1M: 4125, cachePer1M: 825 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ • Adaptive)',
+            medium: 'Medium (Mặc định • Adaptive)',
+            high: 'High (Chuyên sâu • Adaptive)',
+            xhigh: 'XHigh (Tối đa • Adaptive)'
+        },
+        defaultCredits: { xhigh: 16, high: 12, medium: 9, low: 6 }
+    },
+    {
+        id: 'bee-tok/claude-sonnet-5-5',
+        label: 'Claude Sonnet 5.5',
+        shortOptionText: 'Claude Sonnet 5.5 (16.500₫/82.500₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 16500, outputPer1M: 82500, cachePer1M: 16500 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ • Adaptive)',
+            medium: 'Medium (Mặc định • Adaptive)',
+            high: 'High (Chuyên sâu • Adaptive)',
+            xhigh: 'XHigh (Tối đa • Adaptive)'
+        },
+        defaultCredits: { xhigh: 38, high: 30, medium: 22, low: 16 }
+    },
+    {
+        id: 'bee-tok/claude-opus-5-5',
+        label: 'Claude Opus 5.5',
+        shortOptionText: 'Claude Opus 5.5 (38.500₫/192.500₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 38500, outputPer1M: 192500, cachePer1M: 38500 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ • Adaptive)',
+            medium: 'Medium (Mặc định • Adaptive)',
+            high: 'High (Chuyên sâu • Adaptive)',
+            xhigh: 'XHigh (Tối đa • Adaptive)'
+        },
+        defaultCredits: { xhigh: 60, high: 48, medium: 36, low: 28 }
+    },
+    {
+        id: 'bee/gpt-6-luna',
+        label: 'GPT-6 Luna',
+        shortOptionText: 'GPT-6 Luna (825₫/4.125₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 825, outputPer1M: 4125, cachePer1M: 825 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            minimal: 'Minimal (Tắt suy luận • none)',
+            low: 'Low (Nhẹ • effort: low)',
+            medium: 'Medium (Mặc định • effort: medium)',
+            high: 'High (Chuyên sâu • effort: high)',
+            xhigh: 'XHigh (Tối đa • effort: xhigh)'
+        },
+        defaultCredits: { xhigh: 16, high: 12, medium: 9, low: 6, minimal: 5 }
+    },
+    {
+        id: 'openai/gpt-6.1-terra',
+        label: 'GPT-6.1 Terra',
+        shortOptionText: 'GPT-6.1 Terra (20.625₫/103.125₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 20625, outputPer1M: 103125, cachePer1M: 20625 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['minimal', 'low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            minimal: 'Minimal (Tắt suy luận • none)',
+            low: 'Low (Nhẹ • effort: low)',
+            medium: 'Medium (Mặc định • effort: medium)',
+            high: 'High (Chuyên sâu • effort: high)',
+            xhigh: 'XHigh (Tối đa • effort: xhigh)'
+        },
+        defaultCredits: { xhigh: 42, high: 34, medium: 24, low: 18, minimal: 14 }
+    },
+    {
+        id: 'cx/gpt-6.2-sol',
+        label: 'GPT-6.2 Sol',
+        shortOptionText: 'GPT-6.2 Sol (44.688₫/223.438₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 44688, outputPer1M: 223438, cachePer1M: 44688 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ • effort: low)',
+            medium: 'Medium (Mặc định • effort: medium)',
+            high: 'High (Chuyên sâu • effort: high)',
+            xhigh: 'XHigh (Tối đa • effort: xhigh)'
+        },
+        defaultCredits: { xhigh: 65, high: 52, medium: 40, low: 30 }
+    },
+    {
+        id: 'bee-tok/gemini-4-neon',
+        label: 'Gemini 4 Neon',
+        shortOptionText: 'Gemini 4 Neon (33.000₫/165.000₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 33000, outputPer1M: 165000, cachePer1M: 33000 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ)',
+            medium: 'Medium (Cân bằng)',
+            high: 'High (Mặc định)',
+            xhigh: 'XHigh (Tối đa)'
+        },
+        defaultCredits: { xhigh: 48, high: 38, medium: 28, low: 20 }
+    },
+    {
+        id: 'bee-tok/gemini-4-carbon',
+        label: 'Gemini 4 Carbon',
+        shortOptionText: 'Gemini 4 Carbon (44.000₫/220.000₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 44000, outputPer1M: 220000, cachePer1M: 44000 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['low', 'medium', 'high'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ)',
+            medium: 'Medium (Mặc định)',
+            high: 'High (Chuyên sâu)'
+        },
+        defaultCredits: { high: 46, medium: 34, low: 26 }
+    },
+    {
+        id: 'google/gemini-4-hydrogen',
+        label: 'Gemini 4 Hydrogen',
+        shortOptionText: 'Gemini 4 Hydrogen (30.938₫/154.688₫ • Vision • Beeknoee)',
+        pricingVnd: { inputPer1M: 30938, outputPer1M: 154688, cachePer1M: 30938 },
+        vision: true,
+        rpm: 30,
+        thinkingLevels: ['low', 'medium', 'high', 'xhigh'],
+        thinkingOptionLabels: {
+            low: 'Low (Nhẹ)',
+            medium: 'Medium (Cân bằng)',
+            high: 'High (Mặc định)',
+            xhigh: 'XHigh (Tối đa)'
+        },
+        defaultCredits: { xhigh: 45, high: 35, medium: 25, low: 18 }
+    }
+];
+
 export const BUILTIN_DEPLOY_MODELS = [
     {
         id: 'deepseek-ai/deepseek-v4.1-flash-1017',
@@ -224,8 +538,95 @@ export function normalizeCustomModel(m) {
     };
 }
 
-export function populateCustomGeminiDropdowns() {
+export function getAllBuiltinModelGroups() {
+    return [
+        { provider: 'gemini', label: '🔑 Google AI Studio (Gemini)', models: BUILTIN_GEMINI_MODELS },
+        { provider: 'groq', label: '⚡ Groq Cloud (Free Tier)', models: BUILTIN_GROQ_MODELS },
+        { provider: 'openrouter', label: '🌀 OpenRouter Free ($0)', models: BUILTIN_OPENROUTER_MODELS },
+        { provider: 'beeknoee', label: '🐝 Beeknoee (2.000₫/key — beeknoee.com)', models: BUILTIN_BEEKNOEE_MODELS },
+        { provider: 'ifm', label: '🛰️ IFM (Text-only • 30M TPD/key)', models: BUILTIN_IFM_MODELS },
+        { provider: 'deploy', label: '🚀 Deploy Models (Free $1/key — portal.deploy.com)', models: BUILTIN_DEPLOY_MODELS },
+        { provider: 'intellavus', label: '🌌 Intellavus (Free $1/key — intellavus.com)', models: BUILTIN_INTELLAVUS_MODELS }
+    ];
+}
+
+export function getModelProviderAndSpec(modelId) {
+    const id = String(modelId || '').trim().toLowerCase();
+    const sources = [
+        ['gemini', BUILTIN_GEMINI_MODELS],
+        ['groq', BUILTIN_GROQ_MODELS],
+        ['openrouter', BUILTIN_OPENROUTER_MODELS],
+        ['beeknoee', BUILTIN_BEEKNOEE_MODELS],
+        ['ifm', BUILTIN_IFM_MODELS],
+        ['deploy', BUILTIN_DEPLOY_MODELS],
+        ['intellavus', BUILTIN_INTELLAVUS_MODELS]
+    ];
+    for (const [provider, list] of sources) {
+        const hit = list.find(m => String(m.id || '').toLowerCase() === id);
+        if (hit) return { provider, spec: hit };
+    }
+    const customHit = (customGeminiModels || []).map(normalizeCustomModel).find(m => m && m.id === id);
+    if (customHit) return { provider: 'gemini', spec: customHit };
+    return { provider: 'gemini', spec: BUILTIN_GEMINI_MODELS[1] };
+}
+
+function upsertOptgroupModels(sel, provider, groupLabel, models) {
+    let grp = sel.querySelector(`optgroup[data-provider="${provider}"]`);
+    if (!grp) {
+        grp = document.createElement('optgroup');
+        grp.setAttribute('data-provider', provider);
+        grp.label = groupLabel;
+        sel.appendChild(grp);
+    } else {
+        grp.label = groupLabel;
+    }
+    models.forEach(m => {
+        const looseOpt = Array.from(sel.children).find(el => el.tagName === 'OPTION' && el.value === m.id);
+        if (looseOpt) looseOpt.remove();
+        let opt = grp.querySelector(`option[value="${CSS.escape(m.id)}"]`);
+        if (!opt) {
+            opt = document.createElement('option');
+            opt.value = m.id;
+            grp.appendChild(opt);
+        }
+        opt.textContent = m.shortOptionText || m.label || m.id;
+    });
+}
+
+export function populateModelSelectElement(sel, { rebuildGemini = false } = {}) {
+    if (!sel) return;
     const DEPRECATED_MODELS = ['gemini-3.5-flash', 'gemini-3.7-flash'];
+    const prevVal = sel.value;
+    sel.querySelectorAll('option[value="gemini-3.5-flash"], option[value="gemini-3.7-flash"]').forEach(o => o.remove());
+
+    if (rebuildGemini) {
+        upsertOptgroupModels(sel, 'gemini', '🔑 Google AI Studio (Gemini)', BUILTIN_GEMINI_MODELS);
+    }
+    upsertOptgroupModels(sel, 'groq', '⚡ Groq Cloud (Free Tier)', BUILTIN_GROQ_MODELS);
+    upsertOptgroupModels(sel, 'openrouter', '🌀 OpenRouter Free ($0)', BUILTIN_OPENROUTER_MODELS);
+    upsertOptgroupModels(sel, 'beeknoee', '🐝 Beeknoee (2.000₫/key — beeknoee.com)', BUILTIN_BEEKNOEE_MODELS);
+    upsertOptgroupModels(sel, 'ifm', '🛰️ IFM (Text-only • 30M TPD/key)', BUILTIN_IFM_MODELS);
+    upsertOptgroupModels(sel, 'deploy', '🚀 Deploy Models (Free $1/key — portal.deploy.com)', BUILTIN_DEPLOY_MODELS);
+    upsertOptgroupModels(sel, 'intellavus', '🌌 Intellavus (Free $1/key — intellavus.com)', BUILTIN_INTELLAVUS_MODELS);
+
+    customGeminiModels.forEach(rawM => {
+        const m = normalizeCustomModel(rawM);
+        if (!m || !m.id || DEPRECATED_MODELS.includes(m.id)) return;
+        let opt = sel.querySelector(`option[value="${CSS.escape(m.id)}"]`);
+        if (!opt) {
+            opt = document.createElement('option');
+            opt.value = m.id;
+            sel.appendChild(opt);
+        }
+        opt.textContent = `${m.id} (${m.rpm} RPM • ${m.rpd} RPD/key - AI Studio)`;
+    });
+
+    if (prevVal && sel.querySelector(`option[value="${CSS.escape(prevVal)}"]`)) {
+        sel.value = prevVal;
+    }
+}
+
+export function populateCustomGeminiDropdowns() {
     const dropdownIds = [
         'modelFreeStandard', 'modelFreeStandardFallback',
         'modelFreeAdvanced', 'modelFreeAdvancedFallback',
@@ -239,114 +640,15 @@ export function populateCustomGeminiDropdowns() {
         'geoModelReasoning', 'geoFallbackReasoning',
         'geoModelAdmin', 'geoFallbackAdmin',
         'geoSandboxModelOverride',
-        'aiLabModelA', 'aiLabModelB'
+        'aiLabModelA', 'aiLabModelB',
+        'termsAiModelSelect'
     ];
     dropdownIds.forEach(id => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        sel.querySelectorAll('option[value="gemini-3.5-flash"], option[value="gemini-3.7-flash"]').forEach(o => o.remove());
-
-        // Tự động đảm bảo nhóm Deploy Models ($1/key) luôn xuất hiện trong mọi dropdown chọn model
-        let deployGroup = sel.querySelector('optgroup[data-provider="deploy"]');
-        if (!deployGroup) {
-            deployGroup = document.createElement('optgroup');
-            deployGroup.setAttribute('data-provider', 'deploy');
-            deployGroup.label = '🚀 Deploy Models (Free $1/key — portal.deploy.com)';
-            sel.appendChild(deployGroup);
-        }
-        BUILTIN_DEPLOY_MODELS.forEach(dm => {
-            // Gỡ option rời trùng nếu từng được tạo ngoài optgroup
-            const looseOpt = Array.from(sel.children).find(el => el.tagName === 'OPTION' && el.value === dm.id);
-            if (looseOpt) looseOpt.remove();
-            let opt = deployGroup.querySelector(`option[value="${dm.id}"]`);
-            if (!opt) {
-                opt = document.createElement('option');
-                opt.value = dm.id;
-                deployGroup.appendChild(opt);
-            }
-            opt.textContent = dm.shortOptionText;
-        });
-
-        // Tự động đảm bảo nhóm Intellavus ($1/key — 10 mô hình Chat) luôn xuất hiện trong mọi dropdown chọn model
-        let intellavusGroup = sel.querySelector('optgroup[data-provider="intellavus"]');
-        if (!intellavusGroup) {
-            intellavusGroup = document.createElement('optgroup');
-            intellavusGroup.setAttribute('data-provider', 'intellavus');
-            intellavusGroup.label = '🌌 Intellavus (Free $1/key — intellavus.com)';
-            sel.appendChild(intellavusGroup);
-        }
-        BUILTIN_INTELLAVUS_MODELS.forEach(im => {
-            const looseOpt = Array.from(sel.children).find(el => el.tagName === 'OPTION' && el.value === im.id);
-            if (looseOpt) looseOpt.remove();
-            let opt = intellavusGroup.querySelector(`option[value="${im.id}"]`);
-            if (!opt) {
-                opt = document.createElement('option');
-                opt.value = im.id;
-                intellavusGroup.appendChild(opt);
-            }
-            opt.textContent = im.shortOptionText;
-        });
-
-        customGeminiModels.forEach(rawM => {
-            const m = normalizeCustomModel(rawM);
-            if (!m || !m.id || DEPRECATED_MODELS.includes(m.id)) return;
-            let opt = sel.querySelector(`option[value="${m.id}"]`);
-            if (!opt) {
-                opt = document.createElement('option');
-                opt.value = m.id;
-                sel.appendChild(opt);
-            }
-            opt.textContent = `${m.id} (${m.rpm} RPM • ${m.rpd} RPD/key - AI Studio)`;
-        });
+        populateModelSelectElement(document.getElementById(id));
     });
-
-    const selTerms = document.getElementById('termsAiModelSelect');
-    if (selTerms) {
-        selTerms.querySelectorAll('option[value="gemini-3.5-flash"], option[value="gemini-3.7-flash"]').forEach(o => o.remove());
-        let deployGroup = selTerms.querySelector('optgroup[data-provider="deploy"]');
-        if (!deployGroup) {
-            deployGroup = document.createElement('optgroup');
-            deployGroup.setAttribute('data-provider', 'deploy');
-            deployGroup.label = '🚀 Deploy Models (Free $1/key)';
-            selTerms.appendChild(deployGroup);
-        }
-        BUILTIN_DEPLOY_MODELS.forEach(dm => {
-            let opt = deployGroup.querySelector(`option[value="${dm.id}"]`);
-            if (!opt) {
-                opt = document.createElement('option');
-                opt.value = dm.id;
-                deployGroup.appendChild(opt);
-            }
-            opt.textContent = dm.shortOptionText;
-        });
-        let intellavusGroup = selTerms.querySelector('optgroup[data-provider="intellavus"]');
-        if (!intellavusGroup) {
-            intellavusGroup = document.createElement('optgroup');
-            intellavusGroup.setAttribute('data-provider', 'intellavus');
-            intellavusGroup.label = '🌌 Intellavus (Free $1/key)';
-            selTerms.appendChild(intellavusGroup);
-        }
-        BUILTIN_INTELLAVUS_MODELS.forEach(im => {
-            let opt = intellavusGroup.querySelector(`option[value="${im.id}"]`);
-            if (!opt) {
-                opt = document.createElement('option');
-                opt.value = im.id;
-                intellavusGroup.appendChild(opt);
-            }
-            opt.textContent = im.shortOptionText;
-        });
-        customGeminiModels.forEach(rawM => {
-            const m = normalizeCustomModel(rawM);
-            if (!m || !m.id || DEPRECATED_MODELS.includes(m.id)) return;
-            let opt = selTerms.querySelector(`option[value="${m.id}"]`);
-            if (!opt) {
-                opt = document.createElement('option');
-                opt.value = m.id;
-                selTerms.appendChild(opt);
-            }
-            opt.textContent = `${m.id} (${m.rpm} RPM • ${m.rpd} RPD)`;
-        });
-    }
+    document.querySelectorAll('select.tier-pool-model-select').forEach(sel => {
+        populateModelSelectElement(sel, { rebuildGemini: true });
+    });
 }
 
 export function renderCustomGeminiChips() {
@@ -415,8 +717,8 @@ export function renderCustomModelCreditsCards() {
     }).join('');
 }
 
-export function renderIntellavusModelCreditsCards() {
-    const container = document.getElementById('intellavusModelCreditsContainer');
+function renderProviderCreditsGrid(containerId, models, { idPrefix, icon, titleColor, borderColor, badgeBg, badgeColor, badgeTextFn }) {
+    const container = document.getElementById(containerId);
     if (!container) return;
 
     const savedCredits = window._currentAdminConfig?.planQuotas?.modelCredits || {};
@@ -428,10 +730,10 @@ export function renderIntellavusModelCreditsCards() {
         minimal: 'Minimal (Off)'
     };
 
-    container.innerHTML = BUILTIN_INTELLAVUS_MODELS.map(m => {
+    container.innerHTML = models.map(m => {
         const cId = m.id.replace(/[^a-zA-Z0-9_-]/g, '_');
         const saved = savedCredits[m.id] || {};
-        const levels = [...m.thinkingLevels].reverse();
+        const levels = [...(m.thinkingLevels || ['minimal', 'low', 'high'])].reverse();
         const levelInputs = levels.map(lvl => {
             const defVal = m.defaultCredits?.[lvl] ?? 10;
             const curVal = (saved[lvl] !== undefined && !isNaN(saved[lvl])) ? saved[lvl] : defVal;
@@ -439,7 +741,7 @@ export function renderIntellavusModelCreditsCards() {
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <span style="font-size: 11px; color: #cbd5e1;">${lvlLabels[lvl] || lvl}:</span>
                     <div style="display: flex; align-items: center; gap: 4px;">
-                        <input type="number" id="modelCredit_int_${cId}_${lvl}" min="1" max="500" value="${curVal}" oninput="AdminAI.updateUsagePreview()" style="width: 65px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: #c084fc; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center;">
+                        <input type="number" id="modelCredit_${idPrefix}_${cId}_${lvl}" min="1" max="500" value="${curVal}" oninput="AdminAI.updateUsagePreview()" style="width: 65px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: ${titleColor}; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center;">
                         <span style="font-size: 10px; color: var(--text-muted);">cr</span>
                     </div>
                 </div>
@@ -447,10 +749,10 @@ export function renderIntellavusModelCreditsCards() {
         }).join('');
 
         return `
-            <div style="background: rgba(15,23,42,0.6); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px;">
-                <div style="font-size: 12px; font-weight: 800; color: #c084fc; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 4px;">
-                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(m.id)}">🌌 ${escapeHtml(m.label)}</span>
-                    <span style="font-size: 9px; padding: 2px 5px; border-radius: 4px; background: rgba(168,85,247,0.16); color: #d8b4fe; flex-shrink:0;">$${m.pricing.inputPer1M}/$${m.pricing.outputPer1M}</span>
+            <div style="background: rgba(15,23,42,0.6); border: 1px solid ${borderColor}; border-radius: 10px; padding: 12px;">
+                <div style="font-size: 12px; font-weight: 800; color: ${titleColor}; margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 4px;">
+                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(m.id)}">${icon} ${escapeHtml(m.label)}</span>
+                    <span style="font-size: 9px; padding: 2px 5px; border-radius: 4px; background: ${badgeBg}; color: ${badgeColor}; flex-shrink:0;">${escapeHtml(badgeTextFn(m))}</span>
                 </div>
                 <div style="font-size: 9.5px; font-family: 'JetBrains Mono', monospace; color: var(--text-muted); margin-bottom: 8px;">${escapeHtml(m.id)} • ${m.vision ? '👁️ Vision' : '📝 Text'}</div>
                 <div style="display: flex; flex-direction: column; gap: 6px;">
@@ -459,6 +761,63 @@ export function renderIntellavusModelCreditsCards() {
             </div>
         `;
     }).join('');
+}
+
+export function renderExtraProviderCreditsCards() {
+    renderProviderCreditsGrid('groqModelCreditsContainer', BUILTIN_GROQ_MODELS, {
+        idPrefix: 'groq',
+        icon: '⚡',
+        titleColor: '#fb923c',
+        borderColor: 'rgba(249,115,22,0.38)',
+        badgeBg: 'rgba(249,115,22,0.16)',
+        badgeColor: '#fdba74',
+        badgeTextFn: () => 'Free Tier'
+    });
+    renderProviderCreditsGrid('openrouterModelCreditsContainer', BUILTIN_OPENROUTER_MODELS, {
+        idPrefix: 'or',
+        icon: '🌀',
+        titleColor: '#38bdf8',
+        borderColor: 'rgba(56,189,248,0.38)',
+        badgeBg: 'rgba(56,189,248,0.16)',
+        badgeColor: '#bae6fd',
+        badgeTextFn: () => 'Free ($0)'
+    });
+    renderProviderCreditsGrid('beeknoeeModelCreditsContainer', BUILTIN_BEEKNOEE_MODELS, {
+        idPrefix: 'bee',
+        icon: '🐝',
+        titleColor: '#fbbf24',
+        borderColor: 'rgba(245,158,11,0.38)',
+        badgeBg: 'rgba(245,158,11,0.16)',
+        badgeColor: '#fde68a',
+        badgeTextFn: m => {
+            if (m.free) return 'Miễn phí 0₫';
+            const i = m.pricingVnd?.inputPer1M || 0;
+            const o = m.pricingVnd?.outputPer1M || 0;
+            return `${i.toLocaleString('vi-VN')}₫/${o.toLocaleString('vi-VN')}₫`;
+        }
+    });
+    renderProviderCreditsGrid('ifmModelCreditsContainer', BUILTIN_IFM_MODELS, {
+        idPrefix: 'ifm',
+        icon: '🛰️',
+        titleColor: '#34d399',
+        borderColor: 'rgba(16,185,129,0.38)',
+        badgeBg: 'rgba(16,185,129,0.16)',
+        badgeColor: '#a7f3d0',
+        badgeTextFn: () => 'Text-only • 30M TPD/key'
+    });
+}
+
+export function renderIntellavusModelCreditsCards() {
+    renderProviderCreditsGrid('intellavusModelCreditsContainer', BUILTIN_INTELLAVUS_MODELS, {
+        idPrefix: 'int',
+        icon: '🌌',
+        titleColor: '#c084fc',
+        borderColor: 'rgba(168,85,247,0.35)',
+        badgeBg: 'rgba(168,85,247,0.16)',
+        badgeColor: '#d8b4fe',
+        badgeTextFn: m => `$${m.pricing.inputPer1M}/$${m.pricing.outputPer1M}`
+    });
+    renderExtraProviderCreditsCards();
 }
 
 export async function addCustomGeminiModel() {

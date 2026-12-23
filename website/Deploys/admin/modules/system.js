@@ -249,6 +249,13 @@ async function savePlanQuotas() {
     const creditCostVoteTim = Math.max(0, parseInt(document.getElementById('quotaCreditCostVoteTim')?.value) || 1);
 
     const modelCredits = {
+        'gemini-helium': {
+            xhigh: Math.max(1, parseInt(document.getElementById('modelCredit_he_xhigh')?.value) || 40),
+            high: Math.max(1, parseInt(document.getElementById('modelCredit_he_high')?.value) || 30),
+            medium: Math.max(1, parseInt(document.getElementById('modelCredit_he_medium')?.value) || 20),
+            low: Math.max(1, parseInt(document.getElementById('modelCredit_he_low')?.value) || 15),
+            minimal: Math.max(1, parseInt(document.getElementById('modelCredit_he_minimal')?.value) || 10)
+        },
         'gemini-4-hydrogen': {
             xhigh: Math.max(1, parseInt(document.getElementById('modelCredit_4h_xhigh')?.value) || 40),
             high: Math.max(1, parseInt(document.getElementById('modelCredit_4h_high')?.value) || 30),
@@ -291,19 +298,27 @@ async function savePlanQuotas() {
         }
     };
 
-    const intellavusModels = window.AdminAI?.intellavusModels || [];
-    (intellavusModels || []).forEach(m => {
-        if (!m || !m.id) return;
-        const cId = m.id.replace(/[^a-zA-Z0-9_-]/g, '_');
-        const obj = {};
-        (m.thinkingLevels || ['minimal', 'low']).forEach(lvl => {
-            const inputEl = document.getElementById(`modelCredit_int_${cId}_${lvl}`);
-            const defVal = m.defaultCredits?.[lvl] ?? 10;
-            obj[lvl] = Math.max(1, parseInt(inputEl?.value) || defVal);
+    const extraProviderGroups = [
+        ['int', window.AdminAI?.intellavusModels || []],
+        ['groq', window.AdminAI?.groqModels || []],
+        ['or', window.AdminAI?.openrouterModels || []],
+        ['bee', window.AdminAI?.beeknoeeModels || []],
+        ['ifm', window.AdminAI?.ifmModels || []]
+    ];
+    extraProviderGroups.forEach(([prefix, models]) => {
+        (models || []).forEach(m => {
+            if (!m || !m.id) return;
+            const cId = m.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const obj = {};
+            (m.thinkingLevels || ['minimal', 'low']).forEach(lvl => {
+                const inputEl = document.getElementById(`modelCredit_${prefix}_${cId}_${lvl}`);
+                const defVal = m.defaultCredits?.[lvl] ?? 10;
+                obj[lvl] = Math.max(1, parseInt(inputEl?.value) || defVal);
+            });
+            if (Object.keys(obj).length) {
+                modelCredits[m.id] = obj;
+            }
         });
-        if (Object.keys(obj).length) {
-            modelCredits[m.id] = obj;
-        }
     });
 
     const customModels = window.AdminAI?.customModels || [];

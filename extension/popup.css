@@ -2723,6 +2723,58 @@
       border: 1.5px solid var(--border-hover);
       border-radius: 9px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .ai-model-menu-divider {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #a78bfa;
+      padding: 6px 8px 3px;
+      margin-top: 3px;
+      border-top: 1px dashed rgba(167, 139, 250, 0.25);
+      user-select: none;
+    }
+
+    .ai-model-option-provider {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 11px;
+    }
+
+    .ai-model-option[data-tone="brand"] .ai-model-option-icon,
+    .ai-model-trigger[data-tone="brand"] .ai-model-badge-icon {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #e2e8f0;
+    }
+
+    .ai-brand-inline-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 13px;
+      height: 13px;
+      vertical-align: -2px;
+      margin-right: 4px;
+    }
+
+    .ai-brand-inline-logo svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+    }
+
+    .ai-solve-done-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 11px;
     }
 
     .ai-model-picker.is-open .ai-model-menu {

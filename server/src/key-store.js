@@ -1,22 +1,39 @@
 /**
- * Kho khoá đa nhà cung cấp (Google AI Studio + Deploy Models) — CHỈ lưu envelope AES-GCM trong KV:
+ * Kho khoá đa nhà cung cấp (Google AI Studio + Deploy Models + Intellavus + Groq Cloud + OpenRouter + Beeknoee)
+ * — CHỈ lưu envelope AES-GCM trong KV:
  *   - Google AI Studio: `secrets:gemini-keys:v1`
- *   - Deploy Models:    `secrets:deploy-keys:v1` (mỗi key mặc định có ngân sách $1.00 USD free)
+ *   - Deploy Models:    `secrets:deploy-keys:v1` ($1.00 USD free/key)
+ *   - Intellavus:       `secrets:intellavus-keys:v1` ($1.00 USD free/key)
+ *   - Groq Cloud:       `secrets:groq-keys:v1` (RPM/RPD gói free/key)
+ *   - OpenRouter:       `secrets:openrouter-keys:v1` (RPM/RPD gói free/key)
+ *   - Beeknoee:         `secrets:beeknoee-keys:v1` (2.000₫ VND free/key)
  *
  *  - Không bao giờ ghi plaintext ra KV/Firestore.
  *  - `keyHash` (12 ký tự hex của sha256) là định danh công khai của key trong metrics; không đảo ngược được.
- *  - Trạng thái cooldown/RPM/RPD và sổ cái chi tiêu USD nằm trong Durable Object (xem metrics-coordinator.js).
+ *  - Trạng thái cooldown/RPM/RPD và sổ cái chi tiêu USD/VND nằm trong Durable Object (xem metrics-coordinator.js).
  */
 import { decryptSecret, encryptSecret } from './lib/crypto-service.js';
 import { sha256Hex, firestoreDocumentToObject } from './lib/firestore-codec.js';
 import { firestore } from './lib/db.js';
 import { HttpError } from './lib/http.js';
-import { DEPLOY_DEFAULT_KEY_BUDGET_USD, isDollarQuotaProvider } from './lib/models.js';
+import {
+    ALL_PROVIDERS,
+    BEEKNOEE_DEFAULT_KEY_BUDGET_VND,
+    DEPLOY_DEFAULT_KEY_BUDGET_USD,
+    PROVIDER_LABELS,
+    isDollarQuotaProvider,
+    isOpenAiCompatibleProvider,
+    isVndQuotaProvider
+} from './lib/models.js';
 
 const KEYSTORE_KEYS = {
     gemini: 'secrets:gemini-keys:v1',
     deploy: 'secrets:deploy-keys:v1',
-    intellavus: 'secrets:intellavus-keys:v1'
+    intellavus: 'secrets:intellavus-keys:v1',
+    groq: 'secrets:groq-keys:v1',
+    openrouter: 'secrets:openrouter-keys:v1',
+    beeknoee: 'secrets:beeknoee-keys:v1',
+    ifm: 'secrets:ifm-keys:v1'
 };
 const MIGRATED_KEY = 'secrets:gemini-keys:migrated:v2';
 const LEGACY_KV_KEY = 'config:apiKeys';
@@ -25,15 +42,22 @@ const CACHE_TTL_MS = 15_000;
 const entriesCacheByProvider = {
     gemini: { at: 0, entries: null },
     deploy: { at: 0, entries: null },
-    intellavus: { at: 0, entries: null }
+    intellavus: { at: 0, entries: null },
+    groq: { at: 0, entries: null },
+    openrouter: { at: 0, entries: null },
+    beeknoee: { at: 0, entries: null },
+    ifm: { at: 0, entries: null }
 };
 const plaintextById = new Map();
 let migrationPromise = null;
 
 export function normalizeProvider(provider) {
     const p = String(provider || '').trim().toLowerCase();
-    if (p === 'deploy') return 'deploy';
-    if (p === 'intellavus') return 'intellavus';
+    if (ALL_PROVIDERS.includes(p)) return p;
+    if (p === 'bee') return 'beeknoee';
+    if (p === 'or' || p === 'open-router') return 'openrouter';
+    if (p === 'groq-cloud') return 'groq';
+    if (p === 'ifm-ai') return 'ifm';
     return 'gemini';
 }
 
@@ -43,12 +67,18 @@ export function normalizeDeployBudgetUsd(value, fallback = DEPLOY_DEFAULT_KEY_BU
     return Number(Math.min(100_000, Math.max(0.00001, n)).toFixed(14));
 }
 
+export function normalizeBeeknoeeBudgetVnd(value, fallback = BEEKNOEE_DEFAULT_KEY_BUDGET_VND) {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return fallback;
+    return Number(Math.min(100_000_000, Math.max(1, n)).toFixed(4));
+}
+
 export function normalizeKey(value, provider = 'gemini') {
     const prov = normalizeProvider(provider);
     const key = typeof value === 'string' ? value.trim() : '';
-    if (isDollarQuotaProvider(prov)) {
+    if (isOpenAiCompatibleProvider(prov)) {
         if (key.length < 12 || key.length > 512 || !/^[\x21-\x7E]+$/.test(key) || /["'\\]/.test(key)) {
-            throw new HttpError(400, prov === 'intellavus' ? 'Intellavus API Key không hợp lệ.' : 'Deploy Models API Key không hợp lệ.');
+            throw new HttpError(400, `${PROVIDER_LABELS[prov] || prov} API Key không hợp lệ.`);
         }
         return key;
     }
@@ -165,7 +195,7 @@ export async function deduplicateKeyEntries(entries, resolveFingerprint) {
     };
 }
 
-async function addInternal(env, rawKey, { rejectDuplicate = false, provider = 'gemini', initialBudgetUsd = DEPLOY_DEFAULT_KEY_BUDGET_USD, label = '' } = {}) {
+async function addInternal(env, rawKey, { rejectDuplicate = false, provider = 'gemini', initialBudgetUsd = DEPLOY_DEFAULT_KEY_BUDGET_USD, initialBudgetVnd = BEEKNOEE_DEFAULT_KEY_BUDGET_VND, label = '' } = {}) {
     const prov = normalizeProvider(provider);
     const key = normalizeKey(rawKey, prov);
     const fingerprint = await fingerprintOf(key);
@@ -194,7 +224,12 @@ async function addInternal(env, rawKey, { rejectDuplicate = false, provider = 'g
         ...(isDollarQuotaProvider(prov) ? {
             initialBudgetUsd: normalizeDeployBudgetUsd(initialBudgetUsd, DEPLOY_DEFAULT_KEY_BUDGET_USD),
             ...(cleanLabel ? { label: cleanLabel } : {})
-        } : {})
+        } : {}),
+        ...(isVndQuotaProvider(prov) ? {
+            initialBudgetVnd: normalizeBeeknoeeBudgetVnd(initialBudgetVnd, BEEKNOEE_DEFAULT_KEY_BUDGET_VND),
+            ...(cleanLabel ? { label: cleanLabel } : {})
+        } : {}),
+        ...(!isDollarQuotaProvider(prov) && !isVndQuotaProvider(prov) && cleanLabel ? { label: cleanLabel } : {})
     };
     entries.push(record);
     await writeEntries(env, entries, prov);
@@ -213,7 +248,12 @@ const publicView = (entry, provider = 'gemini') => {
         ...(isDollarQuotaProvider(prov) ? {
             initialBudgetUsd: normalizeDeployBudgetUsd(entry.initialBudgetUsd, DEPLOY_DEFAULT_KEY_BUDGET_USD),
             label: typeof entry.label === 'string' ? entry.label : ''
-        } : {})
+        } : {}),
+        ...(isVndQuotaProvider(prov) ? {
+            initialBudgetVnd: normalizeBeeknoeeBudgetVnd(entry.initialBudgetVnd, BEEKNOEE_DEFAULT_KEY_BUDGET_VND),
+            label: typeof entry.label === 'string' ? entry.label : ''
+        } : {}),
+        ...(!isDollarQuotaProvider(prov) && !isVndQuotaProvider(prov) && typeof entry.label === 'string' && entry.label ? { label: entry.label } : {})
     };
 };
 
@@ -231,12 +271,12 @@ export const keyStore = {
         return (await readEntries(env, { provider: prov, fresh: false })).map(e => publicView(e, prov));
     },
 
-    /** Tự tìm provider của một ID key (Gemini → Deploy → Intellavus). */
+    /** Tự tìm provider của một ID key qua tất cả 6 kho. */
     async findProviderById(env, id) {
         const target = String(id || '').trim();
         if (!target) return null;
         await ensureMigrated(env);
-        for (const prov of ['gemini', 'deploy', 'intellavus']) {
+        for (const prov of ALL_PROVIDERS) {
             const list = await readEntries(env, { provider: prov, fresh: true });
             if (list.some(e => e.id === target || keyHashFromFingerprint(e.fingerprint) === target)) return prov;
         }
@@ -262,7 +302,12 @@ export const keyStore = {
                 ...(isDollarQuotaProvider(prov) ? {
                     initialBudgetUsd: normalizeDeployBudgetUsd(entry.initialBudgetUsd, DEPLOY_DEFAULT_KEY_BUDGET_USD),
                     label: typeof entry.label === 'string' ? entry.label : ''
-                } : {})
+                } : {}),
+                ...(isVndQuotaProvider(prov) ? {
+                    initialBudgetVnd: normalizeBeeknoeeBudgetVnd(entry.initialBudgetVnd, BEEKNOEE_DEFAULT_KEY_BUDGET_VND),
+                    label: typeof entry.label === 'string' ? entry.label : ''
+                } : {}),
+                ...(!isDollarQuotaProvider(prov) && !isVndQuotaProvider(prov) && typeof entry.label === 'string' && entry.label ? { label: entry.label } : {})
             });
         }
         return result;
@@ -276,6 +321,7 @@ export const keyStore = {
             rejectDuplicate: true,
             provider: prov,
             initialBudgetUsd: opts?.initialBudgetUsd ?? opts?.budgetUsd ?? DEPLOY_DEFAULT_KEY_BUDGET_USD,
+            initialBudgetVnd: opts?.initialBudgetVnd ?? opts?.budgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND,
             label: opts?.label || ''
         });
     },
@@ -336,25 +382,35 @@ export const keyStore = {
                 const rawBudget = patch.initialBudgetUsd ?? patch.budgetUsd;
                 const parsed = Number(rawBudget);
                 if (!Number.isFinite(parsed) || parsed < 0.00001 || parsed > 100_000) {
-                    throw new HttpError(400, `Ngân sách key ${prov === 'intellavus' ? 'Intellavus' : 'Deploy'} phải từ $0.00001 đến $100,000.`);
+                    throw new HttpError(400, `Ngân sách key ${PROVIDER_LABELS[prov] || prov} phải từ $0.00001 đến $100,000.`);
                 }
                 entry.initialBudgetUsd = normalizeDeployBudgetUsd(parsed);
             }
-            if (patch.label !== undefined) {
-                entry.label = String(patch.label || '').trim().slice(0, 80);
+        }
+        if (isVndQuotaProvider(prov)) {
+            if (patch.initialBudgetVnd !== undefined || patch.budgetVnd !== undefined) {
+                const rawBudget = patch.initialBudgetVnd ?? patch.budgetVnd;
+                const parsed = Number(rawBudget);
+                if (!Number.isFinite(parsed) || parsed < 1 || parsed > 100_000_000) {
+                    throw new HttpError(400, 'Ngân sách key Beeknoee phải từ 1₫ đến 100,000,000₫.');
+                }
+                entry.initialBudgetVnd = normalizeBeeknoeeBudgetVnd(parsed);
             }
+        }
+        if (patch.label !== undefined) {
+            entry.label = String(patch.label || '').trim().slice(0, 80);
         }
         await writeEntries(env, entries, prov);
         return publicView(entry, prov);
     },
 
-    /** Tìm key theo keyHash (tìm theo provider chỉ định hoặc tìm cả 3 kho). */
+    /** Tìm key theo keyHash (tìm theo provider chỉ định hoặc tìm cả 6 kho). */
     async findByKeyHash(env, keyHash, provider = null) {
         if (provider) {
             const prov = normalizeProvider(provider);
             return (await readEntries(env, { provider: prov, fresh: true })).map(e => publicView(e, prov)).find(entry => entry.keyHash === keyHash) || null;
         }
-        for (const prov of ['gemini', 'deploy', 'intellavus']) {
+        for (const prov of ALL_PROVIDERS) {
             const found = (await readEntries(env, { provider: prov, fresh: true })).map(e => publicView(e, prov)).find(entry => entry.keyHash === keyHash);
             if (found) return found;
         }
@@ -364,7 +420,7 @@ export const keyStore = {
     /** Lấy plaintext của 1 key theo ID để kiểm tra hoạt động hoặc superadmin reveal. */
     async getPlaintext(env, id, provider = null) {
         await ensureMigrated(env);
-        const providersToSearch = provider ? [normalizeProvider(provider)] : ['gemini', 'deploy', 'intellavus'];
+        const providersToSearch = provider ? [normalizeProvider(provider)] : ALL_PROVIDERS;
         for (const prov of providersToSearch) {
             const entries = await readEntries(env, { provider: prov, fresh: true });
             const entry = entries.find(item => item.id === id);

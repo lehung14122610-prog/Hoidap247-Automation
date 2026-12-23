@@ -121,6 +121,14 @@ test('thinking level matrix', () => {
     assert.equal(resolveThinkingLevel('xhigh', 'gemini-4-hydrogen'), 'xhigh');
     assert.deepEqual(limitsFor('gemini-4-hydrogen'), { rpm: 5, rpd: 20, type: 'flash' });
 
+    // 5 levels for Gemini Helium (minimal, low, medium, high, xhigh) + Flash RPM/RPD limits
+    assert.equal(resolveThinkingLevel('minimal', 'gemini-helium'), 'minimal');
+    assert.equal(resolveThinkingLevel('low', 'gemini-helium'), 'low');
+    assert.equal(resolveThinkingLevel('medium', 'gemini-helium'), 'medium');
+    assert.equal(resolveThinkingLevel('high', 'gemini-helium'), 'high');
+    assert.equal(resolveThinkingLevel('xhigh', 'gemini-helium'), 'xhigh');
+    assert.deepEqual(limitsFor('gemini-helium'), { rpm: 5, rpd: 20, type: 'flash' });
+
     // 2 levels for Gemma 4 (minimal, high)
     assert.equal(resolveThinkingLevel('medium', 'gemma-4-it'), 'minimal');
     assert.equal(resolveThinkingLevel('high', 'gemma-4-it'), 'high');
@@ -705,7 +713,7 @@ test('Attendance & Auto Vote Quota & Credits Deduction', () => {
                 method: 'POST',
                 body: JSON.stringify({
                     action: 'recordTokens',
-                    model: 'gemini-decision-1',
+                    model: 'gemini-decision-2',
                     task: 'router',
                     tokens: { inputTokens: 40, outputTokens: 10, totalTokens: 50 }
                 })

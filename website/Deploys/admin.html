@@ -741,6 +741,129 @@
                     <p id="intellavusApiKeysStatus" style="font-size: 11px; color: var(--text-muted); margin-top: 8px;"></p>
                 </div>
 
+                <!-- 2D. GROQ CLOUD (FREE TIER — QWEN 3.8 27B) -->
+                <div class="admin-card" style="border-color: rgba(249,115,22,0.42); background: linear-gradient(135deg, rgba(249,115,22,0.06), rgba(234,88,12,0.02));">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                        <h3 style="color: #fb923c; font-size: 15px; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span>⚡ KHO API KEY GROQ CLOUD (FREE TIER)</span>
+                            <span id="workerGroqKvSyncBadge" style="font-size: 10.5px; padding: 3px 9px; border-radius: 6px; background: rgba(100,116,139,0.2); color: var(--text-muted);">Worker KV: Đang kiểm tra...</span>
+                        </h3>
+                        <span id="groqApiKeysCountBadge" style="font-size:11px; padding:3px 10px; border-radius:12px; background:rgba(249,115,22,0.16); color:#fb923c; font-weight:700;">0 keys</span>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+                        Kho key cho <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:#fb923c;">console.groq.com</a> — chạy mô hình miễn phí <b style="color:#fed7aa;">Qwen 3.8 27B</b> (<code>qwen/qwen3.8-27b</code>) tốc độ siêu nhanh, xoay key tự động theo RPM/RPD.
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 165px auto; gap: 8px; margin-bottom: 12px; align-items: start;">
+                        <textarea id="newGroqApiKeyInput" rows="2" placeholder="Dán Groq API Key (gsk_...) — hỗ trợ dán nhiều key (mỗi dòng 1 key)..."
+                            style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid rgba(249,115,22,0.35); background:var(--bg-primary); color:var(--text-primary); font-family:'JetBrains Mono', monospace; font-size:12px; resize:vertical;"></textarea>
+                        <input type="text" id="newGroqKeyLabelInput" placeholder="Nhãn ghi chú (Tùy chọn)"
+                            style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="btn-admin btn-admin-primary" onclick="AdminAI.addGroqApiKey()" style="background:linear-gradient(135deg, #f97316, #ea580c);">+ Thêm Key Groq</button>
+                            <button class="btn-admin" style="background:rgba(56,189,248,0.2); color:#38bdf8; border:1px solid rgba(56,189,248,0.4);" onclick="AdminAI.testAllGroqApiKeys()">⚡ Kiểm Tra Tất Cả</button>
+                            <button class="btn-admin" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);" onclick="AdminAI.syncGroqApiKeysManually()">🔄 Đồng Bộ</button>
+                            <button class="btn-admin" style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);" onclick="AdminAI.deduplicateGroqApiKeys()">🔍 Lọc Key Trùng</button>
+                        </div>
+                    </div>
+                    <div id="groqApiKeysList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                    <p id="groqApiKeysStatus" style="font-size: 11px; color: var(--text-muted); margin-top: 8px;"></p>
+                </div>
+
+                <!-- 2E. OPENROUTER (FREE) -->
+                <div class="admin-card" style="border-color: rgba(56,189,248,0.42); background: linear-gradient(135deg, rgba(56,189,248,0.06), rgba(2,132,199,0.02));">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                        <h3 style="color: #38bdf8; font-size: 15px; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span>🌀 KHO API KEY OPENROUTER (FREE)</span>
+                            <span id="workerOpenRouterKvSyncBadge" style="font-size: 10.5px; padding: 3px 9px; border-radius: 6px; background: rgba(100,116,139,0.2); color: var(--text-muted);">Worker KV: Đang kiểm tra...</span>
+                        </h3>
+                        <span id="openRouterApiKeysCountBadge" style="font-size:11px; padding:3px 10px; border-radius:12px; background:rgba(56,189,248,0.16); color:#38bdf8; font-weight:700;">0 keys</span>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
+                        Kho key cho <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener" style="color:#38bdf8;">openrouter.ai</a> — miễn phí $0 cho <b style="color:#bae6fd;">GLM 5.3</b> (<code>z-ai/glm-5.3:free</code>) và <b style="color:#34d399;">Nvidia Nemotron 3.5 Super VL</b> (<code>nvidia/nemotron-3.5-super-vl:free</code>, hỗ trợ Vision đọc ảnh).
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 165px auto; gap: 8px; margin-bottom: 12px; align-items: start;">
+                        <textarea id="newOpenRouterApiKeyInput" rows="2" placeholder="Dán OpenRouter API Key (sk-or-...) — hỗ trợ dán nhiều key (mỗi dòng 1 key)..."
+                            style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:var(--bg-primary); color:var(--text-primary); font-family:'JetBrains Mono', monospace; font-size:12px; resize:vertical;"></textarea>
+                        <input type="text" id="newOpenRouterKeyLabelInput" placeholder="Nhãn ghi chú (Tùy chọn)"
+                            style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="btn-admin btn-admin-primary" onclick="AdminAI.addOpenRouterApiKey()" style="background:linear-gradient(135deg, #0284c7, #2563eb);">+ Thêm Key OpenRouter</button>
+                            <button class="btn-admin" style="background:rgba(56,189,248,0.2); color:#38bdf8; border:1px solid rgba(56,189,248,0.4);" onclick="AdminAI.testAllOpenRouterApiKeys()">⚡ Kiểm Tra Tất Cả</button>
+                            <button class="btn-admin" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);" onclick="AdminAI.syncOpenRouterApiKeysManually()">🔄 Đồng Bộ</button>
+                            <button class="btn-admin" style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);" onclick="AdminAI.deduplicateOpenRouterApiKeys()">🔍 Lọc Key Trùng</button>
+                        </div>
+                    </div>
+                    <div id="openRouterApiKeysList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                    <p id="openRouterApiKeysStatus" style="font-size: 11px; color: var(--text-muted); margin-top: 8px;"></p>
+                </div>
+
+                <!-- 2F. BEEKNOEE (2.000₫/KEY — 10 MÔ HÌNH ĐA NỀN TẢNG) -->
+                <div class="admin-card" style="border-color: rgba(245,158,11,0.45); background: linear-gradient(135deg, rgba(245,158,11,0.07), rgba(217,119,6,0.02));">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                        <h3 style="color: #fbbf24; font-size: 15px; margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span>🐝 KHO API KEY BEEKNOEE (2.000₫ FREE / KEY)</span>
+                            <span id="workerBeeknoeeKvSyncBadge" style="font-size: 10.5px; padding: 3px 9px; border-radius: 6px; background: rgba(100,116,139,0.2); color: var(--text-muted);">Worker KV: Đang kiểm tra...</span>
+                        </h3>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span id="beeknoeeTotalBudgetBadge" style="font-size:11px; padding:3px 10px; border-radius:12px; background:rgba(16,185,129,0.16); color:#34d399; font-weight:700; font-family:'JetBrains Mono',monospace;">💵 Tổng ngân sách: 0₫</span>
+                            <span id="beeknoeeRemainingBudgetBadge" style="font-size:11px; padding:3px 10px; border-radius:12px; background:rgba(245,158,11,0.16); color:#fbbf24; font-weight:700; font-family:'JetBrains Mono',monospace;">💰 Còn lại: 0₫</span>
+                            <span id="beeknoeeApiKeysCountBadge" style="font-size:11px; padding:3px 10px; border-radius:12px; background:rgba(245,158,11,0.18); color:#fde68a; font-weight:700;">0 keys</span>
+                        </div>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.55;">
+                        Mỗi key/tài khoản từ <a href="https://platform.beeknoee.com" target="_blank" rel="noopener" style="color:#fbbf24;">beeknoee.com</a> mặc định cộng <strong style="color:#34d399;">+2.000₫</strong> vào sổ cái VND tích lũy. Đặc biệt <strong style="color:#34d399;">DeepSeek V4.1 Flash 1214</strong> miễn phí 0₫ In/Out (30 RPM • 250 RPD), cùng Claude 5.5, GPT-6 và Gemini 4 Series!
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 130px 155px auto; gap: 8px; margin-bottom: 12px; align-items: start;">
+                        <textarea id="newBeeknoeeApiKeyInput" rows="2" placeholder="Dán Beeknoee API Key (hỗ trợ dán nhiều key, mỗi dòng 1 key)..."
+                            style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.35); background:var(--bg-primary); color:var(--text-primary); font-family:'JetBrains Mono', monospace; font-size:12px; resize:vertical;"></textarea>
+                        <div>
+                            <input type="number" id="newBeeknoeeKeyBudgetInput" min="1" step="500" value="2000" title="Số tiền miễn phí (₫) trên mỗi key mới thêm"
+                                style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid rgba(16,185,129,0.35); background:var(--bg-primary); color:#34d399; font-family:'JetBrains Mono', monospace; font-size:12px; font-weight:700;">
+                            <div style="font-size:9.5px; color:var(--text-muted); margin-top:3px;">Ngân sách ₫/key</div>
+                        </div>
+                        <div>
+                            <input type="text" id="newBeeknoeeKeyLabelInput" placeholder="Nhãn ghi chú (VD: Acc 1)"
+                                style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px;">
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="btn-admin btn-admin-primary" onclick="AdminAI.addBeeknoeeApiKey()" style="background:linear-gradient(135deg, #f59e0b, #d97706);">+ Thêm Key Beeknoee</button>
+                            <button class="btn-admin" style="background:rgba(56,189,248,0.2); color:#38bdf8; border:1px solid rgba(56,189,248,0.4);" onclick="AdminAI.testAllBeeknoeeApiKeys()">⚡ Kiểm Tra Tất Cả</button>
+                            <button class="btn-admin" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);" onclick="AdminAI.syncBeeknoeeApiKeysManually()">🔄 Đồng Bộ</button>
+                            <button class="btn-admin" style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);" onclick="AdminAI.deduplicateBeeknoeeApiKeys()">🔍 Lọc Key Trùng</button>
+                        </div>
+                    </div>
+                    <div id="beeknoeeApiKeysList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                    <p id="beeknoeeApiKeysStatus" style="font-size: 11px; color: var(--text-muted); margin-top: 8px;"></p>
+                </div>
+
+                <!-- 2G. IFM (K2 HORIZON — TEXT-ONLY, 30M TOKENS/NGÀY/KEY) -->
+                <div class="admin-card" style="border-color: rgba(16,185,129,0.42); background: linear-gradient(135deg, rgba(16,185,129,0.06), rgba(5,150,105,0.02));">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                        <h3 style="color: #34d399; font-size: 15px; margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <span>🛰️ KHO API KEY IFM (K2 HORIZON)</span>
+                            <span id="workerIfmKvSyncBadge" style="font-size: 10.5px; padding: 3px 9px; border-radius: 6px; background: rgba(100,116,139,0.2); color: var(--text-muted);">Worker KV: Đang kiểm tra...</span>
+                        </h3>
+                        <span id="ifmApiKeysCountBadge" style="font-size:11px; padding:3px 10px; border-radius:12px; background:rgba(16,185,129,0.16); color:#34d399; font-weight:700;">0 keys</span>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.55;">
+                        Kho key cho <b style="color:#a7f3d0;">IFM — K2 Horizon</b> (<code>IFM/K2-Horizon-375B-A23B</code>). Chỉ xử lý văn bản (Text-only, tự động bỏ qua khi giải câu có ảnh), giới hạn <b style="color:#34d399;">30M token/ngày/key</b>.
+                    </p>
+                    <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;">
+                        <textarea id="newIfmApiKeyInput" rows="2" placeholder="Dán IFM API Key — hỗ trợ dán nhiều key (mỗi dòng 1 key)..."
+                            style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(16,185,129,0.38); background:var(--bg-primary); color:var(--text-primary); font-family:'JetBrains Mono',monospace; font-size:12px;"></textarea>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <input type="text" id="newIfmKeyLabelInput" placeholder="Nhãn ghi chú (Tùy chọn)"
+                                style="flex:1; min-width:160px; padding:9px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px;">
+                            <button class="btn-admin btn-admin-primary" onclick="AdminAI.addIfmApiKey()" style="background:linear-gradient(135deg, #059669, #10b981);">+ Thêm Key IFM</button>
+                            <button class="btn-admin" style="background:rgba(56,189,248,0.2); color:#38bdf8; border:1px solid rgba(56,189,248,0.4);" onclick="AdminAI.testAllIfmApiKeys()">⚡ Kiểm Tra Tất Cả</button>
+                            <button class="btn-admin" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);" onclick="AdminAI.syncIfmApiKeysManually()">🔄 Đồng Bộ</button>
+                            <button class="btn-admin" style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);" onclick="AdminAI.deduplicateIfmApiKeys()">🔍 Lọc Key Trùng</button>
+                        </div>
+                    </div>
+                    <div id="ifmApiKeysList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                    <p id="ifmApiKeysStatus" style="font-size: 11px; color: var(--text-muted); margin-top: 8px;"></p>
+                </div>
+
                 <!-- 3. AI MODEL SELECTION -->
                 <div class="admin-card"
                     style="border-color: rgba(139,92,246,0.4); background: linear-gradient(135deg, rgba(139,92,246,0.06), rgba(124,58,237,0.02));">
@@ -768,7 +891,7 @@
                                     dưới.
                                     Nhập chính xác tên model chính thức (vd: <code>gemini-3.5-flash-lite</code>,
                                     <code>gemini-3.6-flash</code>, <code>gemini-3.8-flash</code>,
-                                    <code>gemini-4-hydrogen</code>, <code>gemma-4</code>...). Model sẽ tự động hiển thị
+                                    <code>gemini-4-hydrogen</code>, <code>gemini-helium</code>, <code>gemma-4</code>...). Model sẽ tự động hiển thị
                                     trong tất cả danh sách chọn bên dưới.
                                 </div>
                             </div>
@@ -841,524 +964,10 @@
                             style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; min-height: 24px;"></div>
                     </div>
 
-                    <div style="display: grid; gap: 14px;">
-                        <!-- Free Standard -->
-                        <div
-                            style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border-left: 3px solid #34d399;">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <div>
-                                    <span style="font-weight: 700; color: var(--text-primary); font-size: 13px;">📗 Free
-                                        — AI Standard</span>
-                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Mức cơ bản
-                                        khi user Free chọn AI Standard (hoặc làm mức mặc định cho Auto)</div>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div
-                                        style="font-size:10px; color:var(--neon-green); font-weight:600; margin-bottom:4px;">
-                                        1️⃣ Mô hình chính (Ưu tiên 1)</div>
-                                    <select id="modelFreeStandard"
-                                        onchange="AdminAI.onModelChange('modelFreeStandard', 'extendFreeStandard'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#38bdf8; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận chính (Thinking Level)</div>
-                                    <select id="extendFreeStandard" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">2️⃣
-                                        Mô hình dự phòng (Khi cái 1 hết key/quota)</div>
-                                    <select id="modelFreeStandardFallback"
-                                        onchange="AdminAI.onModelChange('modelFreeStandardFallback', 'extendFreeStandardFallback'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận dự phòng (Thinking Level)</div>
-                                    <select id="extendFreeStandardFallback" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Free Advanced -->
-                        <div
-                            style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border-left: 3px solid #60a5fa;">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <div>
-                                    <span style="font-weight: 700; color: var(--text-primary); font-size: 13px;">📘 Free
-                                        — AI Pro</span>
-                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Khi user
-                                        Free chọn AI Pro • Router dùng cho câu khó Free &amp; làm bậc nhẹ cho Pro nếu rẻ
-                                        hơn</div>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div
-                                        style="font-size:10px; color:var(--neon-green); font-weight:600; margin-bottom:4px;">
-                                        1️⃣ Mô hình chính (Ưu tiên 1)</div>
-                                    <select id="modelFreeAdvanced"
-                                        onchange="AdminAI.onModelChange('modelFreeAdvanced', 'extendFreeAdvanced'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#38bdf8; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận chính (Thinking Level)</div>
-                                    <select id="extendFreeAdvanced" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">2️⃣
-                                        Mô hình dự phòng (Khi cái 1 hết key/quota)</div>
-                                    <select id="modelFreeAdvancedFallback"
-                                        onchange="AdminAI.onModelChange('modelFreeAdvancedFallback', 'extendFreeAdvancedFallback'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận dự phòng (Thinking Level)</div>
-                                    <select id="extendFreeAdvancedFallback" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Pro Standard -->
-                        <div
-                            style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border-left: 3px solid #a78bfa;">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <div>
-                                    <span style="font-weight: 700; color: var(--text-primary); font-size: 13px;">👑 Pro
-                                        —
-                                        AI Reasoning Standard</span>
-                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Khi user
-                                        Pro chọn AI Reasoning Standard</div>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div
-                                        style="font-size:10px; color:var(--neon-green); font-weight:600; margin-bottom:4px;">
-                                        1️⃣ Mô hình chính (Ưu tiên 1)</div>
-                                    <select id="modelProStandard"
-                                        onchange="AdminAI.onModelChange('modelProStandard', 'extendProStandard'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#38bdf8; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận chính (Thinking Level)</div>
-                                    <select id="extendProStandard" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">2️⃣
-                                        Mô hình dự phòng (Khi cái 1 hết key/quota)</div>
-                                    <select id="modelProStandardFallback"
-                                        onchange="AdminAI.onModelChange('modelProStandardFallback', 'extendProStandardFallback'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận dự phòng (Thinking Level)</div>
-                                    <select id="extendProStandardFallback" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Pro Advanced -->
-                        <div
-                            style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border-left: 3px solid #f472b6;">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <div>
-                                    <span style="font-weight: 700; color: var(--text-primary); font-size: 13px;">💎 Pro
-                                        —
-                                        AI Reasoning Pro</span>
-                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Khi user
-                                        Pro chọn AI Reasoning Pro</div>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div
-                                        style="font-size:10px; color:var(--neon-green); font-weight:600; margin-bottom:4px;">
-                                        1️⃣ Mô hình chính (Ưu tiên 1)</div>
-                                    <select id="modelProAdvanced"
-                                        onchange="AdminAI.onModelChange('modelProAdvanced', 'extendProAdvanced'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#38bdf8; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận chính (Thinking Level)</div>
-                                    <select id="extendProAdvanced" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">2️⃣
-                                        Mô hình dự phòng (Khi cái 1 hết key/quota)</div>
-                                    <select id="modelProAdvancedFallback"
-                                        onchange="AdminAI.onModelChange('modelProAdvancedFallback', 'extendProAdvancedFallback'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận dự phòng (Thinking Level)</div>
-                                    <select id="extendProAdvancedFallback" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Pro Reasoning -->
-                        <div
-                            style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border-left: 3px solid #fb923c;">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <div>
-                                    <span style="font-weight: 700; color: var(--text-primary); font-size: 13px;">🚀 Pro
-                                        —
-                                        AI Reasoning Ultra</span>
-                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Khi user
-                                        Pro chọn AI Reasoning Ultra (giới hạn theo hạn mức cấu hình)</div>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div
-                                        style="font-size:10px; color:var(--neon-green); font-weight:600; margin-bottom:4px;">
-                                        1️⃣ Mô hình chính (Ưu tiên 1)</div>
-                                    <select id="modelProReasoning"
-                                        onchange="AdminAI.onModelChange('modelProReasoning', 'extendProReasoning'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key - Mới)
-                                        </option>
-                                        <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash (5 RPM • 20 RPD/key -
-                                            Khuyên dùng)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#38bdf8; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận chính (Thinking Level)</div>
-                                    <select id="extendProReasoning" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="high" selected>High (Chuyên sâu - Khuyên dùng)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="low">Low</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">2️⃣
-                                        Mô hình dự phòng (Khi cái 1 hết key/quota)</div>
-                                    <select id="modelProReasoningFallback"
-                                        onchange="AdminAI.onModelChange('modelProReasoningFallback', 'extendProReasoningFallback'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.6-flash" selected>Gemini 3.6 Flash (5 RPM • 20 RPD/key)
-                                        </option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận dự phòng (Thinking Level)</div>
-                                    <select id="extendProReasoningFallback" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low">Low</option>
-                                        <option value="medium" selected>Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Attendance Model -->
-                        <div
-                            style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border-left: 3px solid #eab308;">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <div>
-                                    <span style="font-weight: 700; color: #fde047; font-size: 13px;">AI Điểm Danh (Daily
-                                        Quiz)</span>
-                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Mô hình xử
-                                        lý câu hỏi trắc nghiệm điểm danh hàng ngày</div>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div
-                                        style="font-size:10px; color:var(--neon-green); font-weight:600; margin-bottom:4px;">
-                                        1️⃣ Mô hình chính (Ưu tiên 1)</div>
-                                    <select id="modelAttendance"
-                                        onchange="AdminAI.onModelChange('modelAttendance', 'extendAttendance'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#38bdf8; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận chính (Thinking Level)</div>
-                                    <select id="extendAttendance" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">2️⃣
-                                        Mô hình dự phòng (Khi cái 1 hết key/quota)</div>
-                                    <select id="modelAttendanceFallback"
-                                        onchange="AdminAI.onModelChange('modelAttendanceFallback', 'extendAttendanceFallback'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận dự phòng (Thinking Level)</div>
-                                    <select id="extendAttendanceFallback" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Fallback -->
-                        <div
-                            style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border-left: 3px solid #94a3b8;">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                <div>
-                                    <span
-                                        style="font-weight: 700; color: var(--text-primary); font-size: 13px;">Fallback
-                                        (Khi tất cả model chính/phụ của profile hết RPD)</span>
-                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Tự động
-                                        chuyển sang khi tất cả key đều hết quota cho model của profile</div>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div
-                                        style="font-size:10px; color:var(--neon-green); font-weight:600; margin-bottom:4px;">
-                                        1️⃣ Fallback toàn hệ thống (Chính)</div>
-                                    <select id="modelFallback"
-                                        onchange="AdminAI.onModelChange('modelFallback', 'extendFallback'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#38bdf8; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận Fallback chính (Thinking Level)</div>
-                                    <select id="extendFallback" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(56,189,248,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">2️⃣
-                                        Fallback toàn hệ thống (Phụ)</div>
-                                    <select id="modelFallbackSecondary"
-                                        onchange="AdminAI.onModelChange('modelFallbackSecondary', 'extendFallbackSecondary'); AdminAI.saveAiModelConfig();"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
-                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
-                                            RPD/key)</option>
-                                        <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
-                                        <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
-                                        </option>
-                                    </select>
-                                </div>
-                                <div style="flex:1; min-width:240px;">
-                                    <div style="font-size:10px; color:#f59e0b; font-weight:600; margin-bottom:4px;">Mức
-                                        suy luận Fallback phụ (Thinking Level)</div>
-                                    <select id="extendFallbackSecondary" onchange="AdminAI.saveAiModelConfig()"
-                                        style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid rgba(245,158,11,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-weight:600; cursor:pointer;">
-                                        <option value="minimal">Minimal (Tối thiểu)</option>
-                                        <option value="low" selected>Low (Mặc định)</option>
-                                        <option value="medium">Medium (Trung bình)</option>
-                                        <option value="high">High (Chuyên sâu)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
+                    <div style="margin-bottom:12px; padding:10px 14px; border-radius:9px; background:rgba(168,85,247,0.08); border:1px dashed rgba(168,85,247,0.35); font-size:11.5px; color:#ddd6fe; line-height:1.5;">
+                        🎲 <strong>Dàn Models Theo Tỉ Lệ % Động (Weighted Random Pool):</strong> Mỗi mức Tier bên dưới hỗ trợ <strong>không giới hạn số lượng model</strong> và cài đặt <strong>% cơ hội được gọi</strong> riêng. Khi chạy thực tế, Server sẽ bốc ngẫu nhiên theo đúng tỉ trọng % và tự động failover sang các model còn lại trong dàn nếu key/quota gặp lỗi.
                     </div>
+                    <div id="tierPoolsBuilderContainer" style="display: grid; gap: 14px;"></div>
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--border);">
                         <button class="btn-admin btn-admin-primary" onclick="AdminAI.saveAiModelConfig(true)"
@@ -1372,7 +981,7 @@
                     </div>
                 </div>
 
-                <!-- CARD AUTO-ROUTER GEMINI DECISION 1 -->
+                <!-- CARD AUTO-ROUTER GEMINI DECISION 2 -->
                 <div class="admin-card" id="autoRouterCard"
                     style="margin-top: 20px; border-color: rgba(167, 139, 250, 0.4);">
                     <div
@@ -1380,19 +989,16 @@
                         <div style="flex: 1; min-width: 260px;">
                             <h3
                                 style="color: #c4b5fd; font-size: 15px; margin: 0 0 5px 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                                <span>🧠 Điều Phối Thông Minh Auto (Gemini Decision 1)</span>
+                                <span>🧠 Điều Phối Thông Minh Auto (Gemini Decision 2)</span>
                                 <span
-                                    style="font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(167,139,250,0.18); color: #c4b5fd; border: 1px solid rgba(167,139,250,0.35);">200
-                                    RPM • 10.000 RPD/key</span>
+                                    style="font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(167,139,250,0.18); color: #c4b5fd; border: 1px solid rgba(167,139,250,0.35);">Decision 2 • 200 RPM</span>
                                 <span id="autoRouterDirtyBadge"
                                     style="display: none; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4);">Chưa
                                     lưu thay đổi</span>
                             </h3>
                             <p style="font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.5;">
-                                Khi user chọn <strong style="color:#e9d5ff;">Auto</strong> trên Extension, Decision 1
-                                phân tích nhanh đề bài &amp; ảnh (~0.2s) để tự chọn đúng mức AI (tiết kiệm cho câu dễ,
-                                dồn lực cho câu khó/nhiều ý) trong các mức bạn cấu hình phía trên. Nếu lỗi hoặc quá giờ,
-                                hệ thống tự chạy mức Tiêu chuẩn để không gián đoạn.
+                                Khi user chọn <strong style="color:#e9d5ff;">Auto</strong> trên Extension, Gemini Decision 2
+                                phân tích đa trục (độ khó, lập trình, tính toán đa bước, hình học, entropy phân phối) trong ~0.2s để chọn đúng mức tier, sau đó bốc ngẫu nhiên model theo % trọng số của tier đó.
                             </p>
                         </div>
                         <label
@@ -1437,11 +1043,22 @@
                         <div>
                             <label
                                 style="font-size: 11px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 4px;">Khi
-                                Decision 1 độ tin cậy thấp</label>
+                                Decision 2 độ tin cậy thấp</label>
                             <select id="autoRouterUncertainSelect" onchange="AdminAI.onAutoRouterFormChange()"
                                 style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px;">
                                 <option value="direct_choice">Vẫn dùng lựa chọn #1 của Router (Khuyên dùng)</option>
                                 <option value="keep_profile">Lùi về mức Tiêu chuẩn an toàn (Standard)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label
+                                style="font-size: 11px; color: var(--text-secondary); font-weight: 600; display: block; margin-bottom: 4px;">Chế độ hiệu chỉnh Decision 2</label>
+                            <select id="autoRouterCalibrationSelect" onchange="AdminAI.onAutoRouterFormChange()"
+                                style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px;">
+                                <option value="balanced" selected>Cân bằng (Khuyên dùng)</option>
+                                <option value="accuracy_first">Ưu tiên chính xác tối đa</option>
+                                <option value="cost_saver">Ưu tiên tiết kiệm Credits</option>
+                                <option value="strict_choice">Giữ nguyên 100% lựa chọn thô</option>
                             </select>
                         </div>
                     </div>
@@ -1502,12 +1119,12 @@
                         </p>
                     </div>
 
-                    <!-- TEST NHANH DECISION 1 -->
+                    <!-- TEST NHANH DECISION 2 -->
                     <div
                         style="margin-top: 16px; padding: 14px; border-radius: 10px; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(167,139,250,0.25);">
                         <div
                             style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-                            <strong style="font-size: 13px; color: #ddd6fe;">🧪 Kiểm Thử Thực Tế Decision 1 (Live Google
+                            <strong style="font-size: 13px; color: #ddd6fe;">🧪 Kiểm Thử Thực Tế Decision 2 (Live Google
                                 AI Studio)</strong>
                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 <button type="button" onclick="AdminAI.loadAutoRouterTestSample('easy')"
@@ -1582,7 +1199,7 @@
                         </div>
 
                         <textarea id="autoRouterTestQuestion" rows="3"
-                            placeholder="Nhập đề bài hoặc bấm một nút mẫu ở trên để chạy thử Decision 1 với cấu hình hiện tại..."
+                            placeholder="Nhập đề bài hoặc bấm một nút mẫu ở trên để chạy thử Decision 2 với cấu hình hiện tại..."
                             style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; resize:vertical;"></textarea>
 
                         <div
@@ -1601,7 +1218,7 @@
                             <button class="btn-admin btn-admin-primary" onclick="AdminAI.testDecisionRouter()"
                                 data-allow-contributor="true"
                                 style="padding: 7px 16px; font-size: 12px; font-weight: 700; background: linear-gradient(135deg, #3b82f6, #2563eb);">
-                                <span>🚀 Chạy Thử Decision 1</span>
+                                <span>🚀 Chạy Thử Decision 2</span>
                             </button>
                         </div>
                         <div id="autoRouterTestResult" style="margin-top: 10px; font-size: 12px; display: none;"></div>
@@ -1620,13 +1237,25 @@
                             style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(99,102,241,0.25); border:1px solid #818cf8; color:#c7d2fe;">📊 Tất Cả Nhà Cung Cấp</button>
                         <button id="metricsFilterBtn-gemini" class="btn-admin"
                             onclick="AdminAI.switchMetricsProviderFilter('gemini')"
-                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🔑 Google AI Studio (RPM/RPD)</button>
+                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🔑 Google AI Studio</button>
+                        <button id="metricsFilterBtn-groq" class="btn-admin"
+                            onclick="AdminAI.switchMetricsProviderFilter('groq')"
+                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">⚡ Groq Cloud</button>
+                        <button id="metricsFilterBtn-openrouter" class="btn-admin"
+                            onclick="AdminAI.switchMetricsProviderFilter('openrouter')"
+                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🌀 OpenRouter Free</button>
+                        <button id="metricsFilterBtn-beeknoee" class="btn-admin"
+                            onclick="AdminAI.switchMetricsProviderFilter('beeknoee')"
+                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🐝 Beeknoee (2.000₫/key)</button>
+                        <button id="metricsFilterBtn-ifm" class="btn-admin"
+                            onclick="AdminAI.switchMetricsProviderFilter('ifm')"
+                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🛰️ IFM (30M TPD/key)</button>
                         <button id="metricsFilterBtn-deploy" class="btn-admin"
                             onclick="AdminAI.switchMetricsProviderFilter('deploy')"
-                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🚀 Deploy Models ($1/Key Free)</button>
+                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🚀 Deploy ($1/Key)</button>
                         <button id="metricsFilterBtn-intellavus" class="btn-admin"
                             onclick="AdminAI.switchMetricsProviderFilter('intellavus')"
-                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🌌 Intellavus ($1/Key Free)</button>
+                            style="padding:5px 12px; font-size:11.5px; font-weight:700; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary);">🌌 Intellavus ($1/Key)</button>
                     </div>
                     <button class="btn-admin" style="background:#3b82f6; color:white; padding:5px 14px; font-size:11.5px;"
                         onclick="AdminAI.loadAiMetricsRealtime(true)">🔄 Làm Mới Toàn Bộ</button>
@@ -1667,7 +1296,7 @@
                         </div>
                         <div class="metric-box-val" id="metricsTotalRpd" style="color:#a78bfa;">0</div>
                         <div class="metric-box-sub">Tổng câu giải hôm nay</div>
-                        <div class="metric-box-sub" id="metricsRouterRpdSub" style="color:#c4b5fd;">Decision 1 Router: 0
+                        <div class="metric-box-sub" id="metricsRouterRpdSub" style="color:#c4b5fd;">Decision 2 Router: 0
                             lượt</div>
                     </div>
                     <div class="metric-box" style="border-left: 3px solid #f472b6;">
@@ -2068,6 +1697,119 @@
                         </div>
                     </div>
                 </div><!-- /metricsProviderIntellavusWrap -->
+
+                <!-- NHÓM 4: GROQ CLOUD METRICS -->
+                <div id="metricsProviderGroqWrap" style="margin-top: 24px;">
+                    <div class="admin-card" style="margin-bottom: 16px; border-color: rgba(249,115,22,0.42);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                            <h3 style="color:#fb923c; font-size:14px; margin:0;">⚡ GROQ CLOUD — FREE TIER (QWEN 3.8 27B)</h3>
+                            <button class="btn-admin btn-admin-warning" style="padding:4px 10px; font-size:11px;" onclick="AdminAI.resetAllProviderCooldowns('groq', false)">🔄 Reset RPM/RPD Groq</button>
+                        </div>
+                        <div class="metrics-card-grid" style="margin-bottom:12px;">
+                            <div class="metric-box" style="border-left:3px solid #fb923c;"><div class="metric-box-top"><span class="metric-box-lbl">Keys Groq</span><span>🔑</span></div><div class="metric-box-val" id="groqMetricsTotalKeys" style="color:#fb923c;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #34d399;"><div class="metric-box-top"><span class="metric-box-lbl">Keys Sẵn Sàng</span><span>🟢</span></div><div class="metric-box-val" id="groqMetricsActiveKeys" style="color:#34d399;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #38bdf8;"><div class="metric-box-top"><span class="metric-box-lbl">RPM Live</span><span>⚡</span></div><div class="metric-box-val" id="groqMetricsTotalRpm" style="color:#38bdf8;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #a78bfa;"><div class="metric-box-top"><span class="metric-box-lbl">RPD Hôm Nay</span><span>📈</span></div><div class="metric-box-val" id="groqMetricsTotalRpd" style="color:#a78bfa;">0</div></div>
+                        </div>
+                        <div class="table-scroll" style="margin-bottom:12px;">
+                            <table class="admin-table" style="margin:0; font-size:12px;">
+                                <thead><tr style="background:rgba(0,0,0,0.3);"><th>Mô Hình</th><th style="text-align:center;">Gói</th><th style="text-align:center;">Hạn Mức / Key</th><th style="text-align:center;">RPM Live</th><th style="text-align:center;">RPD Hôm Nay</th></tr></thead>
+                                <tbody id="groqModelPoolSummaryBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-scroll">
+                            <table class="admin-table" style="margin:0; font-size:12px;">
+                                <thead><tr style="background:rgba(0,0,0,0.3);"><th>Groq API Key</th><th style="text-align:center;">RPM Live</th><th style="text-align:center;">RPD Hôm Nay</th><th style="text-align:center;">Trạng Thái</th></tr></thead>
+                                <tbody id="groqMetricsKeysBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div><!-- /metricsProviderGroqWrap -->
+
+                <!-- NHÓM 5: OPENROUTER FREE METRICS -->
+                <div id="metricsProviderOpenRouterWrap" style="margin-top: 24px;">
+                    <div class="admin-card" style="margin-bottom: 16px; border-color: rgba(56,189,248,0.42);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                            <h3 style="color:#38bdf8; font-size:14px; margin:0;">🌀 OPENROUTER (FREE) — GLM 5.3 &amp; NVIDIA NEMOTRON 3.5 SUPER VL</h3>
+                            <button class="btn-admin btn-admin-warning" style="padding:4px 10px; font-size:11px;" onclick="AdminAI.resetAllProviderCooldowns('openrouter', false)">🔄 Reset RPM/RPD OpenRouter</button>
+                        </div>
+                        <div class="metrics-card-grid" style="margin-bottom:12px;">
+                            <div class="metric-box" style="border-left:3px solid #38bdf8;"><div class="metric-box-top"><span class="metric-box-lbl">Keys OpenRouter</span><span>🔑</span></div><div class="metric-box-val" id="openrouterMetricsTotalKeys" style="color:#38bdf8;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #34d399;"><div class="metric-box-top"><span class="metric-box-lbl">Keys Sẵn Sàng</span><span>🟢</span></div><div class="metric-box-val" id="openrouterMetricsActiveKeys" style="color:#34d399;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #60a5fa;"><div class="metric-box-top"><span class="metric-box-lbl">RPM Live</span><span>⚡</span></div><div class="metric-box-val" id="openrouterMetricsTotalRpm" style="color:#60a5fa;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #a78bfa;"><div class="metric-box-top"><span class="metric-box-lbl">RPD Hôm Nay</span><span>📈</span></div><div class="metric-box-val" id="openrouterMetricsTotalRpd" style="color:#a78bfa;">0</div></div>
+                        </div>
+                        <div class="table-scroll" style="margin-bottom:12px;">
+                            <table class="admin-table" style="margin:0; font-size:12px;">
+                                <thead><tr style="background:rgba(0,0,0,0.3);"><th>Mô Hình</th><th style="text-align:center;">Gói</th><th style="text-align:center;">Hạn Mức / Key</th><th style="text-align:center;">RPM Live</th><th style="text-align:center;">RPD Hôm Nay</th></tr></thead>
+                                <tbody id="openrouterModelPoolSummaryBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-scroll">
+                            <table class="admin-table" style="margin:0; font-size:12px;">
+                                <thead><tr style="background:rgba(0,0,0,0.3);"><th>OpenRouter API Key</th><th style="text-align:center;">RPM Live</th><th style="text-align:center;">RPD Hôm Nay</th><th style="text-align:center;">Trạng Thái</th></tr></thead>
+                                <tbody id="openrouterMetricsKeysBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div><!-- /metricsProviderOpenRouterWrap -->
+
+                <!-- NHÓM 5B: IFM (K2 HORIZON) METRICS -->
+                <div id="metricsProviderIfmWrap" style="margin-top: 24px;">
+                    <div class="admin-card" style="margin-bottom: 16px; border-color: rgba(16,185,129,0.42);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                            <h3 style="color:#34d399; font-size:14px; margin:0;">🛰️ IFM — K2 HORIZON (TEXT-ONLY • 30M TOKEN/NGÀY/KEY)</h3>
+                            <button class="btn-admin btn-admin-warning" style="padding:4px 10px; font-size:11px;" onclick="AdminAI.resetAllProviderCooldowns('ifm', false)">🔄 Reset Cooldown IFM</button>
+                        </div>
+                        <div class="metrics-card-grid" style="margin-bottom:12px;">
+                            <div class="metric-box" style="border-left:3px solid #34d399;"><div class="metric-box-top"><span class="metric-box-lbl">Keys IFM</span><span>🔑</span></div><div class="metric-box-val" id="ifmMetricsTotalKeys" style="color:#34d399;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #10b981;"><div class="metric-box-top"><span class="metric-box-lbl">Keys Sẵn Sàng</span><span>🟢</span></div><div class="metric-box-val" id="ifmMetricsActiveKeys" style="color:#10b981;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #60a5fa;"><div class="metric-box-top"><span class="metric-box-lbl">RPM Live</span><span>⚡</span></div><div class="metric-box-val" id="ifmMetricsTotalRpm" style="color:#60a5fa;">0</div></div>
+                            <div class="metric-box" style="border-left:3px solid #a78bfa;"><div class="metric-box-top"><span class="metric-box-lbl">TPD Hôm Nay</span><span>📈</span></div><div class="metric-box-val" id="ifmMetricsTotalRpd" style="color:#a78bfa;">0 TPD</div></div>
+                        </div>
+                        <div class="table-scroll" style="margin-bottom:12px;">
+                            <table class="admin-table" style="margin:0; font-size:12px;">
+                                <thead><tr style="background:rgba(0,0,0,0.3);"><th>Mô Hình</th><th style="text-align:center;">Gói</th><th style="text-align:center;">Hạn Mức / Key</th><th style="text-align:center;">RPM Live</th><th style="text-align:center;">TPD Hôm Nay</th></tr></thead>
+                                <tbody id="ifmModelPoolSummaryBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-scroll">
+                            <table class="admin-table" style="margin:0; font-size:12px;">
+                                <thead><tr style="background:rgba(0,0,0,0.3);"><th>IFM API Key</th><th style="text-align:center;">RPM Live</th><th style="text-align:center;">TPD Hôm Nay</th><th style="text-align:center;">Trạng Thái</th></tr></thead>
+                                <tbody id="ifmMetricsKeysBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div><!-- /metricsProviderIfmWrap -->
+
+                <!-- NHÓM 6: BEEKNOEE (2.000₫/KEY) METRICS -->
+                <div id="metricsProviderBeeknoeeWrap" style="margin-top: 24px;">
+                    <div class="metrics-card-grid">
+                        <div class="metric-box" style="border-left:3px solid #fbbf24;"><div class="metric-box-top"><span class="metric-box-lbl">Beeknoee Keys</span><span>🐝</span></div><div class="metric-box-val" id="beeknoeeMetricsTotalKeys" style="color:#fbbf24;">0</div><div class="metric-box-sub" id="beeknoeeMetricsKeysSub">0 sẵn sàng</div></div>
+                        <div class="metric-box" style="border-left:3px solid #34d399;"><div class="metric-box-top"><span class="metric-box-lbl">Tổng Ngân Sách (₫)</span><span>💵</span></div><div class="metric-box-val" id="beeknoeeMetricsTotalBudget" style="color:#34d399;">0₫</div><div class="metric-box-sub">Mặc định 2.000₫/key</div></div>
+                        <div class="metric-box" style="border-left:3px solid #10b981;"><div class="metric-box-top"><span class="metric-box-lbl">Số Dư Còn Lại</span><span>💰</span></div><div class="metric-box-val" id="beeknoeeMetricsRemainingVnd" style="color:#10b981;">0₫</div><div class="metric-box-sub" id="beeknoeeMetricsRemainingPct">—</div></div>
+                        <div class="metric-box" style="border-left:3px solid #f472b6;"><div class="metric-box-top"><span class="metric-box-lbl">Đã Chi Tiêu (₫)</span><span>📉</span></div><div class="metric-box-val" id="beeknoeeMetricsTotalSpent" style="color:#f472b6;">0₫</div><div class="metric-box-sub" id="beeknoeeMetricsTodaySpent">Hôm nay: 0₫</div></div>
+                        <div class="metric-box" style="border-left:3px solid #38bdf8;"><div class="metric-box-top"><span class="metric-box-lbl">RPM Live</span><span>⚡</span></div><div class="metric-box-val" id="beeknoeeMetricsTotalRpm" style="color:#38bdf8;">0 RPM</div><div class="metric-box-sub">DeepSeek V4.1 Free 30 RPM</div></div>
+                    </div>
+                    <div class="admin-card" style="margin-bottom:16px; border-color:rgba(245,158,11,0.42);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                            <h3 style="color:#fbbf24; font-size:14px; margin:0;">🐝 BẢNG GIÁ &amp; SỔ CÁI 10 MÔ HÌNH BEEKNOEE (VND)</h3>
+                            <button class="btn-admin btn-admin-danger" style="padding:4px 10px; font-size:11px;" onclick="AdminAI.resetAllProviderCooldowns('beeknoee', true)">🔄 Reset Sổ Cái (₫)</button>
+                        </div>
+                        <div class="table-scroll" style="margin-bottom:14px;">
+                            <table class="admin-table" style="margin:0; font-size:12px;">
+                                <thead><tr style="background:rgba(0,0,0,0.3);"><th>Mô Hình</th><th style="text-align:center;">Đơn Giá (In/Out 1M)</th><th style="text-align:center;">RPM Pool</th><th style="text-align:center;">Lượt Gọi</th><th style="text-align:center;">Tokens</th><th style="text-align:center;">Chi Phí (₫)</th></tr></thead>
+                                <tbody id="beeknoeeModelPoolSummaryBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="table-scroll">
+                            <table class="admin-table" style="margin:0; font-size:12px;">
+                                <thead><tr style="background:rgba(0,0,0,0.3);"><th>Beeknoee Key</th><th>Ngân Sách &amp; Còn Lại (₫)</th><th style="text-align:center;">Tokens</th><th style="text-align:center;">Trạng Thái</th></tr></thead>
+                                <tbody id="beeknoeeMetricsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div><!-- /metricsProviderBeeknoeeWrap -->
             </div>
 
             <!-- SECTION 3: AI SERVER VẼ HÌNH (BETA) - GEOAI ENGINE V25.5 -->
@@ -2207,6 +1949,7 @@
                                         <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
                                         </option>
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD/key)</option>
                                     </select>
                                 </div>
                                 <div style="flex:1; min-width:240px;">
@@ -2236,6 +1979,7 @@
                                         <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
                                         </option>
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD/key)</option>
                                     </select>
                                 </div>
                                 <div style="flex:1; min-width:240px;">
@@ -2275,6 +2019,7 @@
                                         <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
                                         </option>
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
                                             RPD/key)</option>
                                         <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
@@ -2306,6 +2051,7 @@
                                         <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
                                         </option>
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
                                             RPD/key)</option>
                                     </select>
@@ -2343,6 +2089,7 @@
                                         style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key - Mới)
                                         </option>
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD/key - Mới)</option>
                                         <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash (5 RPM • 20 RPD/key -
                                             Khuyên dùng)</option>
                                         <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
@@ -2375,6 +2122,7 @@
                                         <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
                                         </option>
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
                                             RPD/key)</option>
                                         <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
@@ -2415,6 +2163,7 @@
                                         style="width:100%; padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:12px; font-family:'JetBrains Mono',monospace;">
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
                                         </option>
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-3.8-flash" selected>Gemini 3.8 Flash (5 RPM • 20 RPD/key)
                                         </option>
                                         <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD/key)</option>
@@ -2447,6 +2196,7 @@
                                         <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD/key)
                                         </option>
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD/key)</option>
                                         <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (15 RPM • 500
                                             RPD/key)</option>
                                         <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (15 RPM • 500
@@ -2815,6 +2565,7 @@
                                     style="width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); font-size: 11.5px; font-family: 'JetBrains Mono', monospace;">
                                     <option value="" selected>-- Theo Phân Hạng Đã Chọn --</option>
                                     <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+                                    <option value="gemini-helium">gemini-helium</option>
                                     <option value="gemini-3.8-flash">gemini-3.8-flash</option>
                                     <option value="gemini-3.6-flash">gemini-3.6-flash</option>
                                     <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
@@ -3390,6 +3141,7 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
                             <select id="aiCallFilterModel" onchange="AdminAI.renderAiCallsTableFromCache()"
                                 style="background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; font-size: 12.5px; min-width: 175px;">
                                 <option value="">Tất cả mô hình</option>
+                                <option value="helium">Gemini Helium</option>
                                 <option value="hydrogen">Gemini 4 Hydrogen</option>
                                 <option value="3.8">Gemini 3.8 Flash</option>
                                 <option value="3.6">Gemini 3.6 Flash</option>
@@ -3407,6 +3159,20 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
                                 <option value="glm-5.3">GLM 5.3 (Intellavus)</option>
                                 <option value="qwen3.8-max">Qwen 3.8 Max (Intellavus)</option>
                                 <option value="kimi-k3">Kimi K3 (Intellavus)</option>
+                                <option value="qwen/qwen3.8-27b">Qwen 3.8 27B (Groq)</option>
+                                <option value="z-ai/glm-5.3:free">GLM 5.3 (OpenRouter Free)</option>
+                                <option value="nvidia/nemotron-3.5-super-vl:free">Nvidia Nemotron 3.5 Super VL (OpenRouter)</option>
+                                <option value="bee-tok/deepseek-v4.1-flash-1214">DeepSeek V4.1 Flash 1214 (Beeknoee Free)</option>
+                                <option value="bee-tok/claude-haiku-5-5">Claude Haiku 5.5 (Beeknoee)</option>
+                                <option value="bee-tok/claude-sonnet-5-5">Claude Sonnet 5.5 (Beeknoee)</option>
+                                <option value="bee-tok/claude-opus-5-5">Claude Opus 5.5 (Beeknoee)</option>
+                                <option value="bee/gpt-6-luna">GPT-6 Luna (Beeknoee)</option>
+                                <option value="openai/gpt-6.1-terra">GPT-6.1 Terra (Beeknoee)</option>
+                                <option value="cx/gpt-6.2-sol">GPT-6.2 Sol (Beeknoee)</option>
+                                <option value="bee-tok/gemini-4-neon">Gemini 4 Neon (Beeknoee)</option>
+                                <option value="bee-tok/gemini-4-carbon">Gemini 4 Carbon (Beeknoee)</option>
+                                <option value="google/gemini-4-hydrogen">Gemini 4 Hydrogen (Beeknoee)</option>
+                                <option value="IFM/K2-Horizon-375B-A23B">K2 Horizon (IFM • Text-only)</option>
                                 <option value="local">Local Deterministic Healer</option>
                             </select>
                         </div>
@@ -3593,6 +3359,7 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
                                     <label style="display:block; font-size:10.5px; font-weight:700; color:#7dd3fc; margin-bottom:4px;">🤖 Chọn Mô Hình Có Sẵn</label>
                                     <select id="aiLabModelA" onchange="AdminAI.syncAiLabThinkingOptions('A')"
                                         style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:11.5px; font-family:'JetBrains Mono',monospace;">
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD)</option>
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD)</option>
                                         <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD)</option>
                                         <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD)</option>
@@ -3611,6 +3378,10 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
                                         style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:11.5px;">
                                         <option value="auto" selected>Tự động nhận diện</option>
                                         <option value="gemini">Google AI Studio (Gemini)</option>
+                                        <option value="groq">Groq Cloud (Free Tier)</option>
+                                        <option value="openrouter">OpenRouter (Free $0)</option>
+                                        <option value="beeknoee">Beeknoee (2.000₫/key)</option>
+                                        <option value="ifm">IFM (K2 Horizon — Text-only 30M TPD)</option>
                                         <option value="deploy">Deploy Models ($1/key)</option>
                                         <option value="intellavus">Intellavus ($1/key — intellavus.com)</option>
                                     </select>
@@ -3667,6 +3438,7 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
                                     <label style="display:block; font-size:10.5px; font-weight:700; color:#c4b5fd; margin-bottom:4px;">🤖 Chọn Mô Hình Có Sẵn</label>
                                     <select id="aiLabModelB" onchange="AdminAI.syncAiLabThinkingOptions('B')"
                                         style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:11.5px; font-family:'JetBrains Mono',monospace;">
+                                        <option value="gemini-helium">Gemini Helium (5 RPM • 20 RPD)</option>
                                         <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (5 RPM • 20 RPD)</option>
                                         <option value="gemini-3.8-flash">Gemini 3.8 Flash (5 RPM • 20 RPD)</option>
                                         <option value="gemini-3.6-flash">Gemini 3.6 Flash (5 RPM • 20 RPD)</option>
@@ -3686,6 +3458,10 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
                                         style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:11.5px;">
                                         <option value="auto" selected>Tự động nhận diện</option>
                                         <option value="gemini">Google AI Studio (Gemini)</option>
+                                        <option value="groq">Groq Cloud (Free Tier)</option>
+                                        <option value="openrouter">OpenRouter (Free $0)</option>
+                                        <option value="beeknoee">Beeknoee (2.000₫/key)</option>
+                                        <option value="ifm">IFM (K2 Horizon — Text-only 30M TPD)</option>
                                         <option value="deploy">Deploy Models ($1/key)</option>
                                         <option value="intellavus">Intellavus ($1/key — intellavus.com)</option>
                                     </select>
@@ -4386,6 +4162,64 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
 
                     <!-- Lưới Card cho các Model Gemini, Deploy & Custom Studio -->
                     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px;">
+                        <!-- Card 0A: Gemini Helium -->
+                        <div
+                            style="background: rgba(15,23,42,0.6); border: 1px solid rgba(56,189,248,0.4); border-radius: 10px; padding: 12px;">
+                            <div
+                                style="font-size: 12px; font-weight: 800; color: #38bdf8; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                                <span>🎈 Gemini Helium</span>
+                                <span
+                                    style="font-size: 9.5px; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.16); color: #38bdf8;">Next-Gen</span>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 11px; color: #cbd5e1;">XHigh Thinking:</span>
+                                    <div style="display: flex; align-items: center; gap: 4px;">
+                                        <input type="number" id="modelCredit_he_xhigh" min="1" max="500" value="40"
+                                            oninput="updateAdminUsageBarPreview()"
+                                            style="width: 65px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: #38bdf8; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center;">
+                                        <span style="font-size: 10px; color: var(--text-muted);">cr</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 11px; color: #cbd5e1;">High Thinking:</span>
+                                    <div style="display: flex; align-items: center; gap: 4px;">
+                                        <input type="number" id="modelCredit_he_high" min="1" max="500" value="30"
+                                            oninput="updateAdminUsageBarPreview()"
+                                            style="width: 65px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: #38bdf8; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center;">
+                                        <span style="font-size: 10px; color: var(--text-muted);">cr</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 11px; color: #cbd5e1;">Medium Thinking:</span>
+                                    <div style="display: flex; align-items: center; gap: 4px;">
+                                        <input type="number" id="modelCredit_he_medium" min="1" max="500" value="20"
+                                            oninput="updateAdminUsageBarPreview()"
+                                            style="width: 65px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: #38bdf8; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center;">
+                                        <span style="font-size: 10px; color: var(--text-muted);">cr</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 11px; color: #cbd5e1;">Low Thinking:</span>
+                                    <div style="display: flex; align-items: center; gap: 4px;">
+                                        <input type="number" id="modelCredit_he_low" min="1" max="500" value="15"
+                                            oninput="updateAdminUsageBarPreview()"
+                                            style="width: 65px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: #38bdf8; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center;">
+                                        <span style="font-size: 10px; color: var(--text-muted);">cr</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 11px; color: #cbd5e1;">Minimal Thinking:</span>
+                                    <div style="display: flex; align-items: center; gap: 4px;">
+                                        <input type="number" id="modelCredit_he_minimal" min="1" max="500" value="10"
+                                            oninput="updateAdminUsageBarPreview()"
+                                            style="width: 65px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary); color: #38bdf8; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-align: center;">
+                                        <span style="font-size: 10px; color: var(--text-muted);">cr</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Card 0: Gemini 4 Hydrogen -->
                         <div
                             style="background: rgba(15,23,42,0.6); border: 1px solid rgba(244,114,182,0.35); border-radius: 10px; padding: 12px;">
@@ -4730,6 +4564,20 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
                             style="display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; margin-top: 10px;"></div>
                     </details>
 
+                    <!-- Khung gập gọn định giá Credits cho Groq Cloud, OpenRouter Free & Beeknoee -->
+                    <details style="margin-top: 10px; background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.34); border-radius: 10px; padding: 10px 12px;">
+                        <summary style="cursor: pointer; font-size: 12px; font-weight: 800; color: #fde68a; display: flex; align-items: center; justify-content: space-between; list-style: none;">
+                            <span>🐝 ⚡ 🌀 🛰️ Tùy chỉnh Credits cho Beeknoee, Groq Cloud, OpenRouter Free &amp; IFM</span>
+                            <span style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Bấm để mở rộng / thu gọn ▾</span>
+                        </summary>
+                        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 12px;">
+                            <div id="groqModelCreditsContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px;"></div>
+                            <div id="openrouterModelCreditsContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px;"></div>
+                            <div id="beeknoeeModelCreditsContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px;"></div>
+                            <div id="ifmModelCreditsContainer" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px;"></div>
+                        </div>
+                    </details>
+
                     <!-- Hidden legacy inputs to maintain 100% backward compatibility -->
                     <input type="hidden" id="quotaUsageCostStandard" value="10">
                     <input type="hidden" id="quotaUsageCostAdvanced" value="15">
@@ -4902,6 +4750,7 @@ Nguyên lý: Biểu diễn hình không gian bằng phép chiếu song song lên
                                 <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
                                 <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
                                 <option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option>
+                                <option value="gemini-helium">Gemini Helium</option>
                             </select>
                         </div>
 

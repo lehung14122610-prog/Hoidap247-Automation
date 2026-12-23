@@ -1,5 +1,11 @@
 import { getAiGatewayState } from './gateway.mjs';
-import { BUILTIN_INTELLAVUS_MODELS } from './custom-models.mjs';
+import {
+    BUILTIN_INTELLAVUS_MODELS,
+    BUILTIN_GROQ_MODELS,
+    BUILTIN_OPENROUTER_MODELS,
+    BUILTIN_BEEKNOEE_MODELS,
+    BUILTIN_IFM_MODELS
+} from './custom-models.mjs';
 import { adminV2, escapeHtml, showAdminToast } from './bridge.mjs';
 
 let _metricsInterval = null;
@@ -11,6 +17,13 @@ function formatUsd(val, decimals = 5) {
     const n = Number(val);
     if (!Number.isFinite(n) || n <= 0) return `$${(0).toFixed(decimals)}`;
     return `$${n.toFixed(decimals)}`;
+}
+
+function formatVnd(val, decimals = 2) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return '0₫';
+    if (n >= 100 || decimals === 0) return `${Math.round(n).toLocaleString('vi-VN')}₫`;
+    return `${n.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: decimals })}₫`;
 }
 
 function formatCompactTokens(n) {
@@ -35,22 +48,34 @@ function stopAiMetricsPolling() {
 }
 
 function switchMetricsProviderFilter(provider = 'all') {
-    _metricsProviderFilter = ['all', 'gemini', 'deploy', 'intellavus'].includes(provider) ? provider : 'all';
-    const geminiWrap = document.getElementById('metricsProviderGeminiWrap');
-    const deployWrap = document.getElementById('metricsProviderDeployWrap');
-    const intellavusWrap = document.getElementById('metricsProviderIntellavusWrap');
-    if (geminiWrap) geminiWrap.style.display = (_metricsProviderFilter === 'all' || _metricsProviderFilter === 'gemini') ? 'block' : 'none';
-    if (deployWrap) deployWrap.style.display = (_metricsProviderFilter === 'all' || _metricsProviderFilter === 'deploy') ? 'block' : 'none';
-    if (intellavusWrap) intellavusWrap.style.display = (_metricsProviderFilter === 'all' || _metricsProviderFilter === 'intellavus') ? 'block' : 'none';
+    const valid = ['all', 'gemini', 'groq', 'openrouter', 'beeknoee', 'ifm', 'deploy', 'intellavus'];
+    _metricsProviderFilter = valid.includes(provider) ? provider : 'all';
+    const wraps = {
+        gemini: 'metricsProviderGeminiWrap',
+        groq: 'metricsProviderGroqWrap',
+        openrouter: 'metricsProviderOpenRouterWrap',
+        beeknoee: 'metricsProviderBeeknoeeWrap',
+        ifm: 'metricsProviderIfmWrap',
+        deploy: 'metricsProviderDeployWrap',
+        intellavus: 'metricsProviderIntellavusWrap'
+    };
+    for (const [k, elId] of Object.entries(wraps)) {
+        const el = document.getElementById(elId);
+        if (el) el.style.display = (_metricsProviderFilter === 'all' || _metricsProviderFilter === k) ? 'block' : 'none';
+    }
 
     const styleMap = {
         all: { bg: 'rgba(99,102,241,0.25)', border: '#818cf8', color: '#c7d2fe' },
         gemini: { bg: 'rgba(99,102,241,0.25)', border: '#818cf8', color: '#c7d2fe' },
+        groq: { bg: 'rgba(249,115,22,0.24)', border: '#fb923c', color: '#fed7aa' },
+        openrouter: { bg: 'rgba(56,189,248,0.24)', border: '#38bdf8', color: '#bae6fd' },
+        beeknoee: { bg: 'rgba(245,158,11,0.24)', border: '#fbbf24', color: '#fde68a' },
+        ifm: { bg: 'rgba(16,185,129,0.24)', border: '#34d399', color: '#a7f3d0' },
         deploy: { bg: 'rgba(6,182,212,0.22)', border: '#22d3ee', color: '#22d3ee' },
         intellavus: { bg: 'rgba(168,85,247,0.24)', border: '#c084fc', color: '#e9d5ff' }
     };
 
-    ['all', 'gemini', 'deploy', 'intellavus'].forEach(key => {
+    valid.forEach(key => {
         const btn = document.getElementById(`metricsFilterBtn-${key}`);
         if (!btn) return;
         const active = key === _metricsProviderFilter;
@@ -96,7 +121,7 @@ function handleRealtimeAiMetricsSSE(data) {
             _lastMetricsData.routerRpdToday = data.routerTotal;
         }
         // Nếu SSE có cập nhật deployLedger/intellavusLedger hoặc daily → tải lại đầy đủ để số liệu $ khớp 100%
-        if (data.deployLedger || data.deploy || data.intellavusLedger || data.intellavus) {
+        if (data.deployLedger || data.deploy || data.intellavusLedger || data.intellavus || data.beeknoeeLedger || data.beeknoee) {
             loadAiMetricsRealtime(true);
             return;
         }
@@ -119,12 +144,13 @@ function buildFallbackMetricsFromFirestore() {
             isDisabled: k?.status === 'disabled',
             cooldownRemainingSec: 0,
             models: {
+                'gemini-helium': { rpm: 0, maxRpm: 5, rpd: 0, maxRpd: 20 },
                 'gemini-4-hydrogen': { rpm: 0, maxRpm: 5, rpd: 0, maxRpd: 20 },
                 'gemini-3.8-flash': { rpm: 0, maxRpm: 5, rpd: 0, maxRpd: 20 },
                 'gemini-3.6-flash': { rpm: 0, maxRpm: 5, rpd: 0, maxRpd: 20 },
                 'gemini-3.1-flash-lite': { rpm: 0, maxRpm: 15, rpd: 0, maxRpd: 500 },
                 'gemini-3.5-flash-lite': { rpm: 0, maxRpm: 15, rpd: 0, maxRpd: 500 },
-                'gemini-decision-1': { rpm: 0, maxRpm: 200, rpd: 0, maxRpd: 10000 }
+                'gemini-decision-2': { rpm: 0, maxRpm: 200, rpd: 0, maxRpd: 10000 }
             }
         };
     });
@@ -332,7 +358,7 @@ function renderAiMetricsUI(data) {
         data.metrics.forEach(k => {
             if (k.models) {
                 for (const mId in k.models) {
-                    if (mId !== 'gemini-decision-1') computedTotalRpd += (k.models[mId].rpd || 0);
+                    if (mId !== 'gemini-decision-1' && mId !== 'gemini-decision-2') computedTotalRpd += (k.models[mId].rpd || 0);
                     computedTotalRpm += (k.models[mId].rpm || 0);
                 }
             }
@@ -351,7 +377,7 @@ function renderAiMetricsUI(data) {
     if (elTotalRpd) elTotalRpd.textContent = finalTotalRpd;
     const elRouterRpdSub = document.getElementById('metricsRouterRpdSub');
     if (elRouterRpdSub) {
-        elRouterRpdSub.textContent = `Decision 1 Router: ${Number(data.routerRpdToday || 0).toLocaleString()} lượt`;
+        elRouterRpdSub.textContent = `Decision 2 Router: ${Number(data.routerRpdToday || 0).toLocaleString()} lượt`;
     }
 
     const elFlashCap = document.getElementById('metricsFlashCapacity');
@@ -362,12 +388,13 @@ function renderAiMetricsUI(data) {
     // 3. COMPUTE & RENDER GEMINI MODEL POOL SUMMARY TABLE
     const summaryBody = document.getElementById('modelPoolSummaryBody');
     const modelsMeta = [
+        { id: 'gemini-helium', name: 'Gemini Helium', tier: 'Flash', color: '#38bdf8', rpm: 5, rpd: 20 },
         { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', tier: 'Flash', color: '#f472b6', rpm: 5, rpd: 20 },
         { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', tier: 'Flash', color: '#f472b6', rpm: 5, rpd: 20 },
         { id: 'gemini-3.6-flash', name: 'Gemini 3.6 Flash', tier: 'Flash', color: '#f472b6', rpm: 5, rpd: 20 },
         { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash Lite', tier: 'Flash Lite', color: '#38bdf8', rpm: 15, rpd: 500 },
         { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite', tier: 'Flash Lite', color: '#38bdf8', rpm: 15, rpd: 500 },
-        { id: 'gemini-decision-1', name: 'Gemini Decision 1 (Router)', tier: 'Decision', color: '#a78bfa', rpm: 200, rpd: 10000 }
+        { id: 'gemini-decision-2', name: 'Gemini Decision 2 (Router)', tier: 'Decision', color: '#a78bfa', rpm: 200, rpd: 10000 }
     ];
 
     const customMeta = (getAiGatewayState().customGeminiModels || []).map(m => {
@@ -437,6 +464,12 @@ function renderAiMetricsUI(data) {
 
     // 6. RENDER INTELLAVUS DOLLAR QUOTA DASHBOARD
     renderIntellavusMetricsUI(data.intellavus || null);
+
+    // 7. RENDER GROQ CLOUD, OPENROUTER FREE, BEEKNOEE & IFM
+    renderSimpleProviderMetricsUI('groq', data.groq || buildFallbackRpmReport('groq', BUILTIN_GROQ_MODELS));
+    renderSimpleProviderMetricsUI('openrouter', data.openrouter || buildFallbackRpmReport('openrouter', BUILTIN_OPENROUTER_MODELS));
+    renderBeeknoeeMetricsUI(data.beeknoee || buildFallbackBeeknoeeReport());
+    renderSimpleProviderMetricsUI('ifm', data.ifm || buildFallbackRpmReport('ifm', BUILTIN_IFM_MODELS));
 }
 
 function renderDeployMetricsUI(deploy) {
@@ -891,6 +924,7 @@ function renderFilteredMatrixTable() {
     }
 
     const modelsOrder = [
+        'gemini-helium',
         'gemini-4-hydrogen',
         'gemini-3.8-flash',
         'gemini-3.6-flash',
@@ -1067,5 +1101,261 @@ export {
     resetDeployKeyCooldown,
     resetAllDeployCooldowns,
     resetIntellavusKeyCooldown,
-    resetAllIntellavusCooldowns
+    resetAllIntellavusCooldowns,
+    resetBeeknoeeKeyCooldown,
+    resetAllProviderCooldowns
 };
+
+function buildFallbackRpmReport(provider, builtinModels) {
+    const state = getAiGatewayState();
+    const rawKeys = provider === 'groq'
+        ? (state.groqApiKeys || [])
+        : (provider === 'ifm' ? (state.ifmApiKeys || []) : (state.openrouterApiKeys || []));
+    return {
+        provider,
+        totalKeys: rawKeys.length,
+        activeKeys: rawKeys.filter(k => k?.status !== 'disabled').length,
+        disabledKeys: rawKeys.filter(k => k?.status === 'disabled').length,
+        totalRpmNow: 0,
+        totalRpdToday: 0,
+        totalTpdToday: 0,
+        poolSummary: builtinModels.map(m => ({
+            id: m.id,
+            label: m.label,
+            rpmPerKey: m.rpm || 20,
+            rpdPerKey: m.rpd || 1000,
+            tpdPerKey: m.tpd || 0,
+            rpmNow: 0,
+            rpdToday: 0,
+            tpdToday: 0,
+            maxPoolRpm: rawKeys.length * (m.rpm || 20),
+            maxPoolRpd: rawKeys.length * (m.rpd || 1000),
+            maxPoolTpd: rawKeys.length * (m.tpd || 0),
+            free: true
+        })),
+        keys: rawKeys.map((k, idx) => ({
+            index: idx + 1,
+            id: k.id,
+            keyHash: k.keyHash || `${provider}_${idx}`,
+            label: k.label || '',
+            status: k.status || 'active',
+            rpmNow: 0,
+            rpdToday: 0,
+            tpdToday: 0,
+            cooldownRemainingSec: 0,
+            models: {}
+        }))
+    };
+}
+
+function buildFallbackBeeknoeeReport() {
+    const state = getAiGatewayState();
+    const rawKeys = state.beeknoeeApiKeys || [];
+    const totalBudgetVnd = rawKeys.reduce((s, k) => s + (Number(k?.initialBudgetVnd) || 2000), 0);
+    const totalSpentVnd = rawKeys.reduce((s, k) => s + (Number(k?.spentVnd) || 0), 0);
+    const remainingVnd = rawKeys.reduce((s, k) => {
+        if (k?.status === 'disabled' || k?.exhausted) return s;
+        return s + Math.max(0, (Number(k?.initialBudgetVnd) || 2000) - (Number(k?.spentVnd) || 0));
+    }, 0);
+    return {
+        provider: 'beeknoee',
+        totalKeys: rawKeys.length,
+        activeKeys: rawKeys.filter(k => k?.status !== 'disabled' && !k?.exhausted).length,
+        exhaustedKeys: rawKeys.filter(k => k?.exhausted).length,
+        disabledKeys: rawKeys.filter(k => k?.status === 'disabled').length,
+        totalBudgetVnd,
+        activeBudgetVnd: totalBudgetVnd,
+        totalSpentVnd,
+        remainingVnd,
+        spentTodayVnd: 0,
+        requestsToday: 0,
+        totalRequests: 0,
+        totalRpmNow: 0,
+        poolSummary: BUILTIN_BEEKNOEE_MODELS.map(m => ({
+            id: m.id,
+            label: m.label,
+            free: Boolean(m.free),
+            pricingVnd: m.pricingVnd,
+            vision: m.vision,
+            rpmPerKey: m.rpm || 30,
+            rpmNow: 0,
+            maxPoolRpm: rawKeys.length * (m.rpm || 30),
+            totalRequests: 0,
+            todayRequests: 0,
+            spentVnd: 0,
+            todaySpentVnd: 0,
+            inputTokens: 0,
+            cachedTokens: 0,
+            outputTokens: 0
+        })),
+        keys: rawKeys.map((k, idx) => ({
+            index: idx + 1,
+            id: k.id,
+            keyHash: k.keyHash || `bee_${idx}`,
+            label: k.label || '',
+            status: k.status || 'active',
+            initialBudgetVnd: Number(k?.initialBudgetVnd) || 2000,
+            spentVnd: Number(k?.spentVnd) || 0,
+            remainingVnd: Math.max(0, (Number(k?.initialBudgetVnd) || 2000) - (Number(k?.spentVnd) || 0)),
+            exhausted: Boolean(k?.exhausted),
+            requests: Number(k?.requests) || 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            rpmNow: 0,
+            cooldownRemainingSec: 0,
+            models: {}
+        }))
+    };
+}
+
+function renderSimpleProviderMetricsUI(providerKey, report) {
+    if (!report) return;
+    const prefix = providerKey === 'groq' ? 'groq' : (providerKey === 'ifm' ? 'ifm' : 'openrouter');
+    const setEl = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setEl(`${prefix}MetricsTotalKeys`, String(report.totalKeys || 0));
+    setEl(`${prefix}MetricsActiveKeys`, String(report.activeKeys || 0));
+    setEl(`${prefix}MetricsTotalRpm`, String(report.totalRpmNow || 0));
+    setEl(`${prefix}MetricsTotalRpd`, providerKey === 'ifm'
+        ? `${formatCompactTokens(report.totalTpdToday || 0)} TPD`
+        : String(report.totalRpdToday || 0));
+
+    const summaryBody = document.getElementById(`${prefix}ModelPoolSummaryBody`);
+    if (summaryBody) {
+        const list = Array.isArray(report.poolSummary) ? report.poolSummary : [];
+        summaryBody.innerHTML = list.length ? list.map(m => `
+            <tr>
+                <td style="font-weight:700; color:var(--text-primary);">
+                    <div>${escapeHtml(m.label || m.id)}</div>
+                    <div style="font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text-muted);">${escapeHtml(m.id)}</div>
+                </td>
+                <td style="text-align:center;"><span style="font-size:10px; padding:2px 7px; border-radius:4px; background:rgba(16,185,129,0.14); color:#34d399; font-weight:700;">${providerKey === 'ifm' ? 'Text-only • Free' : 'Free $0'}</span></td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace;">${m.rpmPerKey || 20} RPM • ${m.tpdPerKey ? `${formatCompactTokens(m.tpdPerKey)} TPD` : `${(m.rpdPerKey || 1000).toLocaleString()} RPD`}</td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace; font-weight:700; color:${m.rpmNow > 0 ? '#38bdf8' : 'var(--text-muted)'};">${m.rpmNow || 0} / ${(m.maxPoolRpm || 0).toLocaleString()}</td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace; font-weight:700; color:#a78bfa;">${m.tpdPerKey ? `${formatCompactTokens(m.tpdToday || 0)} / ${formatCompactTokens(m.maxPoolTpd || 0)}` : `${(m.rpdToday || 0).toLocaleString()} / ${(m.maxPoolRpd || 0).toLocaleString()}`}</td>
+            </tr>`).join('')
+            : '<tr><td colspan="5" style="text-align:center; padding:16px; color:var(--text-muted);">Chưa có dữ liệu mô hình.</td></tr>';
+    }
+
+    const keysBody = document.getElementById(`${prefix}MetricsKeysBody`);
+    if (keysBody) {
+        const keys = Array.isArray(report.keys) ? report.keys : [];
+        keysBody.innerHTML = keys.length ? keys.map(k => `
+            <tr>
+                <td style="padding:8px 10px; font-weight:700;">#${k.index} <code style="font-size:10.5px; color:var(--text-muted);">${escapeHtml(k.keyHash || '')}</code> ${k.label ? `<span style="font-size:10px; color:#7dd3fc;">(${escapeHtml(k.label)})</span>` : ''}</td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace;">${k.rpmNow || 0} RPM</td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace;">${providerKey === 'ifm' ? `${formatCompactTokens(k.tpdToday || 0)} / 30M TPD` : `${(k.rpdToday || 0).toLocaleString()} RPD`}</td>
+                <td style="text-align:center;">${k.status === 'disabled' ? '<span style="color:#f87171;">Đã tắt</span>' : (k.cooldownRemainingSec > 0 ? `<span style="color:#fbbf24;">Cooldown ${k.cooldownRemainingSec}s</span>` : '<span style="color:#34d399;">🟢 Sẵn sàng</span>')}</td>
+            </tr>`).join('')
+            : '<tr><td colspan="4" style="text-align:center; padding:18px; color:var(--text-muted);">Chưa có API Key nào.</td></tr>';
+    }
+}
+
+function renderBeeknoeeMetricsUI(bee) {
+    if (!bee) return;
+    const totalKeys = Number(bee.totalKeys || 0);
+    const activeKeys = Number(bee.activeKeys || 0);
+    const exhaustedKeys = Number(bee.exhaustedKeys || 0);
+    const totalBudget = Number(bee.totalBudgetVnd || 0);
+    const activeBudget = Number(bee.activeBudgetVnd || 0);
+    const totalSpent = Number(bee.totalSpentVnd || 0);
+    const remainingVnd = Number(bee.remainingVnd || 0);
+    const spentToday = Number(bee.spentTodayVnd || 0);
+    const totalRpm = Number(bee.totalRpmNow || 0);
+    const remPct = activeBudget > 0 ? Math.max(0, Math.min(100, Math.round((remainingVnd / activeBudget) * 1000) / 10)) : 0;
+
+    const setEl = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setEl('beeknoeeMetricsTotalKeys', String(totalKeys));
+    setEl('beeknoeeMetricsKeysSub', `${activeKeys} sẵn sàng • ${exhaustedKeys} hết tiền`);
+    setEl('beeknoeeMetricsTotalBudget', formatVnd(totalBudget, 0));
+    setEl('beeknoeeMetricsRemainingVnd', formatVnd(remainingVnd, 2));
+    setEl('beeknoeeMetricsRemainingPct', totalKeys > 0 ? `Còn ${remPct}% ngân sách khả dụng` : 'Mỗi key/tài khoản +2.000₫');
+    setEl('beeknoeeMetricsTotalSpent', formatVnd(totalSpent, 2));
+    setEl('beeknoeeMetricsTodaySpent', `Hôm nay: ${formatVnd(spentToday, 2)}`);
+    setEl('beeknoeeMetricsTotalRpm', `${totalRpm} RPM`);
+
+    const summaryBody = document.getElementById('beeknoeeModelPoolSummaryBody');
+    if (summaryBody) {
+        const list = Array.isArray(bee.poolSummary) ? bee.poolSummary : [];
+        summaryBody.innerHTML = list.length ? list.map(m => {
+            const pv = m.pricingVnd || {};
+            const priceHtml = m.free
+                ? `<span style="color:#34d399; font-weight:800;">Miễn phí 0₫</span> <span style="font-size:10px; color:var(--text-muted);">(Cache ${pv.cachePer1M || 165}₫/1M)</span>`
+                : `<span style="color:#fbbf24;">${Number(pv.inputPer1M || 0).toLocaleString('vi-VN')}₫</span> / <span style="color:#f472b6;">${Number(pv.outputPer1M || 0).toLocaleString('vi-VN')}₫</span> <span style="font-size:10px; color:var(--text-muted);">/1M</span>`;
+            const totalTok = (m.inputTokens || 0) + (m.cachedTokens || 0) + (m.outputTokens || 0);
+            return `<tr>
+                <td style="font-weight:700; color:var(--text-primary);">
+                    <div>🐝 ${escapeHtml(m.label || m.id)}</div>
+                    <div style="font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text-muted);">${escapeHtml(m.id)}</div>
+                </td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace; font-size:11px;">${priceHtml}</td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace;">${m.rpmNow || 0} / ${(m.maxPoolRpm || 0).toLocaleString()} RPM</td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace;"><b>${(m.todayRequests || 0).toLocaleString()}</b> / ${(m.totalRequests || 0).toLocaleString()}</td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace; font-size:10.5px;">In:${formatCompactTokens(m.inputTokens)} • Out:${formatCompactTokens(m.outputTokens)}<div style="font-size:9.5px; color:var(--text-muted);">Tổng: ${formatCompactTokens(totalTok)}</div></td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace; font-weight:700; color:#fbbf24;">${formatVnd(m.spentVnd || 0, 2)}</td>
+            </tr>`;
+        }).join('')
+            : '<tr><td colspan="6" style="text-align:center; padding:18px; color:var(--text-muted);">Chưa có dữ liệu Beeknoee.</td></tr>';
+    }
+
+    const tableBody = document.getElementById('beeknoeeMetricsTableBody');
+    if (tableBody) {
+        const keys = Array.isArray(bee.keys) ? bee.keys : [];
+        tableBody.innerHTML = keys.length ? keys.map(k => {
+            const budget = Number(k.initialBudgetVnd) || 2000;
+            const spent = Number(k.spentVnd) || 0;
+            const rem = k.exhausted ? 0 : Math.max(0, Number(k.remainingVnd ?? (budget - spent)));
+            const remShare = budget > 0 ? Math.max(0, Math.min(100, Math.round((rem / budget) * 1000) / 10)) : 0;
+            const barColor = k.exhausted || remShare <= 10 ? '#ef4444' : (remShare <= 35 ? '#f59e0b' : '#10b981');
+            return `<tr>
+                <td style="padding:10px 12px;">
+                    <div style="font-weight:800; color:#fbbf24;">#${k.index} ${k.label ? `<span style="font-size:10px; color:#fde68a;">(${escapeHtml(k.label)})</span>` : ''}</div>
+                    <div style="font-size:10px; font-family:'JetBrains Mono',monospace; color:var(--text-muted);">${escapeHtml(k.keyHash || '')}</div>
+                </td>
+                <td style="padding:10px 8px;">
+                    <div style="display:flex; justify-content:space-between; font-size:11px;">
+                        <span style="color:${barColor}; font-weight:800;">Còn ${formatVnd(rem, 2)}</span>
+                        <span style="color:var(--text-muted);">/ ${formatVnd(budget, 0)}</span>
+                    </div>
+                    <div style="width:100%; height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden; margin:4px 0;">
+                        <div style="width:${remShare}%; height:100%; background:${barColor};"></div>
+                    </div>
+                    <div style="font-size:10px; color:var(--text-muted);">Đã tiêu: ${formatVnd(spent, 2)} (${(k.requests || 0).toLocaleString()} lượt)</div>
+                </td>
+                <td style="text-align:center; font-family:'JetBrains Mono',monospace; font-size:10.5px;">In: ${formatCompactTokens(k.inputTokens)} / Out: ${formatCompactTokens(k.outputTokens)}</td>
+                <td style="text-align:center;">
+                    ${k.status === 'disabled' ? '<span style="color:#94a3b8;">Đã tắt</span>' : (k.exhausted ? '<span style="color:#ef4444; font-weight:700;">💸 Hết tiền</span>' : '<span style="color:#10b981; font-weight:700;">🟢 Sẵn sàng</span>')}
+                    <div style="margin-top:4px;"><button class="btn-admin" style="padding:2px 7px; font-size:10px; background:rgba(245,158,11,0.14); color:#fbbf24; border:1px solid rgba(245,158,11,0.3);" onclick="AdminAI.resetBeeknoeeKeyCooldown('${escapeHtml(k.keyHash)}', true)">🔄 Reset ₫</button></div>
+                </td>
+            </tr>`;
+        }).join('')
+            : '<tr><td colspan="4" style="text-align:center; padding:24px; color:var(--text-muted);">Chưa có Beeknoee API Key nào. Mỗi key/tài khoản thêm mới sẽ được cấp +2.000₫!</td></tr>';
+    }
+}
+
+async function resetBeeknoeeKeyCooldown(keyHash, resetSpent = false) {
+    if (resetSpent && !confirm(`Reset số tiền đã tiêu của Beeknoee key ${keyHash} về 0₫ và mở khóa?`)) return;
+    try {
+        const res = await adminV2('/api/v2/admin/metrics/reset', {
+            method: 'POST',
+            body: JSON.stringify({ keyHash, provider: 'beeknoee', resetSpent: Boolean(resetSpent) })
+        });
+        showAdminToast(res.message || '✅ Đã cập nhật Beeknoee key!', 'success');
+        loadAiMetricsRealtime(true);
+    } catch (e) {
+        alert('Lỗi: ' + e.message);
+    }
+}
+
+async function resetAllProviderCooldowns(provider, resetSpent = false) {
+    if (resetSpent && !confirm(`⚠️ Reset toàn bộ số tiền đã chi tiêu của TẤT CẢ ${provider} keys về 0?`)) return;
+    try {
+        const res = await adminV2('/api/v2/admin/metrics/reset', {
+            method: 'POST',
+            body: JSON.stringify({ provider, resetSpent: Boolean(resetSpent) })
+        });
+        showAdminToast(res.message || `✅ Đã reset ${provider} keys!`, 'success');
+        loadAiMetricsRealtime(true);
+    } catch (e) {
+        alert('Lỗi: ' + e.message);
+    }
+}

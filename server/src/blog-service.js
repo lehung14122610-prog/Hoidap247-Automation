@@ -7,7 +7,7 @@ import { firestoreDocumentToObject, toFirestoreFields } from './lib/firestore-co
 import { fieldFilter, isConflict } from './lib/firestore-service.js';
 import { HttpError, docPath, getCorsHeaders, readJson, reply, safeText } from './lib/http.js';
 import { getConfig, getModelLimits } from './lib/config-service.js';
-import { DEPLOY_MODELS, INTELLAVUS_MODELS, getSupportedThinkingLevels, isSafeModelName, resolveThinkingLevel } from './lib/models.js';
+import { DEPLOY_MODELS, INTELLAVUS_MODELS, getAnyModelSpec, getModelDisplayMeta, getSupportedThinkingLevels, isSafeModelName, resolveThinkingLevel } from './lib/models.js';
 import { isBlogChatBanned } from './auth-service.js';
 import { generateText } from './ai-gateway.js';
 
@@ -867,17 +867,24 @@ export async function getBlogAiModels({ env }) {
     const config = await getConfig(env).catch(() => ({}));
     const limits = getModelLimits(config);
     const models = Object.entries(limits)
-        .filter(([id]) => id !== 'gemini-decision-1')
-        .map(([id, limit]) => ({
-            id,
-            label: DEPLOY_MODELS[id]?.label || INTELLAVUS_MODELS[id]?.label || id,
-            provider: limit.provider || 'gemini',
-            type: limit.type || 'flash',
-            rpm: limit.rpm,
-            rpd: limit.rpd,
-            ...((DEPLOY_MODELS[id]?.pricing || INTELLAVUS_MODELS[id]?.pricing) ? { pricing: DEPLOY_MODELS[id]?.pricing || INTELLAVUS_MODELS[id]?.pricing } : {}),
-            supportedThinkingLevels: getSupportedThinkingLevels(id, config.customGeminiModels)
-        }));
+        .filter(([id]) => id !== 'gemini-decision-2' && id !== 'gemini-decision-1')
+        .map(([id, limit]) => {
+            const spec = getAnyModelSpec(id);
+            const meta = getModelDisplayMeta(id, limit.provider, config.customGeminiModels);
+            const pricing = DEPLOY_MODELS[id]?.pricing || INTELLAVUS_MODELS[id]?.pricing || spec?.pricingVnd || null;
+            return {
+                id,
+                label: meta.name || DEPLOY_MODELS[id]?.label || INTELLAVUS_MODELS[id]?.label || id,
+                provider: meta.provider || limit.provider || 'gemini',
+                providerLabel: meta.providerLabel,
+                brand: meta.brand,
+                type: limit.type || 'flash',
+                rpm: limit.rpm,
+                rpd: limit.rpd,
+                ...(pricing ? { pricing } : {}),
+                supportedThinkingLevels: getSupportedThinkingLevels(id, config.customGeminiModels)
+            };
+        });
 
     const defaultModel = config.aiModelConfig?.proAdvanced
         || config.aiModelConfig?.fallback

@@ -530,13 +530,16 @@ function renderSlotMetrics(slot, meta = {}) {
     if (!strip) return;
     const pills = [];
     if (meta.provider) {
-        const isDeploy = meta.provider === 'deploy';
-        const isIntellavus = meta.provider === 'intellavus';
-        const bg = isIntellavus ? 'rgba(168,85,247,0.18)' : (isDeploy ? 'rgba(6,182,212,0.16)' : 'rgba(99,102,241,0.16)');
-        const fg = isIntellavus ? '#c084fc' : (isDeploy ? '#22d3ee' : '#a5b4fc');
-        const bd = isIntellavus ? 'rgba(168,85,247,0.42)' : (isDeploy ? 'rgba(6,182,212,0.38)' : 'rgba(99,102,241,0.38)');
-        const lbl = isIntellavus ? '🌌 Intellavus' : (isDeploy ? '🚀 Deploy' : '🔷 Gemini');
-        pills.push(`<span class="lab-pill" style="background:${bg}; color:${fg}; border-color:${bd};">${lbl}</span>`);
+        const providerMeta = {
+            groq: { bg: 'rgba(249,115,22,0.18)', fg: '#fb923c', bd: 'rgba(249,115,22,0.42)', lbl: '⚡ Groq Cloud' },
+            openrouter: { bg: 'rgba(56,189,248,0.18)', fg: '#38bdf8', bd: 'rgba(56,189,248,0.42)', lbl: '🌀 OpenRouter' },
+            beeknoee: { bg: 'rgba(245,158,11,0.18)', fg: '#fbbf24', bd: 'rgba(245,158,11,0.42)', lbl: '🐝 Beeknoee' },
+            ifm: { bg: 'rgba(16,185,129,0.18)', fg: '#34d399', bd: 'rgba(16,185,129,0.42)', lbl: '🛰️ IFM' },
+            deploy: { bg: 'rgba(6,182,212,0.16)', fg: '#22d3ee', bd: 'rgba(6,182,212,0.38)', lbl: '🚀 Deploy' },
+            intellavus: { bg: 'rgba(168,85,247,0.18)', fg: '#c084fc', bd: 'rgba(168,85,247,0.42)', lbl: '🌌 Intellavus' },
+            gemini: { bg: 'rgba(99,102,241,0.16)', fg: '#a5b4fc', bd: 'rgba(99,102,241,0.38)', lbl: '🔷 Gemini' }
+        }[meta.provider] || { bg: 'rgba(99,102,241,0.16)', fg: '#a5b4fc', bd: 'rgba(99,102,241,0.38)', lbl: `🔷 ${escapeHtml(meta.provider)}` };
+        pills.push(`<span class="lab-pill" style="background:${providerMeta.bg}; color:${providerMeta.fg}; border-color:${providerMeta.bd};">${providerMeta.lbl}</span>`);
     }
     if (meta.model) {
         pills.push(`<span class="lab-pill" style="color:#e2e8f0;">🤖 ${escapeHtml(meta.model)} (${escapeHtml(meta.thinkingLevel || 'low')})</span>`);
@@ -560,7 +563,10 @@ function renderSlotMetrics(slot, meta = {}) {
         pills.push(`<span class="lab-pill" style="color:#7dd3fc;">📥 In: ${formatNum(u.inputTokens)}${cacheStr}</span>`);
         pills.push(`<span class="lab-pill" style="color:#c4b5fd;">📤 Out: ${formatNum(u.outputTokens)}${thinkStr}</span>`);
     }
-    if (meta.provider === 'deploy' || meta.provider === 'intellavus' || Number(meta.costUsd) > 0) {
+    if (meta.provider === 'beeknoee' || Number(meta.costVnd) > 0) {
+        const vnd = Number(meta.costVnd || 0);
+        pills.push(`<span class="lab-pill" style="color:#fbbf24; border-color:rgba(245,158,11,0.35);">🐝 ${vnd > 0 ? `${vnd.toFixed(4)}₫` : '0₫ Free'}</span>`);
+    } else if (meta.provider === 'deploy' || meta.provider === 'intellavus' || Number(meta.costUsd) > 0) {
         pills.push(`<span class="lab-pill" style="color:#fbbf24; border-color:rgba(245,158,11,0.35);">💵 ${formatUsd5(meta.costUsd)}</span>`);
     }
     if (meta.keyHash) {

@@ -37,6 +37,7 @@ route(['GET', 'HEAD'], '/api/v2/releases/download', 'public', ({ request, env, u
 route('GET', '/api/v2/feedback/recent', 'public', user.recentFeedback);
 route('GET', '/api/v2/config/extension', 'optional', user.configExtension);
 route('GET', '/api/v2/events', 'public', admin.streamEvents); // xác thực bằng vé (ticket) ngắn hạn
+route('GET', '/api/v2/ai/models', 'contributor', user.listStaffModels);
 route('POST', '/api/v2/internal/firestore-event', 'hmac', admin.firestoreEvent);
 
 // --------------------------------------------------------------------------- Người dùng

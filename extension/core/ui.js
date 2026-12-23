@@ -13,6 +13,9 @@ import {
     setLouisagaReasoningAdvance,
     louisagaAutoRouterMode,
     setLouisagaAutoRouterMode,
+    louisagaDirectModel,
+    setLouisagaDirectModel,
+    isStaffUser,
     isAutoRouterAvailableForUser,
     LOUISAGA_DEFAULT_MODEL
 } from './config.js';
@@ -152,12 +155,12 @@ export function sanitizeTerminalLog(text) {
     sanitized = sanitized.replace(/https?:\/\/firestore\.googleapis\.com[^\s]*/gi, '[Cloud Database]');
     sanitized = sanitized.replace(/https?:\/\/identitytoolkit\.googleapis\.com[^\s]*/gi, '[Auth Server]');
 
-    // Mask AI model names & providers (Zero-Leak tuyệt đối — Gemini + Deploy Models + Intellavus)
+    // Mask AI model names & providers (Zero-Leak tuyệt đối — mọi nhà cung cấp)
     sanitized = sanitized.replace(/gemini-[0-9a-zA-Z\.\-]+/gi, 'Hệ thống AI');
-    sanitized = sanitized.replace(/gemini\s*3\.[0-9]\s*(flash|pro|lite)?/gi, 'Hệ thống AI');
-    sanitized = sanitized.replace(/(?:deepseek-ai\/|zai-org\/)?(?:deepseek-[0-9a-zA-Z\.\-]+|glm-[0-9a-zA-Z\.\-]+|qwen[0-9a-zA-Z\.\-]+|kimi-[0-9a-zA-Z\.\-]+)/gi, 'Hệ thống AI');
-    sanitized = sanitized.replace(/\b(Google AI Studio|Google AI|Gemini|Deploy Models|Intellavus|DashScope|DeepSeek|Z\.AI|Qwen|Kimi)\b/gi, 'Hệ thống AI');
-    sanitized = sanitized.replace(/https?:\/\/[a-zA-Z0-9\-_.]*(?:deploy|intellavus)\.com[^\s]*/gi, '[Server AI]');
+    sanitized = sanitized.replace(/gemini\s*[34]\.[0-9]?\s*(flash|pro|lite|neon|carbon|hydrogen|helium)?/gi, 'Hệ thống AI');
+    sanitized = sanitized.replace(/(?:deepseek-ai\/|zai-org\/|qwen\/|z-ai\/|nvidia\/|bee-tok\/|bee\/|openai\/|cx\/|google\/|ifm\/)?(?:deepseek-[0-9a-zA-Z\.\-]+|glm-[0-9a-zA-Z\.\-:]+|qwen[0-9a-zA-Z\.\-]+|kimi-[0-9a-zA-Z\.\-]+|claude-[0-9a-zA-Z\.\-]+|gpt-[0-9a-zA-Z\.\-]+|nemotron-[0-9a-zA-Z\.\-:]+|k2-[0-9a-zA-Z\.\-]+)/gi, 'Hệ thống AI');
+    sanitized = sanitized.replace(/\b(Google AI Studio|Google AI|Gemini|Deploy Models|Intellavus|Groq Cloud|Groq|OpenRouter|Beeknoee|IFM|Anthropic|OpenAI|Nvidia|Nemotron|Claude|Opus|Sonnet|Haiku|Luna|Terra|DashScope|DeepSeek|Z\.AI|Qwen|Kimi|Sol|Neon|Carbon|Hydrogen|Helium|K2-Horizon-375B-A23B|K2 Horizon|Horizon)\b/gi, 'Hệ thống AI');
+    sanitized = sanitized.replace(/https?:\/\/[a-zA-Z0-9\-_.]*(?:deploy|intellavus|beeknoee|groq|openrouter|ifm)\.[a-z]+[^\s]*/gi, '[Server AI]');
     sanitized = sanitized.replace(/models\/[0-9a-zA-Z\.\-]+/gi, 'Hệ thống AI');
 
     // Mask worker / firebase internals
@@ -835,15 +838,53 @@ const AI_TONE_SVGS = {
     auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>'
 };
 
+const MODEL_BRAND_SVGS = {
+    google: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2C12.7 7.1 16.9 11.3 22 12c-5.1.7-9.3 4.9-10 10-.7-5.1-4.9-9.3-10-10 5.1-.7 9.3-4.9 10-10Z" fill="#60A5FA"/></svg>',
+    deepseek: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 14c1.5-5 6-8 10.5-8 2.8 0 5.3 1.3 6.8 3.5.7 1 .4 2.5-.7 3.2-1.2.8-2.2 1.8-2.6 3.3-.6 2.1-2.7 3.5-5.3 3.5C7 19.5 3.6 17.3 3 14Z" fill="#3B82F6"/><circle cx="14.5" cy="10.5" r="1.2" fill="#E0F2FE"/></svg>',
+    anthropic: '<svg viewBox="0 0 24 24" fill="none"><path d="M13.8 4h2.5L22 20h-2.7l-1.3-3.7h-5.8L10.9 20H8.3L13.8 4Zm-.8 10.1h4.1L15 8.1l-2 6ZM2 20 7.7 4h2.5l-2 5.6L4.6 20H2Z" fill="#F59E0B"/></svg>',
+    openai: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#10B981" stroke-width="2"/><path d="M12 4.5v15M5.5 8.2l13 7.6M18.5 8.2l-13 7.6" stroke="#10B981" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    qwen: '<svg viewBox="0 0 24 24" fill="none"><polygon points="12,2.5 20.5,7.2 20.5,16.8 12,21.5 3.5,16.8 3.5,7.2" stroke="#A78BFA" stroke-width="2" fill="rgba(167,139,250,0.16)"/><circle cx="12" cy="12" r="2.8" fill="#A78BFA"/></svg>',
+    kimi: '<svg viewBox="0 0 24 24" fill="none"><path d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5c0-.9.2-1.8.5-2.5A8 8 0 1 0 20 14c-.7.3-1.6.5-2.5.5Z" fill="#38BDF8"/></svg>',
+    zai: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 6h14l-9.5 12H19" stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    nvidia: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3.5" fill="#76B900" fill-opacity="0.22" stroke="#84CC16" stroke-width="1.8"/><path d="M7.5 15.5c2-4.8 6.5-5.5 9-2.8-1.8 2.8-5.3 3.4-9 2.8Z" fill="#84CC16"/></svg>',
+    groq: '<svg viewBox="0 0 24 24" fill="none"><polygon points="13,2 4,14 11,14 10,22 20,10 13,10" fill="#FB923C"/></svg>',
+    openrouter: '<svg viewBox="0 0 24 24" fill="none"><circle cx="6.5" cy="12" r="2.5" fill="#38BDF8"/><circle cx="17.5" cy="6.5" r="2.5" fill="#38BDF8"/><circle cx="17.5" cy="17.5" r="2.5" fill="#38BDF8"/><path d="M8.8 11l6.4-3.4M8.8 13l6.4 3.4" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    beeknoee: '<svg viewBox="0 0 24 24" fill="none"><polygon points="12,3 19.5,7.5 19.5,16.5 12,21 4.5,16.5 4.5,7.5" stroke="#FBBF24" stroke-width="2" fill="rgba(251,191,36,0.18)"/><circle cx="12" cy="12" r="2.4" fill="#FBBF24"/></svg>',
+    ifm: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#34D399" stroke-width="2"/><path d="M7 14.5c2.8-5.5 7.2-5.5 10 0" stroke="#34D399" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="9.5" r="2" fill="#34D399"/></svg>'
+};
+
+export function inferBrandFromModelId(brandOrModelId = '') {
+    const raw = String(brandOrModelId || '').trim().toLowerCase();
+    if (MODEL_BRAND_SVGS[raw]) return raw;
+    if (raw.includes('claude') || raw.includes('haiku') || raw.includes('sonnet') || raw.includes('opus')) return 'anthropic';
+    if (raw.includes('gpt') || raw.includes('luna') || raw.includes('terra') || raw.includes('sol')) return 'openai';
+    if (raw.includes('deepseek')) return 'deepseek';
+    if (raw.includes('qwen')) return 'qwen';
+    if (raw.includes('kimi')) return 'kimi';
+    if (raw.includes('glm') || raw.includes('zai')) return 'zai';
+    if (raw.includes('nvidia') || raw.includes('nemotron')) return 'nvidia';
+    if (raw.includes('groq')) return 'groq';
+    if (raw.includes('openrouter')) return 'openrouter';
+    if (raw.includes('bee')) return 'beeknoee';
+    if (raw.includes('k2-horizon') || raw === 'ifm' || raw.startsWith('ifm/')) return 'ifm';
+    return 'google';
+}
+
+export function getModelBrandLogoSvg(brandOrModelId = '') {
+    const key = inferBrandFromModelId(brandOrModelId);
+    return MODEL_BRAND_SVGS[key] || MODEL_BRAND_SVGS.google;
+}
+
 const AI_CHECK_SVG = '<svg class="ai-model-option-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
-function getAiModelOptions(isPro, showAutoRouter) {
+function getAiModelOptions(isPro, showAutoRouter, extUser = null) {
     const options = [];
     if (showAutoRouter) {
         options.push({
             id: 'auto',
             tone: 'auto',
-            title: 'Auto'
+            title: 'Auto',
+            kind: 'tier'
         });
     }
     if (isPro) {
@@ -851,17 +892,20 @@ function getAiModelOptions(isPro, showAutoRouter) {
             {
                 id: 'proStandard',
                 tone: 'standard',
-                title: 'AI Reasoning Standard'
+                title: 'AI Reasoning Standard',
+                kind: 'tier'
             },
             {
                 id: 'proAdvanced',
                 tone: 'pro',
-                title: 'AI Reasoning Pro'
+                title: 'AI Reasoning Pro',
+                kind: 'tier'
             },
             {
                 id: 'proReasoning',
                 tone: 'ultra',
-                title: 'AI Reasoning Ultra'
+                title: 'AI Reasoning Ultra',
+                kind: 'tier'
             }
         );
     } else {
@@ -869,19 +913,45 @@ function getAiModelOptions(isPro, showAutoRouter) {
             {
                 id: 'freeStandard',
                 tone: 'standard',
-                title: 'AI Standard'
+                title: 'AI Standard',
+                kind: 'tier'
             },
             {
                 id: 'freeAdvanced',
                 tone: 'pro',
-                title: 'AI Pro'
+                title: 'AI Pro',
+                kind: 'tier'
             }
         );
+    }
+
+    if (isStaffUser(extUser) && Array.isArray(extUser?.staffModels) && extUser.staffModels.length > 0) {
+        for (const m of extUser.staffModels) {
+            if (!m?.id) continue;
+            const label = `${m.name || m.id} (${m.providerLabel || m.provider || 'AI'})`;
+            options.push({
+                id: `direct:${m.id}`,
+                tone: 'brand',
+                title: label,
+                kind: 'direct',
+                directModel: {
+                    id: m.id,
+                    provider: m.provider || 'gemini',
+                    name: m.name || m.id,
+                    providerLabel: m.providerLabel || m.provider || 'AI',
+                    brand: m.brand || inferBrandFromModelId(m.id)
+                }
+            });
+        }
     }
     return options;
 }
 
-function resolveSelectedAiOptionId(isPro, showAutoRouter) {
+function resolveSelectedAiOptionId(isPro, showAutoRouter, extUser = null, options = []) {
+    if (isStaffUser(extUser) && louisagaDirectModel?.id) {
+        const directId = `direct:${louisagaDirectModel.id}`;
+        if (options.some(o => o.id === directId)) return directId;
+    }
     if (showAutoRouter && louisagaAutoRouterMode) return 'auto';
     if (isPro) {
         if (louisagaReasoningAdvance) return 'proReasoning';
@@ -915,17 +985,54 @@ export function updateModelDropdown(extUser = null, _isRunning = false, _isVoteR
     container.style.display = 'block';
 
     const showAutoRouter = isAutoRouterAvailableForUser(extUser);
-    const options = getAiModelOptions(isPro, showAutoRouter);
-    let activeId = resolveSelectedAiOptionId(isPro, showAutoRouter);
+    const options = getAiModelOptions(isPro, showAutoRouter, extUser);
+    let activeId = resolveSelectedAiOptionId(isPro, showAutoRouter, extUser, options);
     const activeOpt = options.find(opt => opt.id === activeId) || options[0];
     activeId = activeOpt.id;
+
+    const getOptIconHtml = (opt) => {
+        if (opt?.kind === 'direct' && opt?.directModel) {
+            return getModelBrandLogoSvg(opt.directModel.brand || opt.directModel.id);
+        }
+        return AI_TONE_SVGS[opt?.tone] || AI_TONE_SVGS.standard;
+    };
+
+    const getOptTitleHtml = (opt) => {
+        if (opt?.kind === 'direct' && opt?.directModel) {
+            return `${escapeHtml(opt.directModel.name)} <span class="ai-model-provider-tag ai-model-option-provider">(${escapeHtml(opt.directModel.providerLabel)})</span>`;
+        }
+        return escapeHtml(opt.title);
+    };
+
+    const tierOptions = options.filter(o => o.kind !== 'direct');
+    const directOptions = options.filter(o => o.kind === 'direct');
+    const renderOptionBtn = (opt) => `
+        <button type="button"
+            class="ai-model-option ${opt.id === activeId ? 'is-selected' : ''}"
+            data-ai-option="${escapeHtml(opt.id)}"
+            data-tone="${escapeHtml(opt.tone)}"
+            role="option"
+            aria-selected="${opt.id === activeId ? 'true' : 'false'}">
+            <span class="ai-model-option-main">
+                <span class="ai-model-option-icon" aria-hidden="true">${getOptIconHtml(opt)}</span>
+                <span class="ai-model-option-title">${getOptTitleHtml(opt)}</span>
+            </span>
+            ${AI_CHECK_SVG}
+        </button>`;
+
+    const menuHtml = [
+        tierOptions.map(renderOptionBtn).join(''),
+        directOptions.length
+            ? `<div class="ai-model-menu-divider">Chọn thẳng Model (Admin &amp; CTV)</div>${directOptions.map(renderOptionBtn).join('')}`
+            : ''
+    ].join('');
 
     container.innerHTML = `
         <label>🤖 Mô Hình AI</label>
         <div class="ai-model-picker" id="aiModelPicker">
             <button type="button" class="ai-model-trigger" id="aiModelTrigger" data-tone="${escapeHtml(activeOpt.tone)}" aria-haspopup="listbox" aria-expanded="false">
                 <span class="ai-model-trigger-left">
-                    <span class="ai-model-badge-icon" id="aiModelTriggerIcon" aria-hidden="true">${AI_TONE_SVGS[activeOpt.tone] || AI_TONE_SVGS.standard}</span>
+                    <span class="ai-model-badge-icon" id="aiModelTriggerIcon" aria-hidden="true">${getOptIconHtml(activeOpt)}</span>
                     <span class="ai-model-trigger-name" id="aiModelTriggerName">${escapeHtml(activeOpt.title)}</span>
                 </span>
                 <svg class="ai-model-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -933,20 +1040,7 @@ export function updateModelDropdown(extUser = null, _isRunning = false, _isVoteR
                 </svg>
             </button>
             <div class="ai-model-menu" id="aiModelMenu" role="listbox" aria-label="Chọn mô hình AI">
-                ${options.map(opt => `
-                    <button type="button"
-                        class="ai-model-option ${opt.id === activeId ? 'is-selected' : ''}"
-                        data-ai-option="${escapeHtml(opt.id)}"
-                        data-tone="${escapeHtml(opt.tone)}"
-                        role="option"
-                        aria-selected="${opt.id === activeId ? 'true' : 'false'}">
-                        <span class="ai-model-option-main">
-                            <span class="ai-model-option-icon" aria-hidden="true">${AI_TONE_SVGS[opt.tone] || AI_TONE_SVGS.standard}</span>
-                            <span class="ai-model-option-title">${escapeHtml(opt.title)}</span>
-                        </span>
-                        ${AI_CHECK_SVG}
-                    </button>
-                `).join('')}
+                ${menuHtml}
             </div>
         </div>
     `;
@@ -964,24 +1058,38 @@ export function updateModelDropdown(extUser = null, _isRunning = false, _isVoteR
 
     const updateStatusText = (opt) => {
         if (trigger && opt) trigger.setAttribute('data-tone', opt.tone);
-        if (triggerIcon && opt) triggerIcon.innerHTML = AI_TONE_SVGS[opt.tone] || AI_TONE_SVGS.standard;
+        if (triggerIcon && opt) triggerIcon.innerHTML = getOptIconHtml(opt);
         if (triggerName && opt) triggerName.textContent = opt.title;
         const statusModel = document.getElementById('statusModel');
         if (statusModel && opt) statusModel.textContent = opt.title;
     };
 
     const applyOptionSelection = (selectedId) => {
-        setLouisagaAutoRouterMode(selectedId === 'auto');
-        setLouisagaAdvancedMode(selectedId === 'proAdvanced' || selectedId === 'freeAdvanced');
-        setLouisagaReasoningAdvance(Boolean(isPro && selectedId === 'proReasoning'));
-
-        chrome.storage.local.set({
-            louisagaAutoRouterMode,
-            louisagaAdvancedMode,
-            louisagaReasoningAdvance
-        });
-
         const selectedOpt = options.find(opt => opt.id === selectedId) || options[0];
+        if (selectedOpt?.kind === 'direct' && selectedOpt?.directModel) {
+            setLouisagaDirectModel(selectedOpt.directModel);
+            setLouisagaAutoRouterMode(false);
+            setLouisagaAdvancedMode(false);
+            setLouisagaReasoningAdvance(false);
+            chrome.storage.local.set({
+                louisagaDirectModel: selectedOpt.directModel,
+                louisagaAutoRouterMode: false,
+                louisagaAdvancedMode: false,
+                louisagaReasoningAdvance: false
+            });
+        } else {
+            setLouisagaDirectModel(null);
+            setLouisagaAutoRouterMode(selectedOpt.id === 'auto');
+            setLouisagaAdvancedMode(selectedOpt.id === 'proAdvanced' || selectedOpt.id === 'freeAdvanced');
+            setLouisagaReasoningAdvance(Boolean(isPro && selectedOpt.id === 'proReasoning'));
+            chrome.storage.local.set({
+                louisagaDirectModel: null,
+                louisagaAutoRouterMode,
+                louisagaAdvancedMode,
+                louisagaReasoningAdvance
+            });
+        }
+
         container.querySelectorAll('.ai-model-option').forEach(row => {
             const isMatch = row.getAttribute('data-ai-option') === selectedOpt.id;
             row.classList.toggle('is-selected', isMatch);

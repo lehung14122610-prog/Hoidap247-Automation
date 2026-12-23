@@ -17,10 +17,16 @@ const DEPLOY_RPM_COOLDOWN_MS = 15_000;
 const INVALID_KEY_COOLDOWN_MS = 10 * 60_000;
 const HEARTBEAT_MS = 25_000;
 const DEPLOY_EXHAUSTION_EPSILON_USD = 0.00005;
+const BEEKNOEE_DEFAULT_BUDGET_VND = 2000;
+const BEEKNOEE_EXHAUSTION_EPSILON_VND = 0.05;
 
 function isDollarProvider(provider) {
     const p = String(provider || '').toLowerCase().trim();
     return p === 'deploy' || p === 'intellavus';
+}
+
+function isVndProvider(provider) {
+    return String(provider || '').toLowerCase().trim() === 'beeknoee';
 }
 
 function dollarMeta(provider) {
@@ -36,12 +42,22 @@ function roundUsd(val) {
     return Number(n.toFixed(14));
 }
 
+function roundVnd(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Number(n.toFixed(10));
+}
+
 function emptyTokens() {
-    return { input: 0, output: 0, thoughts: 0, cached: 0, total: 0, costUsd: 0, callsWithTokens: 0, byModel: {}, byTask: {} };
+    return { input: 0, output: 0, thoughts: 0, cached: 0, total: 0, costUsd: 0, costVnd: 0, callsWithTokens: 0, byModel: {}, byTask: {} };
 }
 
 function emptyDeployDaily() {
     return { spentUsd: 0, requests: 0, byModel: {}, byKey: {} };
+}
+
+function emptyBeeknoeeDaily() {
+    return { spentVnd: 0, requests: 0, byModel: {}, byKey: {} };
 }
 
 function emptySnapshot(date) {
@@ -53,11 +69,64 @@ function emptySnapshot(date) {
         keys: {},
         profiles: {},
         raw: {},
+        tpd: {},
         timestamps: {},
         tokens: emptyTokens(),
         deploy: emptyDeployDaily(),
         intellavus: emptyDeployDaily(),
+        beeknoee: emptyBeeknoeeDaily(),
         updatedAt: ''
+    };
+}
+
+function emptyBeeknoeeKeyLedger() {
+    return {
+        spentVnd: 0,
+        inputTokens: 0,
+        cachedTokens: 0,
+        outputTokens: 0,
+        requests: 0,
+        exhausted: false,
+        exhaustedAt: '',
+        lastUsedAt: '',
+        byModel: {}
+    };
+}
+
+function normalizeBeeknoeeKeyLedger(src) {
+    const l = src && typeof src === 'object' ? src : {};
+    const rawByModel = l.byModel && typeof l.byModel === 'object' ? l.byModel : {};
+    const byModel = {};
+    for (const [mId, stat] of Object.entries(rawByModel)) {
+        if (!stat || typeof stat !== 'object') continue;
+        byModel[mId] = {
+            spentVnd: roundVnd(stat.spentVnd),
+            inputTokens: Math.max(0, Number(stat.inputTokens) || 0),
+            cachedTokens: Math.max(0, Number(stat.cachedTokens) || 0),
+            outputTokens: Math.max(0, Number(stat.outputTokens) || 0),
+            requests: Math.max(0, Number(stat.requests) || 0)
+        };
+    }
+    return {
+        spentVnd: roundVnd(l.spentVnd),
+        inputTokens: Math.max(0, Number(l.inputTokens) || 0),
+        cachedTokens: Math.max(0, Number(l.cachedTokens) || 0),
+        outputTokens: Math.max(0, Number(l.outputTokens) || 0),
+        requests: Math.max(0, Number(l.requests) || 0),
+        exhausted: Boolean(l.exhausted),
+        exhaustedAt: typeof l.exhaustedAt === 'string' ? l.exhaustedAt : '',
+        lastUsedAt: typeof l.lastUsedAt === 'string' ? l.lastUsedAt : '',
+        byModel
+    };
+}
+
+function normalizeBeeknoeeDaily(src) {
+    const d = src && typeof src === 'object' ? src : {};
+    return {
+        spentVnd: roundVnd(d.spentVnd),
+        requests: Math.max(0, Number(d.requests) || 0),
+        byModel: d.byModel && typeof d.byModel === 'object' ? { ...d.byModel } : {},
+        byKey: d.byKey && typeof d.byKey === 'object' ? { ...d.byKey } : {}
     };
 }
 
@@ -121,13 +190,14 @@ function normalizeTokenBucket(src) {
         cached: Math.max(0, Number(t.cached) || 0),
         total: Math.max(0, Number(t.total) || 0),
         costUsd: roundUsd(t.costUsd),
+        costVnd: roundVnd(t.costVnd),
         callsWithTokens: Math.max(0, Number(t.callsWithTokens) || 0),
         byModel: t.byModel && typeof t.byModel === 'object' ? { ...t.byModel } : {},
         byTask: t.byTask && typeof t.byTask === 'object' ? { ...t.byTask } : {}
     };
 }
 
-function addTokensToBucket(bucket, { model = 'unknown', task = 'solve', tokens, costUsd = 0 }) {
+function addTokensToBucket(bucket, { model = 'unknown', task = 'solve', tokens, costUsd = 0, costVnd = 0 }) {
     if (!tokens || typeof tokens !== 'object') return false;
     const inTok = Math.max(0, parseInt(tokens.inputTokens ?? tokens.input, 10) || 0);
     const outTok = Math.max(0, parseInt(tokens.outputTokens ?? tokens.output, 10) || 0);
@@ -135,7 +205,8 @@ function addTokensToBucket(bucket, { model = 'unknown', task = 'solve', tokens, 
     const cacheTok = Math.max(0, parseInt(tokens.cachedTokens ?? tokens.cached, 10) || 0);
     const totTok = Math.max(0, parseInt(tokens.totalTokens ?? tokens.total, 10) || 0) || (inTok + outTok);
     const addCost = roundUsd(costUsd ?? tokens.costUsd ?? 0);
-    if (inTok === 0 && outTok === 0 && totTok === 0 && addCost === 0) return false;
+    const addVnd = roundVnd(costVnd ?? tokens.costVnd ?? 0);
+    if (inTok === 0 && outTok === 0 && totTok === 0 && addCost === 0 && addVnd === 0) return false;
 
     bucket.input += inTok;
     bucket.output += outTok;
@@ -143,10 +214,11 @@ function addTokensToBucket(bucket, { model = 'unknown', task = 'solve', tokens, 
     bucket.cached = (bucket.cached || 0) + cacheTok;
     bucket.total += totTok;
     bucket.costUsd = roundUsd((bucket.costUsd || 0) + addCost);
+    bucket.costVnd = roundVnd((bucket.costVnd || 0) + addVnd);
     bucket.callsWithTokens += 1;
 
     const mKey = String(model || 'unknown').trim() || 'unknown';
-    const prevM = bucket.byModel[mKey] || { input: 0, output: 0, thoughts: 0, cached: 0, total: 0, costUsd: 0, calls: 0 };
+    const prevM = bucket.byModel[mKey] || { input: 0, output: 0, thoughts: 0, cached: 0, total: 0, costUsd: 0, costVnd: 0, calls: 0 };
     bucket.byModel[mKey] = {
         input: prevM.input + inTok,
         output: prevM.output + outTok,
@@ -154,11 +226,12 @@ function addTokensToBucket(bucket, { model = 'unknown', task = 'solve', tokens, 
         cached: (prevM.cached || 0) + cacheTok,
         total: prevM.total + totTok,
         costUsd: roundUsd((prevM.costUsd || 0) + addCost),
+        costVnd: roundVnd((prevM.costVnd || 0) + addVnd),
         calls: prevM.calls + 1
     };
 
     const tKey = String(task || 'solve').trim() || 'solve';
-    const prevT = bucket.byTask[tKey] || { input: 0, output: 0, thoughts: 0, cached: 0, total: 0, costUsd: 0, calls: 0 };
+    const prevT = bucket.byTask[tKey] || { input: 0, output: 0, thoughts: 0, cached: 0, total: 0, costUsd: 0, costVnd: 0, calls: 0 };
     bucket.byTask[tKey] = {
         input: prevT.input + inTok,
         output: prevT.output + outTok,
@@ -166,6 +239,7 @@ function addTokensToBucket(bucket, { model = 'unknown', task = 'solve', tokens, 
         cached: (prevT.cached || 0) + cacheTok,
         total: prevT.total + totTok,
         costUsd: roundUsd((prevT.costUsd || 0) + addCost),
+        costVnd: roundVnd((prevT.costVnd || 0) + addVnd),
         calls: prevT.calls + 1
     };
     return true;
@@ -187,9 +261,11 @@ export class MetricsCoordinator {
                 counts: {},
                 deployLedger: {},
                 intellavusLedger: {},
+                beeknoeeLedger: {},
                 dirty: false,
                 deployDirty: false,
                 intellavusDirty: false,
+                beeknoeeDirty: false,
                 pendingFlush: []
             };
             this.data.pendingFlush ||= [];
@@ -198,12 +274,15 @@ export class MetricsCoordinator {
             this.data.callLogs ||= [];
             this.data.deployLedger ||= {};
             this.data.intellavusLedger ||= {};
+            this.data.beeknoeeLedger ||= {};
             this.data.deployDirty = Boolean(this.data.deployDirty);
             this.data.intellavusDirty = Boolean(this.data.intellavusDirty);
+            this.data.beeknoeeDirty = Boolean(this.data.beeknoeeDirty);
             this.data.snapshot ||= emptySnapshot(this.data.date || quotaDay());
             this.data.snapshot.tokens = normalizeTokenBucket(this.data.snapshot.tokens);
             this.data.snapshot.deploy = normalizeDeployDaily(this.data.snapshot.deploy);
             this.data.snapshot.intellavus = normalizeDeployDaily(this.data.snapshot.intellavus);
+            this.data.snapshot.beeknoee = normalizeBeeknoeeDaily(this.data.snapshot.beeknoee);
             this._pendingTokenDays = [];
         });
     }
@@ -223,12 +302,16 @@ export class MetricsCoordinator {
             case 'markFlushed': return Response.json(await this.markFlushed(body));
             case 'markDeployFlushed': return Response.json(await this.markDeployFlushed(body));
             case 'markIntellavusFlushed': return Response.json(await this.markDeployFlushed({ provider: 'intellavus' }));
+            case 'markBeeknoeeFlushed': return Response.json(await this.markBeeknoeeFlushed());
             case 'refreshCounts': return Response.json(await this.refreshCounts(body.counts || {}));
             case 'hydrate': return Response.json(await this.hydrate(body.snapshot || {}));
             case 'hydrateDeployLedger': return Response.json(await this.hydrateDeployLedger(body.ledger || {}, body.provider || 'deploy'));
             case 'hydrateIntellavusLedger': return Response.json(await this.hydrateDeployLedger(body.ledger || {}, 'intellavus'));
+            case 'hydrateBeeknoeeLedger': return Response.json(await this.hydrateBeeknoeeLedger(body.ledger || {}));
             case 'adjustDeployKeyLedger': return Response.json(await this.adjustDeployKeyLedger(body));
+            case 'adjustBeeknoeeKeyLedger': return Response.json(await this.adjustBeeknoeeKeyLedger(body));
             case 'markDeployExhausted': return Response.json(await this.markDeployExhausted(body));
+            case 'markBeeknoeeExhausted': return Response.json(await this.markBeeknoeeExhausted(body));
             case 'reset': return Response.json(await this.reset(body));
             case 'logCall': return Response.json(await this.logCall(body.entry, body.detail || null));
             case 'getCallDetail': return Response.json(await this.getCallDetail(body));
@@ -323,7 +406,7 @@ export class MetricsCoordinator {
 
         let tokensChanged = false;
         this.data.snapshot.tokens = normalizeTokenBucket(this.data.snapshot.tokens);
-        if (entry.tokens && addTokensToBucket(this.data.snapshot.tokens, { model: entry.model, task: entry.task, tokens: entry.tokens, costUsd: entry.costUsd || 0 })) {
+        if (entry.tokens && addTokensToBucket(this.data.snapshot.tokens, { model: entry.model, task: entry.task, tokens: entry.tokens, costUsd: entry.costUsd || 0, costVnd: entry.costVnd || 0 })) {
             tokensChanged = true;
             this.data.snapshot.updatedAt = new Date(now).toISOString();
             this.data.dirty = true;
@@ -488,17 +571,22 @@ export class MetricsCoordinator {
      * - Gemini: kiểm tra cooldown, RPD (ngày PT) và RPM (60s).
      * - Deploy Models: kiểm tra số dư $ còn lại trên `deployLedger` (ngân sách mặc định $1/key), cooldown và RPM (60s).
      */
-    async reserve({ keys = [], model, rpm = 5, rpd = 20, exclude = [], provider = 'gemini' }) {
+    async reserve({ keys = [], model, rpm = 5, rpd = 20, tpd = 0, exclude = [], provider = 'gemini', allowZeroBalance = false }) {
         const now = Date.now();
         this.ensureDay(now);
         await this.flushPendingTokenDays();
         const snapshot = this.data.snapshot;
         const skip = new Set(exclude);
         const isDollar = isDollarProvider(provider);
+        const isVnd = isVndProvider(provider);
         const dMeta = isDollar ? dollarMeta(provider) : null;
         const budgetByHash = new Map();
         for (const k of keys) {
-            if (k?.keyHash) {
+            if (!k?.keyHash) continue;
+            if (isVnd) {
+                const rawVnd = Number(k.initialBudgetVnd ?? k.budgetVnd ?? BEEKNOEE_DEFAULT_BUDGET_VND);
+                budgetByHash.set(k.keyHash, Number.isFinite(rawVnd) && rawVnd > 0 ? rawVnd : BEEKNOEE_DEFAULT_BUDGET_VND);
+            } else {
                 const rawBudget = Number(k.initialBudgetUsd ?? k.budgetUsd ?? 1.0);
                 budgetByHash.set(k.keyHash, Number.isFinite(rawBudget) && rawBudget > 0 ? rawBudget : 1.0);
             }
@@ -509,6 +597,8 @@ export class MetricsCoordinator {
         let soonest = 0;
         let sawRpm = false;
         let sawRpd = false;
+        let sawTpd = false;
+        let sawInvalid = false;
         let sawBalance = false;
         for (const keyHash of candidates) {
             const field = metricField(keyHash, model);
@@ -516,7 +606,9 @@ export class MetricsCoordinator {
             const modelUntil = this.coolUntil(`${keyHash}|${model}`, now);
             const until = Math.max(keyUntil, modelUntil);
             if (until) {
-                if (this.data.cool[`${keyHash}|${model}`]?.kind === 'rpd') sawRpd = true; else sawRpm = true;
+                if (this.data.cool[`${keyHash}|${model}`]?.kind === 'rpd') sawRpd = true;
+                else if (this.data.cool[`key:${keyHash}`]?.kind === 'invalid') sawInvalid = true;
+                else sawRpm = true;
                 soonest = soonest ? Math.min(soonest, until) : until;
                 continue;
             }
@@ -528,8 +620,24 @@ export class MetricsCoordinator {
                     sawBalance = true;
                     continue;
                 }
+            } else if (isVnd) {
+                const budgetVnd = budgetByHash.get(keyHash) ?? BEEKNOEE_DEFAULT_BUDGET_VND;
+                const ledger = this.data.beeknoeeLedger?.[keyHash] || emptyBeeknoeeKeyLedger();
+                const remainingVnd = roundVnd(Math.max(0, budgetVnd - (ledger.spentVnd || 0)));
+                if (!allowZeroBalance && (ledger.exhausted || remainingVnd < BEEKNOEE_EXHAUSTION_EPSILON_VND)) {
+                    sawBalance = true;
+                    continue;
+                }
+                if ((snapshot.raw[field] || 0) >= rpd) {
+                    sawRpd = true;
+                    continue;
+                }
             } else if ((snapshot.raw[field] || 0) >= rpd) {
                 sawRpd = true;
+                continue;
+            }
+            if (tpd > 0 && (snapshot.tpd?.[keyHash] || 0) >= tpd) {
+                sawTpd = true;
                 continue;
             }
             const window = this.pruneWindow(field, now);
@@ -549,14 +657,17 @@ export class MetricsCoordinator {
             this.broadcast('metrics', this.view());
             const budgetUsd = isDollar ? (budgetByHash.get(keyHash) ?? 1.0) : undefined;
             const spentUsd = isDollar ? (this.data[dMeta.ledgerKey]?.[keyHash]?.spentUsd || 0) : undefined;
+            const budgetVnd = isVnd ? (budgetByHash.get(keyHash) ?? BEEKNOEE_DEFAULT_BUDGET_VND) : undefined;
+            const spentVnd = isVnd ? (this.data.beeknoeeLedger?.[keyHash]?.spentVnd || 0) : undefined;
             return {
                 ok: true,
                 keyHash,
                 date: snapshot.date,
-                ...(isDollar ? { remainingUsd: roundUsd(Math.max(0, budgetUsd - spentUsd)) } : {})
+                ...(isDollar ? { remainingUsd: roundUsd(Math.max(0, budgetUsd - spentUsd)) } : {}),
+                ...(isVnd ? { remainingVnd: roundVnd(Math.max(0, budgetVnd - spentVnd)) } : {})
             };
         }
-        const reason = sawRpm ? 'rpm' : (sawBalance ? 'balance' : (sawRpd ? 'rpd' : 'none'));
+        const reason = sawRpm ? 'rpm' : (sawBalance ? 'balance' : (sawTpd ? 'tpd' : (sawRpd ? 'rpd' : (sawInvalid ? 'invalid-key' : 'none'))));
         return { ok: false, reason, retryAfterSec: soonest ? Math.max(1, Math.ceil((soonest - now) / 1000)) : 0 };
     }
 
@@ -564,7 +675,7 @@ export class MetricsCoordinator {
      * Chốt kết quả của một lần gọi đã reserve.
      * outcome: 'success' | 'failure' | 'rpm' | 'rpd' | 'out-of-balance' | 'invalid-key'
      */
-    async settle({ keyHash, model, profile = 'unknown', outcome, rpd = 20, provider = 'gemini', costUsd = 0, usage = null, budgetUsd = 1.0 }) {
+    async settle({ keyHash, model, profile = 'unknown', outcome, rpd = 20, provider = 'gemini', costUsd = 0, costVnd = 0, usage = null, budgetUsd = 1.0, budgetVnd = BEEKNOEE_DEFAULT_BUDGET_VND }) {
         const now = Date.now();
         const nowIso = new Date(now).toISOString();
         this.ensureDay(now);
@@ -572,6 +683,7 @@ export class MetricsCoordinator {
         const snapshot = this.data.snapshot;
         const field = metricField(keyHash, model);
         const isDollar = isDollarProvider(provider);
+        const isVnd = isVndProvider(provider);
         const dMeta = isDollar ? dollarMeta(provider) : null;
 
         const refund = () => {
@@ -582,7 +694,7 @@ export class MetricsCoordinator {
         };
 
         if (outcome === 'success') {
-            const isDecisionRouter = profile === 'autoRouter' || model === 'gemini-decision-1';
+            const isDecisionRouter = profile === 'autoRouter' || model === 'gemini-decision-2' || model === 'gemini-decision-1';
             if (isDecisionRouter) {
                 snapshot.routerTotal = (snapshot.routerTotal || 0) + 1;
             } else {
@@ -591,6 +703,16 @@ export class MetricsCoordinator {
             snapshot.models[model] = (snapshot.models[model] || 0) + 1;
             snapshot.keys[keyHash] = (snapshot.keys[keyHash] || 0) + 1;
             snapshot.profiles[profile] = (snapshot.profiles[profile] || 0) + 1;
+            if (keyHash && usage && typeof usage === 'object') {
+                const rawTotal = parseInt(usage.totalTokens, 10);
+                const tok = Number.isFinite(rawTotal) && rawTotal > 0
+                    ? rawTotal
+                    : (Math.max(0, parseInt(usage.inputTokens, 10) || 0) + Math.max(0, parseInt(usage.outputTokens, 10) || 0));
+                if (tok > 0) {
+                    snapshot.tpd ||= {};
+                    snapshot.tpd[keyHash] = (snapshot.tpd[keyHash] || 0) + tok;
+                }
+            }
 
             if (isDollar && keyHash) {
                 const addUsd = roundUsd(costUsd);
@@ -625,7 +747,6 @@ export class MetricsCoordinator {
                 this.data[dMeta.ledgerKey][keyHash] = ledger;
                 this.data[dMeta.dirtyKey] = true;
 
-                // Ghi nhận chi tiêu hôm nay trong snapshot ngày
                 const daily = normalizeDeployDaily(snapshot[dMeta.dailyKey]);
                 daily.spentUsd = roundUsd(daily.spentUsd + addUsd);
                 daily.requests += 1;
@@ -634,6 +755,47 @@ export class MetricsCoordinator {
                 const dK = daily.byKey[keyHash] || { spentUsd: 0, requests: 0 };
                 daily.byKey[keyHash] = { spentUsd: roundUsd(dK.spentUsd + addUsd), requests: dK.requests + 1 };
                 snapshot[dMeta.dailyKey] = daily;
+            } else if (isVnd && keyHash) {
+                const addVnd = roundVnd(costVnd);
+                const rawIn = Math.max(0, parseInt(usage?.inputTokens, 10) || 0);
+                const rawCache = Math.min(rawIn, Math.max(0, parseInt(usage?.cachedTokens, 10) || 0));
+                const uncachedIn = Math.max(0, rawIn - rawCache);
+                const outTok = Math.max(0, parseInt(usage?.outputTokens, 10) || 0);
+                const capVnd = Number.isFinite(Number(budgetVnd)) && Number(budgetVnd) > 0 ? Number(budgetVnd) : BEEKNOEE_DEFAULT_BUDGET_VND;
+
+                this.data.beeknoeeLedger ||= {};
+                const ledger = normalizeBeeknoeeKeyLedger(this.data.beeknoeeLedger[keyHash]);
+                ledger.spentVnd = roundVnd(ledger.spentVnd + addVnd);
+                ledger.inputTokens += uncachedIn;
+                ledger.cachedTokens += rawCache;
+                ledger.outputTokens += outTok;
+                ledger.requests += 1;
+                ledger.lastUsedAt = nowIso;
+
+                const prevM = ledger.byModel[model] || { spentVnd: 0, inputTokens: 0, cachedTokens: 0, outputTokens: 0, requests: 0 };
+                ledger.byModel[model] = {
+                    spentVnd: roundVnd(prevM.spentVnd + addVnd),
+                    inputTokens: prevM.inputTokens + uncachedIn,
+                    cachedTokens: prevM.cachedTokens + rawCache,
+                    outputTokens: prevM.outputTokens + outTok,
+                    requests: prevM.requests + 1
+                };
+
+                if (ledger.spentVnd >= capVnd - BEEKNOEE_EXHAUSTION_EPSILON_VND) {
+                    ledger.exhausted = true;
+                    ledger.exhaustedAt ||= nowIso;
+                }
+                this.data.beeknoeeLedger[keyHash] = ledger;
+                this.data.beeknoeeDirty = true;
+
+                const daily = normalizeBeeknoeeDaily(snapshot.beeknoee);
+                daily.spentVnd = roundVnd(daily.spentVnd + addVnd);
+                daily.requests += 1;
+                const dM = daily.byModel[model] || { spentVnd: 0, requests: 0 };
+                daily.byModel[model] = { spentVnd: roundVnd(dM.spentVnd + addVnd), requests: dM.requests + 1 };
+                const dK = daily.byKey[keyHash] || { spentVnd: 0, requests: 0 };
+                daily.byKey[keyHash] = { spentVnd: roundVnd(dK.spentVnd + addVnd), requests: dK.requests + 1 };
+                snapshot.beeknoee = daily;
             }
         } else {
             refund();
@@ -647,11 +809,20 @@ export class MetricsCoordinator {
                 ledger.lastUsedAt = nowIso;
                 this.data[dMeta.ledgerKey][keyHash] = ledger;
                 this.data[dMeta.dirtyKey] = true;
+            } else if (outcome === 'out-of-balance' && isVnd && keyHash) {
+                const capVnd = Number.isFinite(Number(budgetVnd)) && Number(budgetVnd) > 0 ? Number(budgetVnd) : BEEKNOEE_DEFAULT_BUDGET_VND;
+                this.data.beeknoeeLedger ||= {};
+                const ledger = normalizeBeeknoeeKeyLedger(this.data.beeknoeeLedger[keyHash]);
+                ledger.exhausted = true;
+                ledger.exhaustedAt = nowIso;
+                ledger.spentVnd = roundVnd(Math.max(ledger.spentVnd, capVnd));
+                ledger.lastUsedAt = nowIso;
+                this.data.beeknoeeLedger[keyHash] = ledger;
+                this.data.beeknoeeDirty = true;
             } else if (outcome === 'rpm') {
-                const coolMs = isDollar ? DEPLOY_RPM_COOLDOWN_MS : RPM_COOLDOWN_MS;
+                const coolMs = (isDollar || isVnd || provider === 'groq' || provider === 'openrouter' || provider === 'ifm') ? DEPLOY_RPM_COOLDOWN_MS : RPM_COOLDOWN_MS;
                 this.data.cool[`${keyHash}|${model}`] = { until: now + coolMs, kind: 'rpm' };
             } else if (outcome === 'rpd') {
-                // Google báo hết hạn mức ngày: khoá tới 00:00 PT và hiển thị đầy trên dashboard.
                 this.data.cool[`${keyHash}|${model}`] = { until: now + secondsUntilQuotaReset(now) * 1000, kind: 'rpd' };
                 snapshot.raw[field] = Math.max(snapshot.raw[field] || 0, rpd);
             } else if (outcome === 'invalid-key') {
@@ -663,6 +834,64 @@ export class MetricsCoordinator {
         await this.persist();
         this.broadcast('metrics', this.view());
         return { ok: true };
+    }
+
+    async markBeeknoeeExhausted({ keyHash, budgetVnd = BEEKNOEE_DEFAULT_BUDGET_VND }) {
+        if (!keyHash) return { ok: false };
+        const nowIso = new Date().toISOString();
+        const capVnd = Number.isFinite(Number(budgetVnd)) && Number(budgetVnd) > 0 ? Number(budgetVnd) : BEEKNOEE_DEFAULT_BUDGET_VND;
+        this.data.beeknoeeLedger ||= {};
+        const ledger = normalizeBeeknoeeKeyLedger(this.data.beeknoeeLedger[keyHash]);
+        ledger.exhausted = true;
+        ledger.exhaustedAt = nowIso;
+        ledger.spentVnd = roundVnd(Math.max(ledger.spentVnd, capVnd));
+        this.data.beeknoeeLedger[keyHash] = ledger;
+        this.data.beeknoeeDirty = true;
+        await this.persist();
+        this.broadcast('metrics', this.view());
+        return { ok: true, ledger };
+    }
+
+    async adjustBeeknoeeKeyLedger({ keyHash, resetSpent = false, clearExhausted = true, budgetVnd = null }) {
+        if (!keyHash) return { ok: false };
+        this.data.beeknoeeLedger ||= {};
+        const ledger = resetSpent ? emptyBeeknoeeKeyLedger() : normalizeBeeknoeeKeyLedger(this.data.beeknoeeLedger[keyHash]);
+        if (clearExhausted) {
+            const cap = Number(budgetVnd);
+            if (!Number.isFinite(cap) || cap <= 0 || ledger.spentVnd < cap - BEEKNOEE_EXHAUSTION_EPSILON_VND) {
+                ledger.exhausted = false;
+                ledger.exhaustedAt = '';
+            }
+        }
+        this.data.beeknoeeLedger[keyHash] = ledger;
+        for (const name of Object.keys(this.data.cool)) {
+            if (name === `key:${keyHash}` || name.startsWith(`${keyHash}|`)) delete this.data.cool[name];
+        }
+        this.data.beeknoeeDirty = true;
+        await this.persist();
+        this.broadcast('metrics', this.view());
+        return { ok: true, ledger };
+    }
+
+    async markBeeknoeeFlushed() {
+        this.data.beeknoeeDirty = false;
+        await this.persist();
+        return { ok: true };
+    }
+
+    async hydrateBeeknoeeLedger(ledger) {
+        if (!ledger || typeof ledger !== 'object') return { ok: true, applied: false };
+        this.data.beeknoeeLedger ||= {};
+        if (Object.keys(this.data.beeknoeeLedger).length > 0) return { ok: true, applied: false };
+        const normalized = {};
+        for (const [kHash, item] of Object.entries(ledger)) {
+            if (!kHash || !item || typeof item !== 'object') continue;
+            normalized[kHash] = normalizeBeeknoeeKeyLedger(item);
+        }
+        if (!Object.keys(normalized).length) return { ok: true, applied: false };
+        this.data.beeknoeeLedger = normalized;
+        await this.persist();
+        return { ok: true, applied: true };
     }
 
     async markDeployExhausted({ keyHash, budgetUsd = 1.0, provider = 'deploy' }) {
@@ -733,14 +962,17 @@ export class MetricsCoordinator {
             ...snapshot,
             deploy: normalizeDeployDaily(snapshot.deploy),
             intellavus: normalizeDeployDaily(snapshot.intellavus),
+            beeknoee: normalizeBeeknoeeDaily(snapshot.beeknoee),
             deployLedger: this.data.deployLedger || {},
             intellavusLedger: this.data.intellavusLedger || {},
+            beeknoeeLedger: this.data.beeknoeeLedger || {},
             timestamps,
             cooldowns,
             collectionCounts: this.data.counts || {},
             dirty: this.data.dirty,
             deployDirty: Boolean(this.data.deployDirty),
             intellavusDirty: Boolean(this.data.intellavusDirty),
+            beeknoeeDirty: Boolean(this.data.beeknoeeDirty),
             pendingFlush: this.data.pendingFlush
         };
     }
@@ -776,6 +1008,7 @@ export class MetricsCoordinator {
             tokens: normalizeTokenBucket(snapshot.tokens),
             deploy: normalizeDeployDaily(snapshot.deploy),
             intellavus: normalizeDeployDaily(snapshot.intellavus),
+            beeknoee: normalizeBeeknoeeDaily(snapshot.beeknoee),
             timestamps: {}
         };
         await this.flushPendingTokenDays();
@@ -800,11 +1033,89 @@ export class MetricsCoordinator {
         return { ok: true, applied: true };
     }
 
-    async reset({ keyHash, resetAll = false, provider = 'gemini', resetSpent = false }) {
+    async reset({ keyHash, keyHashes = [], resetAll = false, provider = 'gemini', resetSpent = false }) {
         this.ensureDay();
         await this.flushPendingTokenDays();
         const snapshot = this.data.snapshot;
         const isDollar = isDollarProvider(provider);
+        const isVnd = isVndProvider(provider);
+
+        if (isVnd) {
+            if (keyHash) {
+                const prefix = `${keyHash}_`;
+                for (const field of Object.keys(snapshot.raw)) {
+                    if (!field.startsWith(prefix)) continue;
+                    delete snapshot.raw[field];
+                    delete snapshot.timestamps[field];
+                }
+                for (const name of Object.keys(this.data.cool)) {
+                    if (name === `key:${keyHash}` || name.startsWith(`${keyHash}|`)) delete this.data.cool[name];
+                }
+                delete this.data.last[keyHash];
+                if (resetSpent) {
+                    this.data.beeknoeeLedger ||= {};
+                    this.data.beeknoeeLedger[keyHash] = emptyBeeknoeeKeyLedger();
+                    this.data.beeknoeeDirty = true;
+                }
+            } else {
+                const ledgerHashes = new Set(Object.keys(this.data.beeknoeeLedger || {}));
+                for (const name of Object.keys(this.data.cool)) {
+                    const hash = name.startsWith('key:') ? name.slice(4) : name.split('|')[0];
+                    if (ledgerHashes.has(hash) || /bee-tok\/|bee\/|openai\/|cx\/|google\//i.test(name)) {
+                        delete this.data.cool[name];
+                    }
+                }
+                if (resetSpent) {
+                    this.data.beeknoeeLedger = {};
+                    snapshot.beeknoee = emptyBeeknoeeDaily();
+                    this.data.beeknoeeDirty = true;
+                }
+            }
+            snapshot.updatedAt = new Date().toISOString();
+            this.data.dirty = true;
+            await this.persist();
+            this.broadcast('metrics', this.view());
+            return { ok: true, provider: 'beeknoee', reset: keyHash || 'all', resetSpent: Boolean(resetSpent) };
+        }
+
+        if (provider === 'groq' || provider === 'openrouter' || provider === 'ifm') {
+            const rawPattern = provider === 'groq'
+                ? /qwen_qwen/i
+                : (provider === 'ifm' ? /k2_horizon|ifm_/i : /_free$|z_ai_|nvidia_/i);
+            const coolPattern = provider === 'groq'
+                ? /qwen\//i
+                : (provider === 'ifm' ? /k2-horizon|ifm\//i : /:free|z-ai\/|nvidia\//i);
+            const hashSet = new Set(Array.isArray(keyHashes) ? keyHashes.filter(Boolean) : []);
+            if (keyHash) {
+                const prefix = `${keyHash}_`;
+                for (const field of Object.keys(snapshot.raw)) {
+                    if (!field.startsWith(prefix)) continue;
+                    delete snapshot.raw[field];
+                    delete snapshot.timestamps[field];
+                }
+                for (const name of Object.keys(this.data.cool)) {
+                    if (name === `key:${keyHash}` || name.startsWith(`${keyHash}|`)) delete this.data.cool[name];
+                }
+                if (provider === 'ifm' && resetSpent && snapshot.tpd) delete snapshot.tpd[keyHash];
+                delete this.data.last[keyHash];
+            } else {
+                for (const field of Object.keys(snapshot.raw)) {
+                    if (rawPattern.test(field)) { delete snapshot.raw[field]; delete snapshot.timestamps[field]; }
+                }
+                for (const name of Object.keys(this.data.cool)) {
+                    const h = name.startsWith('key:') ? name.slice(4) : name.split('|')[0];
+                    if (coolPattern.test(name) || hashSet.has(h)) delete this.data.cool[name];
+                }
+                if (provider === 'ifm' && resetSpent && snapshot.tpd) {
+                    for (const h of hashSet) delete snapshot.tpd[h];
+                }
+            }
+            snapshot.updatedAt = new Date().toISOString();
+            this.data.dirty = true;
+            await this.persist();
+            this.broadcast('metrics', this.view());
+            return { ok: true, provider, reset: keyHash || 'all' };
+        }
 
         if (isDollar) {
             const dMeta = dollarMeta(provider);
@@ -852,7 +1163,8 @@ export class MetricsCoordinator {
             const preservedTokens = normalizeTokenBucket(snapshot.tokens);
             const preservedDeploy = normalizeDeployDaily(snapshot.deploy);
             const preservedIntellavus = normalizeDeployDaily(snapshot.intellavus);
-            this.data.snapshot = { ...emptySnapshot(snapshot.date), tokens: preservedTokens, deploy: preservedDeploy, intellavus: preservedIntellavus };
+            const preservedBeeknoee = normalizeBeeknoeeDaily(snapshot.beeknoee);
+            this.data.snapshot = { ...emptySnapshot(snapshot.date), tokens: preservedTokens, deploy: preservedDeploy, intellavus: preservedIntellavus, beeknoee: preservedBeeknoee };
             this.data.cool = {};
             this.data.last = {};
         } else {
@@ -933,7 +1245,7 @@ export async function countCollections(env) {
 }
 
 async function writeDay(env, snapshot) {
-    const { date, total, routerTotal, models, keys, profiles, raw, tokens, deploy, intellavus, updatedAt } = snapshot;
+    const { date, total, routerTotal, models, keys, profiles, raw, tokens, deploy, intellavus, beeknoee, updatedAt } = snapshot;
     await firestore.patch(env, `ai_metrics/${date}`, toFirestoreFields({
         date,
         total,
@@ -945,9 +1257,10 @@ async function writeDay(env, snapshot) {
         tokens: normalizeTokenBucket(tokens),
         deploy: normalizeDeployDaily(deploy),
         intellavus: normalizeDeployDaily(intellavus),
+        beeknoee: normalizeBeeknoeeDaily(beeknoee),
         updatedAt,
         flushedAt: new Date(),
-        schemaVersion: 6
+        schemaVersion: 7
     }));
 }
 
@@ -962,7 +1275,7 @@ async function writeDollarLedger(env, docName, ledger) {
     }));
 }
 
-/** Cron mỗi phút: chỉ ghi Firestore khi có thay đổi; đồng bộ sổ cái Deploy & Intellavus ($); đếm collection mỗi ~10 phút. */
+/** Cron mỗi phút: chỉ ghi Firestore khi có thay đổi; đồng bộ sổ cái Deploy, Intellavus ($) & Beeknoee (₫); đếm collection mỗi ~10 phút. */
 export async function flushMetrics(env) {
     if (!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.METRICS_COORDINATOR) return;
     const snapshot = await callCoordinator(env, 'snapshot');
@@ -978,6 +1291,10 @@ export async function flushMetrics(env) {
     if (snapshot.intellavusDirty) {
         await writeDollarLedger(env, 'intellavus_ledger', snapshot.intellavusLedger || {});
         await callCoordinator(env, 'markIntellavusFlushed');
+    }
+    if (snapshot.beeknoeeDirty) {
+        await writeDollarLedger(env, 'beeknoee_ledger', snapshot.beeknoeeLedger || {});
+        await callCoordinator(env, 'markBeeknoeeFlushed');
     }
     const refreshedAt = snapshot.collectionCounts?.refreshedAt;
     if (!refreshedAt || new Date().getMinutes() % 10 === 0) {

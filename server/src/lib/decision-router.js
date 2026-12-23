@@ -1,20 +1,28 @@
 /**
- * Gemini Decision 1 Policy-Constrained Auto-Router.
- * Đánh giá nhanh câu hỏi + hình ảnh trong tập ứng viên hợp lệ đã lọc trước theo quyền & Credits,
- * tách hoàn toàn khỏi ngân sách gọi runAi() và luôn Fail-Open về profile baseline nếu gặp sự cố.
+ * Gemini Decision 2 Policy-Constrained Auto-Router.
+ * Đánh giá nhanh câu hỏi + hình ảnh (1 prefill pass, 0 output tokens) trong tập ứng viên hợp lệ đã lọc
+ * theo quyền, Credits và dàn Weighted Model Pools của từng tier.
+ * Nâng cấp thuật toán v2:
+ *  - Sử dụng `gemini-decision-2` với spread-aware rubric confidence & phân tích entropy/margin.
+ *  - Bổ sung tín hiệu miền chuyên sâu (`is_code_or_algorithm`, `requires_strict_math_precision`).
+ *  - Tự nâng resolution ảnh lên `medium` khi <= 2 ảnh để đọc chữ viết tay/hình học chính xác hơn.
+ *  - Hỗ trợ `calibrationMode`: `'balanced'` (bảo vệ câu nhẹ/khó đồng thuận), `'strict_choice'` (giữ #1),
+ *    `'accuracy_first'`, `'cost_saver'`.
+ *  - Luôn Fail-Open về baseline nếu gặp sự cố.
  */
 
 import { callCoordinator } from '../metrics-coordinator.js';
-import { limitsFor, resolveModelFromConfig } from './models.js';
+import { getTierPoolFromConfig, limitsFor, resolveModelFromConfig, computePoolPercentages } from './models.js';
 import { computeModelCreditCost } from './quota-service.js';
 
-export const DECISION_MODEL_ID = 'gemini-decision-1';
+export const DECISION_MODEL_ID = 'gemini-decision-2';
 export const DECISION_PROFILE_KEY = 'autoRouter';
 export const DIRECT_DECISIONS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/decisions';
 
 const VALID_SCOPES = new Set(['staff_only', 'pro_only', 'all']);
 const VALID_MODES = new Set(['opt_in_auto', 'always_optimize']);
 const VALID_UNCERTAIN = new Set(['direct_choice', 'keep_profile']);
+const VALID_CALIBRATION = new Set(['strict_choice', 'balanced', 'accuracy_first', 'cost_saver']);
 const SUPPORTED_IMAGE_MIMES = new Set([
     'image/jpeg',
     'image/png',
@@ -29,8 +37,9 @@ export const DEFAULT_AUTO_ROUTER_CONFIG = Object.freeze({
     allowedScope: 'all',
     mode: 'opt_in_auto',
     confidenceThreshold: 0.72,
-    timeoutMs: 1800,
+    timeoutMs: 2000,
     uncertainStrategy: 'direct_choice',
+    calibrationMode: 'balanced',
     allowGatewayProxy: true,
     allowMathGeometryHint: true
 });
@@ -114,6 +123,9 @@ export function normalizeAutoRouterConfig(raw) {
         uncertainStrategy: VALID_UNCERTAIN.has(src.uncertainStrategy)
             ? src.uncertainStrategy
             : DEFAULT_AUTO_ROUTER_CONFIG.uncertainStrategy,
+        calibrationMode: VALID_CALIBRATION.has(src.calibrationMode)
+            ? src.calibrationMode
+            : DEFAULT_AUTO_ROUTER_CONFIG.calibrationMode,
         allowGatewayProxy: src.allowGatewayProxy === undefined
             ? DEFAULT_AUTO_ROUTER_CONFIG.allowGatewayProxy
             : Boolean(src.allowGatewayProxy),
@@ -199,29 +211,62 @@ export function buildAllowedCandidates({
             if (tierKey === 'proReasoning' && proReaLimit > 0 && reaUsed >= proReaLimit) continue;
         }
 
+        const pool = computePoolPercentages(getTierPoolFromConfig(tierKey, isProTier, aiModelConfig, customGeminiModels));
+        const activePool = pool.filter(e => e.enabled !== false && Number(e.weight) > 0);
+        const isWeightedPool = activePool.length > 1;
         const resolved = resolveModelFromConfig(tierKey, isProTier, aiModelConfig, customGeminiModels);
         if (!resolved?.primaryModel) continue;
 
-        const costInfo = computeModelCreditCost({
-            model: resolved.primaryModel,
-            thinkingLevel: resolved.primaryThinking,
-            profile: tierKey,
-            quotas,
-            hasGeometry
-        });
+        let effectiveCost = 0;
+        let representativeModel = resolved.primaryModel;
+        let representativeThinking = resolved.primaryThinking;
+        if (isWeightedPool) {
+            let weightedCostSum = 0;
+            let totalW = 0;
+            for (const slot of activePool) {
+                const c = computeModelCreditCost({
+                    model: slot.model,
+                    thinkingLevel: slot.thinkingLevel,
+                    profile: tierKey,
+                    quotas,
+                    hasGeometry
+                });
+                const w = Number(slot.weight) || 0;
+                weightedCostSum += c.totalCost * w;
+                totalW += w;
+            }
+            effectiveCost = totalW > 0 ? Math.round((weightedCostSum / totalW) * 10) / 10 : 0;
+            const topSlot = [...activePool].sort((a, b) => (Number(b.weight) || 0) - (Number(a.weight) || 0))[0];
+            if (topSlot) {
+                representativeModel = topSlot.model;
+                representativeThinking = topSlot.thinkingLevel;
+            }
+        } else {
+            const costInfo = computeModelCreditCost({
+                model: resolved.primaryModel,
+                thinkingLevel: resolved.primaryThinking,
+                profile: tierKey,
+                quotas,
+                hasGeometry
+            });
+            effectiveCost = costInfo.totalCost;
+        }
 
-        if (enforcePoints && costInfo.totalCost > remainingPoints) {
+        if (enforcePoints && effectiveCost > remainingPoints) {
             continue;
         }
 
         rawCandidates.push({
             tierKey,
             rank: TIER_SORT_WEIGHT[tierKey] ?? i,
-            model: resolved.primaryModel,
-            thinkingLevel: resolved.primaryThinking,
+            model: representativeModel,
+            provider: resolved.primaryProvider,
+            thinkingLevel: representativeThinking,
             secondaryModel: resolved.secondaryModel,
             secondaryThinking: resolved.secondaryThinking,
-            cost: costInfo.totalCost,
+            pool: pool.filter(e => e.enabled !== false),
+            isWeightedPool,
+            cost: effectiveCost,
             criteria: TIER_CRITERIA_HINTS[tierKey] || tierKey
         });
     }
@@ -242,22 +287,27 @@ export function buildAllowedCandidates({
                 tierKey: fallbackTier,
                 rank: 0,
                 model: resolved.primaryModel,
+                provider: resolved.primaryProvider,
                 thinkingLevel: resolved.primaryThinking,
                 secondaryModel: resolved.secondaryModel,
                 secondaryThinking: resolved.secondaryThinking,
+                pool: (resolved.pool || []).filter(e => e.enabled !== false),
+                isWeightedPool: Boolean(resolved.pool && resolved.pool.filter(e => e.enabled !== false && e.weight > 0).length > 1),
                 cost: costInfo.totalCost,
                 criteria: TIER_CRITERIA_HINTS[fallbackTier] || fallbackTier
             });
         }
     }
 
-    // Loại trùng lặp (model + thinkingLevel), sau đó sắp theo cost tăng dần (rẻ nhất -> mạnh nhất) để nâng bậc an toàn chuẩn xác.
+    // Loại trùng lặp (model + thinkingLevel) CHỈ khi cả hai tier KHÔNG dùng weighted pool khác nhau
     const seenPairs = new Set();
     const deduped = [];
     for (const c of rawCandidates) {
-        const key = `${c.model.toLowerCase()}::${c.thinkingLevel}`;
-        if (seenPairs.has(key)) continue;
-        seenPairs.add(key);
+        const poolSig = c.isWeightedPool
+            ? `pool:${c.pool.map(p => `${p.provider || ''}:${p.model}:${p.thinkingLevel}:${p.weight}`).join('|')}`
+            : `${c.model.toLowerCase()}::${c.thinkingLevel}`;
+        if (seenPairs.has(poolSig)) continue;
+        seenPairs.add(poolSig);
         deduped.push(c);
     }
 
@@ -305,9 +355,11 @@ function assignCandidateRoutingSpecs(deduped, isProTier) {
     });
 }
 
-/** Chuẩn hóa block ảnh sang format Decision API (`{ type: 'image', mime_type, data, resolution }`). */
+/** Chuẩn hóa block ảnh sang format Decision 2 API (`{ type: 'image', mime_type, data, resolution }`). */
 function normalizeDecisionImages(images = []) {
     if (!Array.isArray(images) || !images.length) return [];
+    const total = images.length;
+    const resolution = total <= 2 ? 'medium' : 'low';
     const out = [];
     for (const img of images) {
         if (out.length >= 3) break;
@@ -336,20 +388,19 @@ function normalizeDecisionImages(images = []) {
 
         if (mime === 'image/jpg') mime = 'image/jpeg';
         if (!data || !SUPPORTED_IMAGE_MIMES.has(mime)) continue;
-        // Giới hạn kích thước base64 mỗi ảnh ~2MB để không làm chậm prefill routing.
         if (data.length > 2_800_000) continue;
 
         out.push({
             type: 'image',
             mime_type: mime,
             data,
-            resolution: 'low'
+            resolution
         });
     }
     return out;
 }
 
-/** Trích xuất đặc trưng cấu trúc khách quan từ đề bài để Decision 1 phân loại chính xác đa môn học. */
+/** Trích xuất đặc trưng cấu trúc khách quan từ đề bài để Decision 2 phân loại chính xác đa môn học. */
 export function extractStructuralFeatures(question = '', subject = '', totalImageCount = 0) {
     const raw = String(question || '').trim();
     const compact = raw.replace(/\s+/g, ' ').trim();
@@ -490,6 +541,24 @@ export function buildDecisionPayload({
                 false_description: 'Đề bài chỉ có 1-2 yêu cầu gọn, trả lời ngắn hoặc trung bình.'
             }
         };
+
+        questions.is_code_or_algorithm = {
+            type: 'noul',
+            instructions: 'Đề bài có yêu cầu viết mã nguồn thuật toán (C++, Python, Pascal...), tối ưu độ phức tạp thời gian/bộ nhớ (DP, đồ thị, cấu trúc dữ liệu) không?',
+            criteria: {
+                true_description: 'Yêu cầu lập trình thuật toán có ràng buộc N/Q, tối ưu độ phức tạp, quy hoạch động, đồ thị hoặc xử lý biên phức tạp.',
+                false_description: 'Không phải bài lập trình thuật toán phức tạp.'
+            }
+        };
+
+        questions.requires_strict_math_precision = {
+            type: 'noul',
+            instructions: 'Đề bài có đòi hỏi độ chính xác tính toán/biến đổi ký hiệu nghiêm ngặt (đại số nhiều bước, hệ phương trình, hóa học bảo toàn, vật lý nhiều công thức) dễ sai số nếu dùng mô hình nhỏ không?',
+            criteria: {
+                true_description: 'Nhiều bước biến đổi đại số/hình học/lượng giác/tích phân/bảo toàn mol-e hoặc chứng minh dễ nhầm dấu.',
+                false_description: 'Lý thuyết thuần túy, nhận biết hoặc thay số 1 bước đơn giản.'
+            }
+        };
     }
 
     if (imageParts.length > 0 || totalImageCount > 0) {
@@ -555,11 +624,11 @@ export function extractRubricScore(entry, maxIndex = 3) {
 }
 
 /**
- * Bộ chọn mô hình hiệu chỉnh đa tín hiệu (4-Stage Calibrated Ensemble):
+ * Bộ chọn mô hình hiệu chỉnh đa tín hiệu (Gemini Decision 2 Calibrated Ensemble):
  * - Ánh xạ song ánh semanticKey <-> tierKey để UI & telemetry giữ nguyên tên tier chuẩn.
- * - Kết hợp phân phối `choice`, thang điểm liên tục `score` (`difficulty_rubric`) và 4 bộ dò `noul`.
- * - Ngăn đẩy oan câu hỏi nhẹ/trực tiếp lên bậc đắt khi tất cả cảm biến đều đồng thuận ít rủi ro.
- * - Tự động bảo vệ bài khó / bẫy tư duy / nhiều ý nhảy đúng bậc mạnh.
+ * - Kết hợp phân phối `choice`, thang điểm `score` (kèm spread-aware confidence), Shannon entropy
+ *   và các cảm biến `noul` (deep, trivial, multi-part, code/algorithm, strict math precision, visual).
+ * - Hỗ trợ 4 chế độ calibrationMode: 'balanced' (mặc định), 'strict_choice', 'accuracy_first', 'cost_saver'.
  */
 export function selectRoutedModel({
     decisionResult = {},
@@ -567,6 +636,15 @@ export function selectRoutedModel({
     autoRouterCfg = DEFAULT_AUTO_ROUTER_CONFIG,
     defaultCandidate = null
 } = {}) {
+    const emptyDiagnostics = {
+        rubricConfidence: null,
+        codeScore: null,
+        precisionScore: null,
+        decisionEntropy: null,
+        calibrationMode: normalizeAutoRouterConfig(autoRouterCfg).calibrationMode,
+        calibrationApplied: false
+    };
+
     if (!candidates.length) {
         return {
             selectedCandidate: defaultCandidate,
@@ -580,6 +658,7 @@ export function selectRoutedModel({
             multiScore: null,
             fusedDifficulty: null,
             decisionMargin: null,
+            ...emptyDiagnostics,
             reason: 'no_candidates'
         };
     }
@@ -628,9 +707,14 @@ export function selectRoutedModel({
     }
 
     const rubricScore = extractRubricScore(answers?.difficulty_rubric, 3);
+    const rubricConfidence = (typeof answers?.difficulty_rubric?.confidence === 'number' && Number.isFinite(answers.difficulty_rubric.confidence))
+        ? clamp01(answers.difficulty_rubric.confidence)
+        : null;
     const trivialScore = extractNoulScore(answers?.is_trivial_or_direct);
     const multiScore = extractNoulScore(answers?.is_multi_part_or_long);
     const deepScore = extractNoulScore(answers?.deep_reasoning_needed);
+    const codeScore = extractNoulScore(answers?.is_code_or_algorithm);
+    const precisionScore = extractNoulScore(answers?.requires_strict_math_precision);
     const visualScore = extractNoulScore(answers?.visual_complexity);
 
     const defaultIdxFound = defaultCandidate
@@ -651,11 +735,17 @@ export function selectRoutedModel({
             multiScore,
             fusedDifficulty: null,
             decisionMargin: null,
+            rubricConfidence,
+            codeScore,
+            precisionScore,
+            decisionEntropy: null,
+            calibrationMode: cfg.calibrationMode,
+            calibrationApplied: false,
             reason: 'invalid_choice_fallback'
         };
     }
 
-    // Mảng xác suất chuẩn hóa [p_0, ..., p_{K-1}] cho tính toán toán học
+    // Mảng xác suất chuẩn hóa [p_0, ..., p_{K-1}]
     const probs = candidates.map(c => Math.max(0, Number(canonicalProbabilities[c.tierKey]) || 0));
     const probSum = probs.reduce((acc, x) => acc + x, 0);
     if (probSum > 0) {
@@ -669,6 +759,13 @@ export function selectRoutedModel({
     const top2Prob = otherProbs.length ? Math.max(...otherProbs) : 0;
     const decisionMargin = Math.round((top1Prob - top2Prob) * 1000) / 1000;
 
+    // Shannon entropy chuẩn hóa [0..1]: càng gần 1 mô hình càng phân vân giữa nhiều bậc
+    let decisionEntropy = 0;
+    if (candidates.length > 1) {
+        const rawEntropy = probs.reduce((acc, p) => (p > 1e-9 ? acc - p * Math.log(p) : acc), 0);
+        decisionEntropy = Math.round(clamp01(rawEntropy / Math.log(candidates.length)) * 1000) / 1000;
+    }
+
     const levels = candidates.map((c, i) => (
         typeof c.canonicalLevel === 'number' && Number.isFinite(c.canonicalLevel)
             ? c.canonicalLevel
@@ -676,19 +773,24 @@ export function selectRoutedModel({
     ));
     const choiceExpected = probs.reduce((acc, p, i) => acc + p * levels[i], 0);
 
-    const hasRichSignals = rubricScore !== null || trivialScore !== null || multiScore !== null;
+    const hasRichSignals = rubricScore !== null || trivialScore !== null || multiScore !== null || codeScore !== null || precisionScore !== null;
     let atomicLevel = null;
     if (hasRichSignals) {
         const tVal = trivialScore !== null ? trivialScore : (deepScore !== null ? Math.max(0.05, 0.85 - deepScore) : 0.5);
         const rVal = deepScore !== null ? deepScore : 0.25;
         const mVal = multiScore !== null ? multiScore : 0.20;
+        const pVal = precisionScore !== null ? precisionScore : 0.0;
+        const cVal = codeScore !== null ? codeScore : 0.0;
         const vVal = visualScore !== null ? visualScore : 0.0;
-        atomicLevel = Math.min(3, Math.max(0, 0.90 * (1 - tVal) + 1.10 * rVal + 0.65 * mVal + 0.55 * vVal));
+        atomicLevel = Math.min(3, Math.max(0, 0.78 * (1 - tVal) + 0.95 * rVal + 0.50 * mVal + 0.45 * vVal + 0.42 * pVal + 0.38 * cVal));
     }
 
     let fusedDifficulty = null;
     if (rubricScore !== null && atomicLevel !== null) {
-        fusedDifficulty = 0.38 * choiceExpected + 0.37 * rubricScore + 0.25 * atomicLevel;
+        const rubW = rubricConfidence !== null ? (0.28 + 0.14 * rubricConfidence) : 0.37;
+        const choiceW = 0.38;
+        const atomW = Math.max(0.15, 1 - rubW - choiceW);
+        fusedDifficulty = choiceW * choiceExpected + rubW * rubricScore + atomW * atomicLevel;
     } else if (rubricScore !== null) {
         fusedDifficulty = 0.50 * choiceExpected + 0.50 * rubricScore;
     } else if (atomicLevel !== null) {
@@ -700,8 +802,54 @@ export function selectRoutedModel({
 
     let chosenIdx = matchedIdx;
     let reason = 'choice_accepted';
+    let calibrationApplied = false;
 
-    if (confidence !== null && confidence < cfg.confidenceThreshold) {
+    const isLowConf = confidence !== null && confidence < cfg.confidenceThreshold;
+    const isAmbiguous = isLowConf || (decisionEntropy >= 0.74 && decisionMargin < 0.22);
+    const strongHardSignal = (deepScore !== null && deepScore >= 0.78)
+        || (precisionScore !== null && precisionScore >= 0.80)
+        || (codeScore !== null && codeScore >= 0.80);
+    const strongTrivialSignal = (trivialScore !== null && trivialScore >= 0.72)
+        && (deepScore === null || deepScore <= 0.22)
+        && (precisionScore === null || precisionScore <= 0.35)
+        && (codeScore === null || codeScore <= 0.35);
+
+    if (cfg.calibrationMode === 'cost_saver') {
+        const mildTrivial = (trivialScore !== null && trivialScore >= 0.62)
+            && (deepScore === null || deepScore <= 0.30)
+            && (precisionScore === null || precisionScore <= 0.40)
+            && (rubricScore === null || rubricScore <= 0.85);
+        if (chosenIdx > 0 && mildTrivial && probs[chosenIdx - 1] >= 0.18) {
+            chosenIdx -= 1;
+            reason = 'decision2_cost_saver_downgrade';
+            calibrationApplied = true;
+        }
+    } else if (cfg.calibrationMode === 'accuracy_first') {
+        const hardNeed = strongHardSignal || (visualScore !== null && visualScore >= 0.80);
+        if (chosenIdx < candidates.length - 1 && hardNeed && (fusedDifficulty !== null && fusedDifficulty >= levels[chosenIdx] + 0.65)) {
+            chosenIdx += 1;
+            reason = 'decision2_accuracy_upgrade';
+            calibrationApplied = true;
+        } else if (isAmbiguous && chosenIdx < candidates.length - 1 && probs[chosenIdx + 1] >= 0.22 && (deepScore ?? 0) >= 0.55) {
+            chosenIdx += 1;
+            reason = 'decision2_accuracy_ambiguous_upgrade';
+            calibrationApplied = true;
+        }
+    } else if (cfg.calibrationMode === 'balanced' && isAmbiguous) {
+        // Chỉ hiệu chỉnh khi Decision 2 phân vân (confidence thấp hoặc entropy cao + margin hẹp)
+        const candidateDiff = fusedDifficulty !== null ? fusedDifficulty - levels[chosenIdx] : 0;
+        if (chosenIdx > 0 && strongTrivialSignal && (rubricScore === null || rubricScore <= 0.65) && probs[chosenIdx - 1] >= 0.25) {
+            chosenIdx -= 1;
+            reason = 'decision2_balanced_downgrade_trivial';
+            calibrationApplied = true;
+        } else if (chosenIdx < candidates.length - 1 && strongHardSignal && candidateDiff >= 0.75 && (rubricScore === null || rubricScore >= 1.85)) {
+            chosenIdx += 1;
+            reason = 'decision2_balanced_upgrade_hard';
+            calibrationApplied = true;
+        }
+    }
+
+    if (!calibrationApplied && isLowConf) {
         if (cfg.uncertainStrategy === 'keep_profile') {
             chosenIdx = safeDefaultIdx;
             reason = 'low_confidence_keep_profile';
@@ -722,6 +870,12 @@ export function selectRoutedModel({
         multiScore,
         fusedDifficulty,
         decisionMargin,
+        rubricConfidence,
+        codeScore,
+        precisionScore,
+        decisionEntropy,
+        calibrationMode: cfg.calibrationMode,
+        calibrationApplied,
         reason
     };
 }
@@ -769,7 +923,7 @@ function isTimeoutErr(err) {
 }
 
 /**
- * Thực hiện gọi `gemini-decision-1` để chọn mô hình tối ưu trong tập `candidates`.
+ * Thực hiện gọi `gemini-decision-2` để chọn mô hình tối ưu trong tập `candidates`.
  * Luôn trả về `{ routed: false, ... }` thay vì ném lỗi để luồng giải bài Fail-Open an toàn.
  */
 export async function routeWithDecisionModel(env, {
@@ -931,9 +1085,26 @@ export async function routeWithDecisionModel(env, {
             defaultCandidate: defaultCandidate || candidates[0]
         });
 
+        // Gemini Decision 2 trả `parsed.usage` (`total_input_tokens`, `total_output_tokens`, `total_tokens`),
+        // đồng thời vẫn giữ tương thích ngược với `parsed.usageMetadata`.
+        const d2Usage = parsed?.usage;
         const um = parsed?.usageMetadata;
         let routerUsage = null;
-        if (um && typeof um === 'object') {
+        if (d2Usage && typeof d2Usage === 'object') {
+            const inTok = Math.max(0, parseInt(d2Usage.total_input_tokens ?? d2Usage.prompt_tokens, 10) || 0);
+            const outTok = Math.max(0, parseInt(d2Usage.total_output_tokens ?? d2Usage.completion_tokens, 10) || 0);
+            const totTok = Math.max(0, parseInt(d2Usage.total_tokens, 10) || 0) || (inTok + outTok);
+            if (inTok > 0 || outTok > 0 || totTok > 0) {
+                routerUsage = {
+                    inputTokens: inTok,
+                    outputTokens: outTok,
+                    candidatesTokens: outTok,
+                    thoughtsTokens: 0,
+                    totalTokens: totTok,
+                    hasTokenUsage: true
+                };
+            }
+        } else if (um && typeof um === 'object') {
             const inTok = Math.max(0, parseInt(um.promptTokenCount, 10) || 0);
             const candTok = Math.max(0, parseInt(um.candidatesTokenCount, 10) || 0);
             const thTok = Math.max(0, parseInt(um.thoughtsTokenCount, 10) || 0);

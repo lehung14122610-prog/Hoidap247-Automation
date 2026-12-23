@@ -224,7 +224,8 @@ export let aiModelsConfig = {
     'gemini-3.5-flash-lite': { provider: 'gemini', label: '⚡ Gemini 3.5 Flash Lite', enabled: true, freeAccess: true },
     'gemini-3.6-flash': { provider: 'gemini', label: '🚀 Gemini 3.6 Flash', enabled: true, freeAccess: false },
     'gemini-3.8-flash': { provider: 'gemini', label: '🚀 Gemini 3.8 Flash', enabled: true, freeAccess: false },
-    'gemini-4-hydrogen': { provider: 'gemini', label: '⚛️ Gemini 4 Hydrogen', enabled: true, freeAccess: false }
+    'gemini-4-hydrogen': { provider: 'gemini', label: '⚛️ Gemini 4 Hydrogen', enabled: true, freeAccess: false },
+    'gemini-helium': { provider: 'gemini', label: '🎈 Gemini Helium', enabled: true, freeAccess: false }
 };
 
 export let louisagaMode = false;
@@ -319,10 +320,37 @@ export const LOUISAGA_PROFILES = {
 export let louisagaAdvancedMode = false;
 export let louisagaReasoningAdvance = false;
 export let louisagaAutoRouterMode = false;
+export let louisagaDirectModel = null; // { id, provider, name, providerLabel, brand } | null
 
 export function setLouisagaAdvancedMode(val) { louisagaAdvancedMode = val; }
 export function setLouisagaReasoningAdvance(val) { louisagaReasoningAdvance = val; }
 export function setLouisagaAutoRouterMode(val) { louisagaAutoRouterMode = Boolean(val); }
+export function setLouisagaDirectModel(val) {
+    if (val && typeof val === 'object' && val.id) {
+        louisagaDirectModel = {
+            id: String(val.id).trim(),
+            provider: String(val.provider || '').trim(),
+            name: String(val.name || val.id).trim(),
+            providerLabel: String(val.providerLabel || val.provider || '').trim(),
+            brand: String(val.brand || '').trim()
+        };
+    } else {
+        louisagaDirectModel = null;
+    }
+}
+
+export function isStaffUser(user) {
+    if (!user) return false;
+    if (typeof window !== 'undefined' && window.__extUserStaff === false) return false;
+    const role = String(user.role || '').toLowerCase();
+    return Boolean(
+        role === 'admin' ||
+        role === 'superadmin' ||
+        role === 'contributor' ||
+        role === 'ctv' ||
+        user.email === EXT_ADMIN_EMAIL
+    );
+}
 
 export function isAutoRouterAvailableForUser(user) {
     const cfg = cloudConfig.betaAutoRouter;
@@ -359,6 +387,7 @@ export function resolveLouisagaProfile(hasImages = false, isPro = false) {
 
 export function getAbstractModelName(modelId) {
     if (!modelId) return 'AI';
+    if (modelId.includes('gemini-helium') || modelId.includes('helium')) return 'AI Reasoning Ultra';
     if (modelId.includes('gemini-4-hydrogen') || modelId.includes('hydrogen')) return 'AI Reasoning Ultra';
     if (modelId.includes('gemini-3.8-flash')) return 'AI Reasoning Ultra';
     if (modelId.includes('gemini-3.6-flash')) return 'AI Reasoning Pro';

@@ -7,6 +7,7 @@
 import {
     BACKEND_SERVER_URL,
     EXT_ADMIN_EMAIL,
+    isStaffUser,
     extractHoidap247UsernameFromPage,
     saveHoidap247Username
 } from '../core/config.js';
@@ -159,7 +160,7 @@ export async function solveWithBackend(payload) {
                         continue;
                     }
                 }
-                const isPrivileged = extUser?.isUncapped || extUser?.role === 'admin' || extUser?.role === 'superadmin' || extUser?.role === 'contributor' || extUser?.role === 'ctv' || extUser?.email === EXT_ADMIN_EMAIL;
+                const isPrivileged = isStaffUser(extUser) || extUser?.isUncapped;
                 const errDetail = data.error || (isPrivileged ? `Lỗi AI Server (HTTP ${res.status})` : 'Không thể kết nối AI. Vui lòng thử lại sau.');
                 const err = new Error(errDetail);
                 err.status = res.status;
@@ -200,15 +201,16 @@ export async function solveWithBackend(payload) {
                                         logTerminal('info', '🧠 AI đang suy luận chuyên sâu...');
                                     }
                                 } else if (evt.type === 'router') {
-                                    const isAdminOnly = extUser?.role === 'admin' || extUser?.role === 'superadmin';
-                                    const suffix = (isAdminOnly && evt.model) ? ` [${evt.model} • ${evt.latencyMs || 0}ms]` : '';
+                                    const isStaff = isStaffUser(extUser);
+                                    const modelLabel = evt.modelName || evt.model || '';
+                                    const suffix = (isStaff && modelLabel) ? ` [${modelLabel}${evt.modelProviderLabel ? ` (${evt.modelProviderLabel})` : ''} • ${evt.latencyMs || 0}ms]` : '';
                                     logTerminal('info', `${evt.message || '🧠 Auto đã tối ưu mô hình'}${suffix}`);
                                 } else if (evt.type === 'failover') {
                                     logTerminal('warn', `⚠️ ${evt.message || 'Đang chuyển mô hình...'}`);
                                 } else if (evt.type === 'done') {
                                     finalData = evt;
                                 } else if (evt.type === 'error') {
-                                    const isPrivileged = extUser?.isUncapped || extUser?.role === 'admin' || extUser?.role === 'superadmin' || extUser?.role === 'contributor' || extUser?.role === 'ctv' || extUser?.email === EXT_ADMIN_EMAIL;
+                                    const isPrivileged = isStaffUser(extUser) || extUser?.isUncapped;
                                     const err = new Error(isPrivileged ? (evt.detailedError || evt.error) : (evt.error || 'Không thể kết nối AI. Vui lòng thử lại sau.'));
                                     err.status = evt.status;
                                     err.quotaExceeded = evt.quotaExceeded;

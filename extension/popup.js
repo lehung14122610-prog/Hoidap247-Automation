@@ -16,6 +16,7 @@ import {
     louisagaReasoningAdvance,
     setLouisagaReasoningAdvance,
     setLouisagaAutoRouterMode,
+    setLouisagaDirectModel,
     getHoidap247UsernameFromActiveTab,
     saveHoidap247Username,
     serverApiKey,
@@ -1122,7 +1123,7 @@ async function initApp() {
         'sfSkipMultiChoice', 'sfOnlyMultiChoice', 'sfShort', 'sfLong',
         'sfLinks', 'sfEnglish', 'sfCode', 'sfImageOnly', 'sfOnlyImage',
         'sfMinWords', 'sfMaxWords',
-        'louisagaAdvancedMode', 'louisagaReasoningAdvance', 'louisagaAutoRouterMode', 'customPrompt', 'submitSpeed', 'bypassComment',
+        'louisagaAdvancedMode', 'louisagaReasoningAdvance', 'louisagaAutoRouterMode', 'louisagaDirectModel', 'customPrompt', 'submitSpeed', 'bypassComment',
         'geometryDrawEnabled', 'geometryDrawMode', 'geometryInsertPos', 'extBetaGeometryDraw', 'extBetaAutoRouter', 'extFeaturesLock'
     ], (data) => {
         if (data.extBetaGeometryDraw) {
@@ -1162,6 +1163,7 @@ async function initApp() {
         if (data.louisagaAdvancedMode !== undefined) setLouisagaAdvancedMode(data.louisagaAdvancedMode);
         if (data.louisagaReasoningAdvance !== undefined) setLouisagaReasoningAdvance(data.louisagaReasoningAdvance);
         if (data.louisagaAutoRouterMode !== undefined) setLouisagaAutoRouterMode(data.louisagaAutoRouterMode);
+        if (data.louisagaDirectModel !== undefined) setLouisagaDirectModel(data.louisagaDirectModel);
         updateModelDropdown(extUser, isRunning, isVoteRunning, isDailyQuizRunning);
 
         const sfKw = document.getElementById('smartFilterKeywords');

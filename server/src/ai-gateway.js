@@ -12,7 +12,32 @@ import { callCoordinator } from './metrics-coordinator.js';
 import { getAutoRouterConfig, getConfig, getAiGatewayUrl, getModelLimits, getPlanQuotas } from './lib/config-service.js';
 import { buildAllowedCandidates, isAutoRouterPermittedForUser, routeWithDecisionModel } from './lib/decision-router.js';
 import { buildUsageBarSummary, computeModelCreditCost, computeQuestionUsageCost, enforceQuota, getUsage, getSharedUsage, incrementUsage, isEffectivePro } from './lib/quota-service.js';
-import { buildFailoverChain, computeDeployCostUsd, computeProviderCostUsd, getIntellavusModelSpec, getModelProvider, isDollarQuotaProvider, limitsFor, resolveDeployReasoningEffort, resolveIntellavusThinkingParams, resolveModelFromConfig, resolveThinkingLevel, ADVANCED_PROFILES, REASONING_PROFILES, isSafeModelName } from './lib/models.js';
+import {
+    ALL_PROVIDERS,
+    BEEKNOEE_DEFAULT_KEY_BUDGET_VND,
+    IFM_DEFAULT_TPD,
+    PROVIDER_LABELS,
+    buildFailoverChain,
+    computeDeployCostUsd,
+    computeProviderCostUsd,
+    computeProviderCostVnd,
+    getAnyModelSpec,
+    getIntellavusModelSpec,
+    getModelDisplayMeta,
+    getModelProvider,
+    isBeeknoeeFreeModel,
+    isDollarQuotaProvider,
+    isOpenAiCompatibleProvider,
+    isVndQuotaProvider,
+    limitsFor,
+    resolveDeployReasoningEffort,
+    resolveIntellavusThinkingParams,
+    resolveModelFromConfig,
+    resolveThinkingLevel,
+    ADVANCED_PROFILES,
+    REASONING_PROFILES,
+    isSafeModelName
+} from './lib/models.js';
 import { buildSolvePrompts, extractAndStripGeometryTrigger, formatAnswer, resolvePrompts } from './lib/prompts.js';
 import {
     COMPACT_SGK_PROMPT,
@@ -322,7 +347,60 @@ export const INTELLAVUS_API_ENDPOINTS = [
     'https://intellavus.com/api/v1/gateway/chat/completions'
 ];
 
-/** Dựng body request chuẩn OpenAI Chat Completions cho Deploy Models (thuần hàm → test được). */
+export const GROQ_API_ENDPOINTS = [
+    'https://api.groq.com/openai/v1/chat/completions'
+];
+
+export const OPENROUTER_API_ENDPOINTS = [
+    'https://openrouter.ai/api/v1/chat/completions'
+];
+
+export const BEEKNOEE_API_ENDPOINTS = [
+    'https://platform.beeknoee.com/v1/chat/completions',
+    'https://platform.beeknoee.com/api/v1/chat/completions'
+];
+
+export const IFM_API_ENDPOINTS = [
+    'https://api.ifm.ai/v1/chat/completions'
+];
+
+const OPENAI_PROVIDER_CONFIG = {
+    deploy: {
+        label: 'Deploy',
+        endpoints: DEPLOY_API_ENDPOINTS,
+        extraHeaders: {}
+    },
+    intellavus: {
+        label: 'Intellavus',
+        endpoints: INTELLAVUS_API_ENDPOINTS,
+        extraHeaders: {}
+    },
+    groq: {
+        label: 'Groq Cloud',
+        endpoints: GROQ_API_ENDPOINTS,
+        extraHeaders: {}
+    },
+    openrouter: {
+        label: 'OpenRouter',
+        endpoints: OPENROUTER_API_ENDPOINTS,
+        extraHeaders: {
+            'HTTP-Referer': 'https://hoidap247automation.netlify.app',
+            'X-Title': 'Hoidap247 Automation'
+        }
+    },
+    beeknoee: {
+        label: 'Beeknoee',
+        endpoints: BEEKNOEE_API_ENDPOINTS,
+        extraHeaders: {}
+    },
+    ifm: {
+        label: 'IFM',
+        endpoints: IFM_API_ENDPOINTS,
+        extraHeaders: {}
+    }
+};
+
+/** Dựng body request chuẩn OpenAI Chat Completions cho Deploy / Groq / OpenRouter / Beeknoee (thuần hàm → test được). */
 export function buildDeployBody({
     model,
     systemInstruction = '',
@@ -339,7 +417,7 @@ export function buildDeployBody({
     if (typeof systemInstruction === 'string' && systemInstruction.trim()) {
         messages.push({ role: 'system', content: systemInstruction.trim() });
     }
-    const spec = getIntellavusModelSpec(model);
+    const spec = getAnyModelSpec(model);
     const supportsVision = spec ? spec.multimodal !== false : true;
     const validImages = supportsVision && Array.isArray(images)
         ? images.filter(img => img && typeof img.data === 'string' && img.data.length > 20)
@@ -359,7 +437,7 @@ export function buildDeployBody({
     }
 
     const body = {
-        model,
+        model: spec?.apiModel || model,
         messages,
         reasoning_effort: resolveDeployReasoningEffort(thinkingLevel, model),
         max_tokens: 16384
@@ -424,7 +502,7 @@ export function buildIntellavusBody({
 
     const thinkingParams = resolveIntellavusThinkingParams(thinkingLevel, model);
     const body = {
-        model,
+        model: spec?.apiModel || model,
         messages,
         ...thinkingParams,
         max_tokens: 16384
@@ -485,14 +563,19 @@ export function extractOpenAiUsageMetadata(usage) {
     };
 }
 
-/** Phân loại lỗi upstream cho Deploy Models & Intellavus (402/405 hết tiền, 429 RPM, 401/403 key lỗi). */
+/** Phân loại lỗi upstream cho các nhà cung cấp OpenAI-compatible (402/405 hết tiền, 429 RPD/RPM, 401/403 key lỗi). */
 export function classifyDeployError(error) {
     const status = Number(error?.status || 0);
     const msg = `${error?.message || ''} ${JSON.stringify(error?.errorDetails || {})}`;
-    if (status === 402 || status === 405 || /paused|out of (balance|credit)|insufficient.*(balance|credit|fund|quota)|payment required|billing|arrearage|余额不足|欠费/i.test(msg)) {
+    if (status === 402 || status === 405 || /paused|out of (balance|credit)|insufficient.*(balance|credit|fund|quota)|payment required|billing|arrearage|hết tiền|hết số dư|không đủ số dư|余额不足|欠费/i.test(msg)) {
         return 'out-of-balance';
     }
-    if (status === 429) return 'rpm';
+    if (status === 429) {
+        if (/per_day|per day|daily|free-models-per-day|requests per day|tokens per day|\brpd\b|\btpd\b/i.test(msg)) {
+            return 'rpd';
+        }
+        return 'rpm';
+    }
     if (status === 401 || status === 403 || /invalid or expired token|unauthorized|invalid_api_key|invalid api key|authentication_error|未登录|登录已过期/i.test(msg)) {
         return 'invalid-key';
     }
@@ -651,7 +734,7 @@ async function readDeployStream(res, onChunk) {
     return { answer: finalAnswer, thoughts: allThoughts, usage };
 }
 
-/** Gọi OpenAI-compatible endpoint (dùng chung cho Deploy Models & Intellavus). */
+/** Gọi OpenAI-compatible endpoint (dùng chung cho Deploy Models, Intellavus, Groq Cloud, OpenRouter & Beeknoee). */
 export async function callDeploy({
     model,
     key,
@@ -674,8 +757,9 @@ export async function callDeploy({
 }) {
     if (!isSafeModelName(model)) throw upstreamError('Tên model không hợp lệ.', 400);
     const isIntellavus = provider === 'intellavus';
-    const providerLabel = isIntellavus ? 'Intellavus' : 'Deploy';
-    const endpoints = isIntellavus ? INTELLAVUS_API_ENDPOINTS : DEPLOY_API_ENDPOINTS;
+    const provCfg = OPENAI_PROVIDER_CONFIG[provider] || OPENAI_PROVIDER_CONFIG.deploy;
+    const providerLabel = provCfg.label;
+    const endpoints = provCfg.endpoints;
     const body = isIntellavus
         ? buildIntellavusBody({
             model, systemInstruction, userPrompt, images, thinkingLevel,
@@ -688,6 +772,7 @@ export async function callDeploy({
     const headers = {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${key}`,
+        ...(provCfg.extraHeaders || {}),
         ...(stream ? { 'Accept': 'text/event-stream' } : { 'Accept': 'application/json' })
     };
 
@@ -746,7 +831,7 @@ export async function callDeploy({
                 const msg = errPreview?.error?.message || errPreview?.message || `${providerLabel} API error ${res.status}`;
                 lastError = upstreamError(msg, res.status, endpoint, errPreview?.error || errPreview);
                 const needsStreamForThinking = !effectiveStream && /only support stream|non-streaming|stream.*enable_thinking|enable_thinking.*stream/i.test(msg);
-                const isParamErr = needsStreamForThinking || /\b(reasoning_effort|enable_thinking|thinking_budget|thinking|stream_options|response_format|max_tokens|unknown|extra_forbidden|invalid|unsupported)\b/i.test(msg);
+                const isParamErr = needsStreamForThinking || /\b(reasoning_effort|enable_thinking|thinking_budget|thinking|stream_options|response_format|max_tokens|unknown|extra_forbidden|unrecognized|not support|does not support|invalid|unsupported)\b/i.test(msg);
                 if (isParamErr && budget.used < budget.max && !(hasFallback && !allowKeyRotation && budget.used >= budget.max - 1)) {
                     if (needsStreamForThinking) {
                         effectiveStream = true;
@@ -832,55 +917,67 @@ export function callIntellavus(opts) {
  * - Lỗi HTTP/quota/hết tiền: xoay tối đa 5 API key khác nhau trên cùng model (trừ Điểm danh tối đa 3 lượt) rồi mới fallback theo cấu hình.
  * - Nếu model quá thời gian (timeout > 200s): ngắt sạch, không lặp qua 5 key, chuyển thẳng sang model cứu hộ nhanh.
  */
-export async function runAi(env, { models, keys = [], deployKeys = [], intellavusKeys = [], limitsTable, profile, systemInstruction, userPrompt, images, gatewayUrl, stream = false, onChunk = null, privileged = false, buildBody = null, responseFormatJson = false, includeThoughts = false, timeoutMs = 0, isAttendance = false, customGeminiModels = [], temperature, topP, maxOutputTokens }) {
+export async function runAi(env, { models, keys = [], deployKeys = [], intellavusKeys = [], groqKeys = [], openrouterKeys = [], beeknoeeKeys = [], ifmKeys = [], limitsTable, profile, systemInstruction, userPrompt, images, gatewayUrl, stream = false, onChunk = null, privileged = false, buildBody = null, responseFormatJson = false, includeThoughts = false, timeoutMs = 0, isAttendance = false, customGeminiModels = [], temperature, topP, maxOutputTokens }) {
     const attendanceMode = Boolean(isAttendance || profile === 'attendance' || profile === 'dailyQuiz');
-    const geminiPool = [];
-    const deployPool = [];
-    const intellavusPool = [];
+    const pools = {
+        gemini: [],
+        deploy: [],
+        intellavus: [],
+        groq: [],
+        openrouter: [],
+        beeknoee: [],
+        ifm: []
+    };
+    const pushKeyToPool = (pool, entry, providerName) => {
+        if (!entry?.keyHash) return;
+        if (!pool.some(x => x.keyHash === entry.keyHash)) {
+            pool.push({ ...entry, provider: providerName });
+        }
+    };
     for (const k of (Array.isArray(keys) ? keys : [])) {
         if (!k?.keyHash) continue;
-        if (k.provider === 'deploy') deployPool.push(k);
-        else if (k.provider === 'intellavus') intellavusPool.push(k);
-        else geminiPool.push(k);
+        const prov = ALL_PROVIDERS.includes(k.provider) ? k.provider : 'gemini';
+        pushKeyToPool(pools[prov], k, prov);
     }
-    for (const k of (Array.isArray(deployKeys) ? deployKeys : [])) {
-        if (!k?.keyHash) continue;
-        if (!deployPool.some(x => x.keyHash === k.keyHash)) deployPool.push({ ...k, provider: 'deploy' });
-    }
-    for (const k of (Array.isArray(intellavusKeys) ? intellavusKeys : [])) {
-        if (!k?.keyHash) continue;
-        if (!intellavusPool.some(x => x.keyHash === k.keyHash)) intellavusPool.push({ ...k, provider: 'intellavus' });
-    }
+    for (const k of (Array.isArray(deployKeys) ? deployKeys : [])) pushKeyToPool(pools.deploy, k, 'deploy');
+    for (const k of (Array.isArray(intellavusKeys) ? intellavusKeys : [])) pushKeyToPool(pools.intellavus, k, 'intellavus');
+    for (const k of (Array.isArray(groqKeys) ? groqKeys : [])) pushKeyToPool(pools.groq, k, 'groq');
+    for (const k of (Array.isArray(openrouterKeys) ? openrouterKeys : [])) pushKeyToPool(pools.openrouter, k, 'openrouter');
+    for (const k of (Array.isArray(beeknoeeKeys) ? beeknoeeKeys : [])) pushKeyToPool(pools.beeknoee, k, 'beeknoee');
+    for (const k of (Array.isArray(ifmKeys) ? ifmKeys : [])) pushKeyToPool(pools.ifm, k, 'ifm');
 
     const maxBudget = attendanceMode
         ? MAX_UPSTREAM_CALLS
         : Math.max(MAX_UPSTREAM_CALLS, Math.min(MAX_NON_ATTENDANCE_CALLS, Math.max(1, models.length) * MAX_KEYS_PER_MODEL + 2));
     const budget = { used: 0, max: maxBudget };
     let last = null;
+    const TIMEOUT_RESCUE_MODEL = pools.gemini.length > 0
+        ? { model: 'gemini-3.5-flash-lite', thinkingLevel: 'high', provider: 'gemini' }
+        : (pools.groq.length > 0
+            ? { model: 'qwen/qwen3.8-27b', thinkingLevel: 'low', provider: 'groq' }
+            : (pools.deploy.length > 0
+                ? { model: 'zai-org/glm-5.3-flash', thinkingLevel: 'low', provider: 'deploy' }
+                : (pools.beeknoee.length > 0
+                    ? { model: 'bee-tok/deepseek-v4.1-flash-1214', thinkingLevel: 'low', provider: 'beeknoee' }
+                    : (pools.intellavus.length > 0
+                        ? { model: 'qwen3.5-flash', thinkingLevel: 'low', provider: 'intellavus' }
+                        : { model: 'nvidia/nemotron-3.5-super-vl:free', thinkingLevel: 'low', provider: 'openrouter' }))));
     const effectiveTimeoutMs = timeoutMs > 0 ? timeoutMs : 200_000;
-    const TIMEOUT_RESCUE_MODEL = geminiPool.length > 0
-        ? { model: 'gemini-3.5-flash-lite', thinkingLevel: 'high' }
-        : (deployPool.length > 0
-            ? { model: 'zai-org/glm-5.3-flash', thinkingLevel: 'low' }
-            : { model: 'qwen3.5-flash', thinkingLevel: 'low' });
     const failoverHistory = [];
 
     async function executeModelAttempt(modelEntry, attemptIndex, hasMoreModels, attemptTimeoutMs) {
         if (!modelEntry?.model) return null;
         const { model, thinkingLevel, provider: forcedProvider } = modelEntry;
-        const provider = (forcedProvider === 'deploy' || forcedProvider === 'intellavus' || forcedProvider === 'gemini')
+        const provider = ALL_PROVIDERS.includes(forcedProvider)
             ? forcedProvider
             : getModelProvider(model, customGeminiModels);
-        const providerKeys = provider === 'deploy' ? deployPool : (provider === 'intellavus' ? intellavusPool : geminiPool);
+        const providerKeys = pools[provider] || pools.gemini;
+        const providerLabel = PROVIDER_LABELS[provider] || provider;
         if (!providerKeys.length) {
-            const noKeyErr = provider === 'deploy'
-                ? `Chưa cấu hình Deploy Models API Key nào cho model ${model}.`
-                : (provider === 'intellavus'
-                    ? `Chưa cấu hình Intellavus API Key nào cho model ${model}.`
-                    : `Chưa cấu hình Google AI Studio API Key nào cho model ${model}.`);
+            const noKeyErr = `Chưa cấu hình ${providerLabel} API Key nào cho model ${model}.`;
             last = { error: noKeyErr, status: 503 };
-            failoverHistory.push({ model, status: 503, error: noKeyErr });
-            return { ok: false, error: noKeyErr, status: 503 };
+            failoverHistory.push({ model, provider, status: 503, error: noKeyErr });
+            return { ok: false, provider, error: noKeyErr, status: 503 };
         }
 
         const keyByHash = new Map(providerKeys.map(k => [k.keyHash, k]));
@@ -891,6 +988,7 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
             ? ((attemptIndex === 0 && hasMoreModels && budget.max >= 2) ? (budget.max - 1) : budget.max)
             : budget.max;
         let keysTried = 0;
+        const allowZeroBalance = provider === 'beeknoee' ? isBeeknoeeFreeModel(model) : false;
         while ((attendanceMode || keysTried < maxKeysPerModel) && budget.used < attemptLimit) {
             if (!attendanceMode && keysTried > 0 && onChunk) {
                 await onChunk({
@@ -903,30 +1001,40 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
                 model,
                 rpm: limits.rpm,
                 rpd: limits.rpd,
+                tpd: limits.tpd || 0,
                 exclude,
-                provider
+                provider,
+                allowZeroBalance
             });
             if (!reservation.ok) {
                 const reasonText = reservation.reason === 'balance'
-                    ? 'hết số dư ($0.00)'
-                    : (reservation.reason === 'rpd' ? 'RPD (hết hạn mức ngày)' : (reservation.reason === 'rpm' ? 'RPM (quá tải phút)' : 'hoặc đang khoá'));
-                const resErr = `Tất cả key đều đang giới hạn ${reasonText} cho model ${model}.`;
-                failoverHistory.push({ model, status: reservation.reason === 'balance' ? 402 : 429, error: resErr });
-                return { ok: false, error: resErr, status: reservation.reason === 'balance' ? 402 : 429 };
+                    ? (isVndQuotaProvider(provider) ? 'hết số dư (0₫)' : 'hết số dư ($0.00)')
+                    : (reservation.reason === 'tpd'
+                        ? 'TPD (hết 30M token/ngày)'
+                        : (reservation.reason === 'invalid-key'
+                            ? 'bị khóa tạm do lỗi xác thực/401/403 trước đó (bấm Reset Cooldown để mở khóa)'
+                            : (reservation.reason === 'rpd' ? 'RPD (hết hạn mức ngày)' : (reservation.reason === 'rpm' ? 'RPM (quá tải phút)' : 'hoặc đang khoá'))));
+                const waitNote = reservation.retryAfterSec ? ` — thử lại sau ${reservation.retryAfterSec}s` : '';
+                const resErr = `Tất cả key ${providerLabel} đều đang giới hạn ${reasonText}${waitNote} cho model ${model}.`;
+                const resStatus = reservation.reason === 'balance' ? 402 : 429;
+                last = { error: resErr, status: resStatus };
+                failoverHistory.push({ model, provider, status: resStatus, error: resErr });
+                return { ok: false, provider, error: resErr, status: resStatus };
             }
             const { keyHash } = reservation;
             const keyEntry = keyByHash.get(keyHash);
             if (budget.used >= attemptLimit) {
                 await callCoordinator(env, 'settle', {
                     keyHash, model, profile, outcome: 'failure', provider,
-                    ...(isDollarQuotaProvider(provider) ? { budgetUsd: keyEntry?.initialBudgetUsd } : {})
+                    ...(isDollarQuotaProvider(provider) ? { budgetUsd: keyEntry?.initialBudgetUsd } : {}),
+                    ...(isVndQuotaProvider(provider) ? { budgetVnd: keyEntry?.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND } : {})
                 }).catch(() => { });
-                return { ok: false, error: last?.error || 'Không đủ ngân sách gọi mô hình.', status: last?.status, endpoint: last?.endpoint };
+                return { ok: false, provider, error: last?.error || 'Không đủ ngân sách gọi mô hình.', status: last?.status, endpoint: last?.endpoint };
             }
             keysTried += 1;
             try {
                 let result;
-                if (isDollarQuotaProvider(provider)) {
+                if (isOpenAiCompatibleProvider(provider)) {
                     result = await callDeploy({
                         model, key: keyEntry.key, systemInstruction, userPrompt, images, thinkingLevel,
                         temperature, topP, maxOutputTokens,
@@ -948,16 +1056,28 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
                     });
                 }
                 const costUsd = isDollarQuotaProvider(provider) ? computeProviderCostUsd(provider, model, result.usage) : 0;
-                return { ok: true, result, model, thinkingLevel, keyHash, provider, costUsd, budgetUsd: keyEntry?.initialBudgetUsd };
+                const costVnd = isVndQuotaProvider(provider) ? computeProviderCostVnd(provider, model, result.usage) : 0;
+                return {
+                    ok: true,
+                    result,
+                    model,
+                    thinkingLevel,
+                    keyHash,
+                    provider,
+                    costUsd,
+                    costVnd,
+                    budgetUsd: keyEntry?.initialBudgetUsd,
+                    budgetVnd: keyEntry?.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND
+                };
             } catch (error) {
                 const preservePriorError = Boolean(error.budgetExhausted && last?.error);
                 if (!preservePriorError) {
                     last = { error: error.message, status: error.status, endpoint: error.endpoint };
-                    failoverHistory.push({ model, status: error.status || 0, error: String(error.message || '').slice(0, 200) });
+                    failoverHistory.push({ model, provider, status: error.status || 0, error: String(error.message || '').slice(0, 200) });
                 }
                 console.warn(`[AI:${provider}] model=${model} key=${keyHash} status=${error.status || 'n/a'} keys=${keysTried}/${maxKeysPerModel} calls=${budget.used}/${budget.max}: ${error.message}`);
                 let outcome = 'failure';
-                if (isDollarQuotaProvider(provider)) {
+                if (isOpenAiCompatibleProvider(provider)) {
                     outcome = classifyDeployError(error);
                 } else {
                     if (error.status === 429) outcome = classifyRateLimit(error);
@@ -965,19 +1085,20 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
                 }
                 await callCoordinator(env, 'settle', {
                     keyHash, model, profile, outcome, rpd: limits.rpd, provider,
-                    ...(isDollarQuotaProvider(provider) ? { budgetUsd: keyEntry?.initialBudgetUsd } : {})
+                    ...(isDollarQuotaProvider(provider) ? { budgetUsd: keyEntry?.initialBudgetUsd } : {}),
+                    ...(isVndQuotaProvider(provider) ? { budgetVnd: keyEntry?.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND } : {})
                 }).catch(() => { });
-                if (error.blocked) return { ok: false, ...last, blocked: true, fatal: true };
-                if (error.budgetExhausted) return { ok: false, ...last, fatal: budget.used >= budget.max };
+                if (error.blocked) return { ok: false, provider, ...last, blocked: true, fatal: true };
+                if (error.budgetExhausted) return { ok: false, provider, ...last, fatal: budget.used >= budget.max };
                 // Quá thời gian suy luận: thoát ngay khỏi model này, không xoay tiếp 5 key × 200s
-                if (error.isTimeout) return { ok: false, ...last, isTimeout: true };
+                if (error.isTimeout) return { ok: false, provider, ...last, isTimeout: true };
                 // Ở chế độ điểm danh: thoát nhanh để tiết kiệm trong trần 3 lượt.
                 // Ở chế độ thường: PHẢI xoay hết tối đa 5 key khác nhau trước khi chuyển sang model dự phòng.
                 if (attendanceMode && (error.status === 400 || error.status === 404 || (error.status === 503 && hasMoreModels))) break;
                 exclude.push(keyHash);
             }
         }
-        return { ok: false, error: last?.error || 'Không có key khả dụng.', status: last?.status, endpoint: last?.endpoint };
+        return { ok: false, provider, error: last?.error || 'Không có key khả dụng.', status: last?.status, endpoint: last?.endpoint };
     }
 
     const queue = Array.isArray(models) ? [...models] : [];
@@ -987,8 +1108,10 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
 
     for (let index = 0; index < queue.length && budget.used < budget.max; index++) {
         const current = queue[index];
-        if (!current?.model || triedModels.has(current.model)) continue;
-        triedModels.add(current.model);
+        const currentProvider = ALL_PROVIDERS.includes(current?.provider) ? current.provider : getModelProvider(current?.model, customGeminiModels);
+        const dedupSig = `${currentProvider}:${String(current?.model || '').toLowerCase()}`;
+        if (!current?.model || triedModels.has(dedupSig)) continue;
+        triedModels.add(dedupSig);
 
         if (index > 0 && onChunk) {
             const msg = (rescueTriggered && current.model === TIMEOUT_RESCUE_MODEL.model)
@@ -1016,8 +1139,10 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
                 outcome: 'success',
                 provider: attempt.provider,
                 costUsd: attempt.costUsd || 0,
+                costVnd: attempt.costVnd || 0,
                 usage: attempt.result.usage || null,
-                ...(isDollarQuotaProvider(attempt.provider) ? { budgetUsd: attempt.budgetUsd } : {})
+                ...(isDollarQuotaProvider(attempt.provider) ? { budgetUsd: attempt.budgetUsd } : {}),
+                ...(isVndQuotaProvider(attempt.provider) ? { budgetVnd: attempt.budgetVnd } : {})
             });
             return {
                 success: true,
@@ -1026,6 +1151,7 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
                 usage: attempt.result.usage || null,
                 provider: attempt.provider,
                 costUsd: attempt.costUsd || 0,
+                costVnd: attempt.costVnd || 0,
                 model: attempt.model,
                 thinkingLevel: attempt.thinkingLevel,
                 keyHash: attempt.keyHash,
@@ -1039,6 +1165,7 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
         }
         failedStages.push({
             model: current.model,
+            provider: currentProvider,
             thinkingLevel: current.thinkingLevel,
             elapsedMs: stageElapsedMs,
             endedAt: Date.now(),
@@ -1058,7 +1185,8 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
                 failoverHistory
             };
         }
-        if (attempt?.isTimeout && !attendanceMode && current.model !== TIMEOUT_RESCUE_MODEL.model && !triedModels.has(TIMEOUT_RESCUE_MODEL.model)) {
+        const rescueSig = `${TIMEOUT_RESCUE_MODEL.provider}:${TIMEOUT_RESCUE_MODEL.model}`;
+        if (attempt?.isTimeout && !attendanceMode && dedupSig !== rescueSig && !triedModels.has(rescueSig)) {
             rescueTriggered = true;
             for (let j = queue.length - 1; j > index; j--) {
                 if (queue[j]?.model === TIMEOUT_RESCUE_MODEL.model) queue.splice(j, 1);
@@ -1068,7 +1196,7 @@ export async function runAi(env, { models, keys = [], deployKeys = [], intellavu
     }
     return {
         success: false,
-        error: last?.error || 'Không có key khả dụng.',
+        error: last?.error || failedStages[failedStages.length - 1]?.error || 'Không có key khả dụng.',
         status: last?.status,
         endpoint: last?.endpoint,
         calls: budget.used,
@@ -1168,6 +1296,7 @@ export async function recordAiCallLog(env, {
         const entryTs = Number(timestamp) > 0 ? Number(timestamp) : Date.now();
         const entryProvider = result?.provider || getModelProvider(result?.model);
         const entryCostUsd = Number(result?.costUsd) > 0 ? Number(Number(result.costUsd).toFixed(14)) : 0;
+        const entryCostVnd = Number(result?.costVnd) > 0 ? Number(Number(result.costVnd).toFixed(10)) : 0;
         const entry = {
             id: `call_${entryTs}_${Math.random().toString(36).slice(2, 7)}`,
             timestamp: entryTs,
@@ -1187,6 +1316,7 @@ export async function recordAiCallLog(env, {
             speculativeRaceWon: Boolean(result.speculativeRaceWon || speculativeRace),
             creditsCharged: cost,
             ...(entryCostUsd > 0 ? { costUsd: entryCostUsd } : {}),
+            ...(entryCostVnd > 0 ? { costVnd: entryCostVnd } : {}),
             imagesCount: imgCnt,
             hasDetail,
             ...(tokens ? { tokens } : {}),
@@ -1234,6 +1364,7 @@ export async function recordAiRunLogs(env, {
                 result: {
                     success: false,
                     model: st.model,
+                    provider: st.provider,
                     thinkingLevel: st.thinkingLevel || fallbackThinking,
                     error: st.error
                 },
@@ -1276,6 +1407,7 @@ export async function recordAiRunLogs(env, {
                 result: {
                     success: false,
                     model: st.model,
+                    provider: st.provider,
                     thinkingLevel: st.thinkingLevel || fallbackThinking,
                     error: st.error,
                     ...(i === stages.length - 1 && Array.isArray(result.failoverHistory) && result.failoverHistory.length
@@ -1316,10 +1448,51 @@ export async function recordAiRunLogs(env, {
     });
 }
 
+async function loadActiveKeyPools(env) {
+    const [geminiKeys, deployKeys, intellavusKeys, groqKeys, openrouterKeys, beeknoeeKeys, ifmKeys] = await Promise.all([
+        keyStore.getActive(env, 'gemini'),
+        keyStore.getActive(env, 'deploy'),
+        keyStore.getActive(env, 'intellavus'),
+        keyStore.getActive(env, 'groq'),
+        keyStore.getActive(env, 'openrouter'),
+        keyStore.getActive(env, 'beeknoee'),
+        keyStore.getActive(env, 'ifm')
+    ]);
+    const hasAnyKeys = Boolean(
+        geminiKeys.length || deployKeys.length || intellavusKeys.length ||
+        groqKeys.length || openrouterKeys.length || beeknoeeKeys.length || ifmKeys.length
+    );
+    return { geminiKeys, deployKeys, intellavusKeys, groqKeys, openrouterKeys, beeknoeeKeys, ifmKeys, hasAnyKeys };
+}
+
+function parseStaffDirectModel(body, config, isStaff) {
+    const raw = body?.directModel;
+    if (raw === undefined || raw === null || raw === '') return null;
+    if (!isStaff) {
+        throw new HttpError(403, 'Chỉ Admin và CTV mới được chọn trực tiếp mô hình.');
+    }
+    const obj = (raw && typeof raw === 'object') ? raw : { id: String(raw) };
+    const modelId = String(obj.id || obj.model || '').trim();
+    if (!isSafeModelName(modelId)) {
+        throw new HttpError(400, 'Tên mô hình chọn trực tiếp không hợp lệ.');
+    }
+    const rawProv = String(obj.provider || body?.directModelProvider || '').toLowerCase().trim();
+    const provider = ALL_PROVIDERS.includes(rawProv)
+        ? rawProv
+        : getModelProvider(modelId, config?.customGeminiModels);
+    const thinkingLevel = resolveThinkingLevel(
+        body?.thinkingLevel ?? body?.thinkingBudget ?? obj.thinkingLevel ?? 'high',
+        modelId,
+        config?.customGeminiModels
+    );
+    return { model: modelId, provider, thinkingLevel };
+}
+
 export async function handleSolve(request, env, ctx, user) {
     const solveStartMs = Date.now();
     const { roles, identity } = user;
-    const privileged = roles.isUncapped;
+    const isStaff = Boolean(roles.isAdmin || roles.isSuperAdmin || roles.isContributor);
+    const privileged = Boolean(roles.isUncapped || isStaff);
     const body = await readJson(request);
     let input;
     let currentTask = (body?.profile === 'attendance' || body?.profile === 'dailyQuiz' || body?.isQuiz === true) ? 'attendance' : 'solve';
@@ -1345,17 +1518,18 @@ export async function handleSolve(request, env, ctx, user) {
         const config = await getConfig(env).catch(() => ({}));
         const quotas = getPlanQuotas(config);
         const isProPreCheck = isEffectivePro(user.profile, user.roles);
+        const directSelection = parseStaffDirectModel(body, config, isStaff);
 
         resolved = resolveModelFromConfig(input.profile, isProPreCheck, config.aiModelConfig, config.customGeminiModels);
-        let primaryThinking = resolved.primaryThinking;
-        if ((isProPreCheck || privileged) && (body.thinkingLevel !== undefined || body.thinkingBudget !== undefined)) {
+        let primaryThinking = directSelection ? directSelection.thinkingLevel : resolved.primaryThinking;
+        if (!directSelection && (isProPreCheck || privileged) && (body.thinkingLevel !== undefined || body.thinkingBudget !== undefined)) {
             primaryThinking = resolveThinkingLevel(body.thinkingLevel ?? body.thinkingBudget, resolved.primaryModel, config.customGeminiModels);
         }
         routedThinkingDefault = primaryThinking;
 
         const { isPro, usage: userUsage, usageBar: preUsageBar } = await enforceQuota(env, user, {
             profile: input.profile,
-            model: resolved.primaryModel,
+            model: directSelection ? directSelection.model : resolved.primaryModel,
             thinkingLevel: primaryThinking,
             isAttendance: input.isAttendance,
             quotas,
@@ -1370,32 +1544,96 @@ export async function handleSolve(request, env, ctx, user) {
         systemInstruction = builtPrompts.systemInstruction;
         userPrompt = builtPrompts.userPrompt;
 
-        const [geminiKeys, deployKeys, intellavusKeys] = await Promise.all([
-            keyStore.getActive(env, 'gemini'),
-            keyStore.getActive(env, 'deploy'),
-            keyStore.getActive(env, 'intellavus')
-        ]);
-        keys = geminiKeys;
-        if (!geminiKeys.length && !deployKeys.length && !intellavusKeys.length) {
+        const keyPools = await loadActiveKeyPools(env);
+        keys = keyPools.geminiKeys;
+        const { deployKeys, intellavusKeys, groqKeys, openrouterKeys, beeknoeeKeys, ifmKeys } = keyPools;
+        if (!keyPools.hasAnyKeys) {
             throw new HttpError(503, privileged
-                ? '[Admin/CTV Chi Tiết] Chưa cấu hình API Key nào! Thêm Google AI Studio, Deploy Models hoặc Intellavus key trong Dashboard Admin → Cấu hình API Keys.'
+                ? '[Admin/CTV Chi Tiết] Chưa cấu hình API Key nào! Thêm API Key trong Dashboard Admin → Cấu hình API Keys.'
                 : GENERIC_ERROR);
         }
 
         const limitsTable = getModelLimits(config);
         const gatewayUrl = getAiGatewayUrl(env, config);
         const baselineProfile = input.profile === 'auto' ? (isPro ? 'proStandard' : 'freeStandard') : input.profile;
-        const baseFailovers = buildFailoverChain(resolved.primaryModel, resolved.secondaryModel, config.aiModelConfig, primaryThinking, resolved.secondaryThinking, config.customGeminiModels);
 
-        let activeModels = [
-            { model: resolved.primaryModel, thinkingLevel: primaryThinking },
-            ...baseFailovers.map(c => ({ model: c.model, thinkingLevel: c.thinkingLevel }))
-        ];
+        let activeModels;
+        if (directSelection) {
+            const directFailovers = buildFailoverChain(
+                directSelection.model,
+                resolved.primaryModel,
+                config.aiModelConfig,
+                directSelection.thinkingLevel,
+                resolved.primaryThinking,
+                config.customGeminiModels
+            );
+            activeModels = [
+                { model: directSelection.model, provider: directSelection.provider, thinkingLevel: directSelection.thinkingLevel },
+                ...directFailovers.map(c => ({ model: c.model, provider: c.provider, thinkingLevel: c.thinkingLevel }))
+            ];
+        } else {
+            const poolEntries = Array.isArray(resolved.poolOrder) && resolved.poolOrder.length
+                ? resolved.poolOrder.map((entry, idx) => ({
+                    model: entry.model,
+                    provider: entry.provider,
+                    thinkingLevel: idx === 0 ? primaryThinking : entry.thinkingLevel
+                }))
+                : [{ model: resolved.primaryModel, provider: resolved.primaryProvider, thinkingLevel: primaryThinking }];
+            const primaryEntry = poolEntries[0];
+            const baseFailovers = buildFailoverChain(
+                primaryEntry.model,
+                resolved.secondaryModel,
+                config.aiModelConfig,
+                primaryEntry.thinkingLevel,
+                resolved.secondaryThinking,
+                config.customGeminiModels,
+                poolEntries.slice(1)
+            );
+            activeModels = [
+                primaryEntry,
+                ...baseFailovers.map(c => ({ model: c.model, provider: c.provider, thinkingLevel: c.thinkingLevel }))
+            ];
+        }
+
         let routedProfile = baselineProfile;
         let allowedCandidates = [];
         let routerLogMeta = null;
 
         const prepareExecutionOptions = async (emitEvent = null) => {
+            if (directSelection) {
+                if (emitEvent) {
+                    const directMeta = getModelDisplayMeta(directSelection.model, directSelection.provider, config.customGeminiModels);
+                    await emitEvent({
+                        type: 'router',
+                        tier: 'direct',
+                        model: directSelection.model,
+                        modelName: directMeta.name,
+                        modelProvider: directMeta.provider,
+                        modelProviderLabel: directMeta.providerLabel,
+                        modelBrand: directMeta.brand,
+                        message: `🎯 Model chỉ định: ${directMeta.name} (${directMeta.providerLabel})`
+                    });
+                }
+                return {
+                    models: activeModels,
+                    keys,
+                    deployKeys,
+                    intellavusKeys,
+                    groqKeys,
+                    openrouterKeys,
+                    beeknoeeKeys,
+                    ifmKeys,
+                    limitsTable,
+                    profile: routedProfile,
+                    systemInstruction,
+                    userPrompt,
+                    images: input.images,
+                    gatewayUrl,
+                    privileged,
+                    isAttendance: input.isAttendance
+                };
+            }
+
             const autoRouterCfg = getAutoRouterConfig(config);
             const gate = isAutoRouterPermittedForUser({
                 config: autoRouterCfg,
@@ -1441,7 +1679,7 @@ export async function handleSolve(request, env, ctx, user) {
 
                     if (decision?.usage?.hasTokenUsage) {
                         callCoordinator(env, 'recordTokens', {
-                            model: decision.decisionModel || 'gemini-decision-1',
+                            model: decision.decisionModel || 'gemini-decision-2',
                             task: 'autoRouter',
                             tokens: decision.usage
                         }).catch(() => { });
@@ -1450,28 +1688,61 @@ export async function handleSolve(request, env, ctx, user) {
                     if (decision.routed && decision.selectedCandidate) {
                         const chosen = decision.selectedCandidate;
                         routedProfile = chosen.tierKey;
-                        routedThinkingDefault = chosen.thinkingLevel;
+
+                        // Bốc ngẫu nhiên theo trọng số từ dàn pool của bậc đã chọn
+                        const tierResolved = resolveModelFromConfig(chosen.tierKey, isPro, config.aiModelConfig, config.customGeminiModels);
+                        let tierOrder = Array.isArray(tierResolved.poolOrder) && tierResolved.poolOrder.length
+                            ? tierResolved.poolOrder
+                            : [{ model: chosen.model, provider: chosen.provider, thinkingLevel: chosen.thinkingLevel }];
+
+                        if (!privileged && preUsageBar && !preUsageBar.isUnlimited && Number(preUsageBar.remainingPoints) >= 0) {
+                            const affordable = tierOrder.filter(slot => {
+                                const c = computeModelCreditCost({
+                                    model: slot.model,
+                                    thinkingLevel: slot.thinkingLevel,
+                                    profile: chosen.tierKey,
+                                    quotas,
+                                    hasGeometry: false
+                                });
+                                return c.totalCost <= preUsageBar.remainingPoints;
+                            });
+                            if (affordable.length > 0) tierOrder = affordable;
+                        }
+
+                        const chosenPrimary = tierOrder[0] || {
+                            model: chosen.model,
+                            provider: chosen.provider,
+                            thinkingLevel: chosen.thinkingLevel
+                        };
+                        routedThinkingDefault = chosenPrimary.thinkingLevel;
 
                         const chosenFailovers = buildFailoverChain(
-                            chosen.model,
-                            chosen.secondaryModel,
+                            chosenPrimary.model,
+                            tierResolved.secondaryModel || chosen.secondaryModel,
                             config.aiModelConfig,
-                            chosen.thinkingLevel,
-                            chosen.secondaryThinking,
-                            config.customGeminiModels
+                            chosenPrimary.thinkingLevel,
+                            tierResolved.secondaryThinking || chosen.secondaryThinking,
+                            config.customGeminiModels,
+                            tierOrder.slice(1)
                         );
-                        const seen = new Set([chosen.model]);
-                        activeModels = [{ model: chosen.model, thinkingLevel: chosen.thinkingLevel }];
+                        const seen = new Set([chosenPrimary.model.toLowerCase()]);
+                        activeModels = [{
+                            model: chosenPrimary.model,
+                            provider: chosenPrimary.provider,
+                            thinkingLevel: chosenPrimary.thinkingLevel
+                        }];
                         for (const f of chosenFailovers) {
-                            if (!seen.has(f.model)) {
-                                seen.add(f.model);
-                                activeModels.push({ model: f.model, thinkingLevel: f.thinkingLevel });
+                            const fKey = f.model.toLowerCase();
+                            if (!seen.has(fKey)) {
+                                seen.add(fKey);
+                                activeModels.push({ model: f.model, provider: f.provider, thinkingLevel: f.thinkingLevel });
                             }
                         }
                         for (const cand of allowedCandidates) {
-                            if (!seen.has(cand.model)) {
-                                seen.add(cand.model);
-                                activeModels.push({ model: cand.model, thinkingLevel: cand.thinkingLevel });
+                            const cKey = cand.model.toLowerCase();
+                            if (!seen.has(cKey)) {
+                                seen.add(cKey);
+                                activeModels.push({ model: cand.model, provider: cand.provider, thinkingLevel: cand.thinkingLevel });
                             }
                         }
 
@@ -1479,11 +1750,18 @@ export async function handleSolve(request, env, ctx, user) {
                             used: true,
                             decisionModel: decision.decisionModel,
                             selectedTier: chosen.tierKey,
-                            selectedModel: chosen.model,
+                            selectedModel: chosenPrimary.model,
+                            selectedProvider: chosenPrimary.provider,
                             confidence: decision.confidence,
                             deepScore: decision.deepScore,
                             visualScore: decision.visualScore,
                             rubricScore: decision.rubricScore,
+                            rubricConfidence: decision.rubricConfidence,
+                            codeScore: decision.codeScore,
+                            precisionScore: decision.precisionScore,
+                            decisionEntropy: decision.decisionEntropy,
+                            calibrationMode: decision.calibrationMode,
+                            calibrationApplied: Boolean(decision.calibrationApplied),
                             fusedDifficulty: decision.fusedDifficulty,
                             reason: decision.reason,
                             latencyMs: decision.latencyMs,
@@ -1498,19 +1776,28 @@ export async function handleSolve(request, env, ctx, user) {
                                 proAdvanced: 'AI Reasoning Pro',
                                 proReasoning: 'AI Reasoning Ultra'
                             };
+                            const routedMeta = isStaff
+                                ? getModelDisplayMeta(chosenPrimary.model, chosenPrimary.provider, config.customGeminiModels)
+                                : null;
                             await emitEvent({
                                 type: 'router',
                                 tier: chosen.tierKey,
                                 confidence: decision.confidence,
                                 latencyMs: decision.latencyMs,
-                                ...(roles.isAdmin ? { model: chosen.model } : {}),
+                                ...(isStaff ? {
+                                    model: chosenPrimary.model,
+                                    modelName: routedMeta.name,
+                                    modelProvider: routedMeta.provider,
+                                    modelProviderLabel: routedMeta.providerLabel,
+                                    modelBrand: routedMeta.brand
+                                } : {}),
                                 message: `🧠 Auto chọn mức: ${tierLabels[chosen.tierKey] || 'Tối ưu'}`
                             });
                         }
                     } else {
                         routerLogMeta = {
                             used: false,
-                            decisionModel: 'gemini-decision-1',
+                            decisionModel: 'gemini-decision-2',
                             selectedTier: baselineProfile,
                             selectedModel: resolved.primaryModel,
                             confidence: null,
@@ -1521,7 +1808,7 @@ export async function handleSolve(request, env, ctx, user) {
                 } else {
                     routerLogMeta = {
                         used: false,
-                        decisionModel: 'gemini-decision-1',
+                        decisionModel: 'gemini-decision-2',
                         selectedTier: allowedCandidates[0]?.tierKey || baselineProfile,
                         selectedModel: allowedCandidates[0]?.model || resolved.primaryModel,
                         confidence: null,
@@ -1531,11 +1818,28 @@ export async function handleSolve(request, env, ctx, user) {
                 }
             }
 
+            if (hasImages && Array.isArray(activeModels) && activeModels.length > 1) {
+                const visionModels = [];
+                const textOnlyModels = [];
+                for (const m of activeModels) {
+                    const spec = getAnyModelSpec(m?.model);
+                    if (spec?.multimodal === false) textOnlyModels.push(m);
+                    else visionModels.push(m);
+                }
+                if (visionModels.length && textOnlyModels.length) {
+                    activeModels = [...visionModels, ...textOnlyModels];
+                }
+            }
+
             return {
                 models: activeModels,
                 keys,
                 deployKeys,
                 intellavusKeys,
+                groqKeys,
+                openrouterKeys,
+                beeknoeeKeys,
+                ifmKeys,
                 limitsTable,
                 profile: routedProfile,
                 systemInstruction,
@@ -1610,20 +1914,29 @@ export async function handleSolve(request, env, ctx, user) {
                 router: routerLogMeta
             });
             const isSwitchedFlag = !input.isAttendance && Boolean(userUsage?.switchedAccount || updatedUsage?.switchedAccount);
+            const solvedMeta = isStaff
+                ? getModelDisplayMeta(result.model, result.provider, config.customGeminiModels)
+                : null;
             return {
                 success: true, answer, solveToken,
                 hasGeometryTrigger,
                 usageBar,
-                    switchedAccount: isSwitchedFlag,
-                    sharedQuotaNotice: isSwitchedFlag ? {
-                        switchedAccount: true,
+                switchedAccount: isSwitchedFlag,
+                sharedQuotaNotice: isSwitchedFlag ? {
+                    switchedAccount: true,
                     message: 'Hệ thống phát hiện hành vi bất thường liên quan đến hạn mức sử dụng miễn phí. Hạn mức hôm nay của bạn đang được áp dụng giới hạn an toàn.'
-                    } : null,
-                    model: roles.isAdmin ? result.model : undefined,
-                    usedFallback: roles.isAdmin ? result.usedFallback : undefined,
-                    isPro, isAttendance: input.isAttendance
-                };
+                } : null,
+                ...(isStaff ? {
+                    model: result.model,
+                    modelName: solvedMeta.name,
+                    modelProvider: solvedMeta.provider,
+                    modelProviderLabel: solvedMeta.providerLabel,
+                    modelBrand: solvedMeta.brand,
+                    usedFallback: result.usedFallback
+                } : {}),
+                isPro, isAttendance: input.isAttendance
             };
+        };
 
             const wantsStream = body.stream === true || (request.headers.get('Accept') || '').includes('text/event-stream');
             if (!wantsStream) {
@@ -1774,9 +2087,9 @@ export async function handleAiLabRun(request, env, ctx, user) {
     const providerOverrideRaw = String(body?.providerOverride || body?.provider || 'auto').trim().toLowerCase();
     const isCustomListed = customGeminiModels.some(m => (typeof m === 'string' ? m : m?.id)?.toLowerCase() === rawModel.toLowerCase());
     const detectedProv = getModelProvider(rawModel, customGeminiModels);
-    const effectiveProvider = (providerOverrideRaw === 'deploy' || providerOverrideRaw === 'intellavus' || providerOverrideRaw === 'gemini')
+    const effectiveProvider = ALL_PROVIDERS.includes(providerOverrideRaw)
         ? providerOverrideRaw
-        : ((detectedProv === 'deploy' || detectedProv === 'intellavus')
+        : (detectedProv !== 'gemini'
             ? detectedProv
             : ((rawModel.includes('/') && !isCustomListed) ? 'deploy' : 'gemini'));
 
@@ -1804,19 +2117,18 @@ export async function handleAiLabRun(request, env, ctx, user) {
     const logToHistory = body?.logToHistory !== false;
     const timeoutMs = parseOptNum(body?.timeoutMs, 10_000, 200_000, true) || 150_000;
 
-    const [keys, deployKeys, intellavusKeys] = await Promise.all([
-        keyStore.getActive(env, 'gemini'),
-        keyStore.getActive(env, 'deploy'),
-        keyStore.getActive(env, 'intellavus')
-    ]);
-    if (effectiveProvider === 'deploy' && !deployKeys.length && !allowFallback) {
-        throw new HttpError(503, `Chưa có Deploy Models API Key nào hoạt động để thử nghiệm model ${rawModel}. Hãy thêm key ở Mục 1.`);
-    }
-    if (effectiveProvider === 'intellavus' && !intellavusKeys.length && !allowFallback) {
-        throw new HttpError(503, `Chưa có Intellavus API Key nào hoạt động để thử nghiệm model ${rawModel}. Hãy thêm key ở Mục 1.`);
-    }
-    if (effectiveProvider === 'gemini' && !keys.length && !allowFallback) {
-        throw new HttpError(503, `Chưa có Google AI Studio API Key nào hoạt động để thử nghiệm model ${rawModel}. Hãy thêm key ở Mục 1.`);
+    const { geminiKeys: keys, deployKeys, intellavusKeys, groqKeys, openrouterKeys, beeknoeeKeys, ifmKeys } = await loadActiveKeyPools(env);
+    const poolCountMap = {
+        gemini: keys.length,
+        deploy: deployKeys.length,
+        intellavus: intellavusKeys.length,
+        groq: groqKeys.length,
+        openrouter: openrouterKeys.length,
+        beeknoee: beeknoeeKeys.length,
+        ifm: ifmKeys.length
+    };
+    if (!poolCountMap[effectiveProvider] && !allowFallback) {
+        throw new HttpError(503, `Chưa có ${PROVIDER_LABELS[effectiveProvider] || effectiveProvider} API Key nào hoạt động để thử nghiệm model ${rawModel}. Hãy thêm key ở Mục 1.`);
     }
 
     const models = [{ model: rawModel, thinkingLevel: resolvedThinking, provider: effectiveProvider }];
@@ -1830,19 +2142,24 @@ export async function handleAiLabRun(request, env, ctx, user) {
         const chain = buildFailoverChain(rawModel, fbModel, config.aiModelConfig, resolvedThinking, fbThinking, customGeminiModels);
         for (const item of chain) {
             if (!models.some(m => m.model === item.model)) {
-                models.push({ model: item.model, thinkingLevel: item.thinkingLevel });
+                models.push({ model: item.model, provider: item.provider, thinkingLevel: item.thinkingLevel });
             }
         }
     }
 
+    const customLabDefaults = {
+        deploy: { rpm: 60, rpd: 100000, type: 'deploy', provider: 'deploy' },
+        intellavus: { rpm: 300, rpd: 100000, type: 'intellavus', provider: 'intellavus' },
+        groq: { rpm: 30, rpd: 1000, type: 'groq', provider: 'groq' },
+        openrouter: { rpm: 20, rpd: 50, type: 'openrouter', provider: 'openrouter' },
+        beeknoee: { rpm: 30, rpd: 250, type: 'beeknoee', provider: 'beeknoee' },
+        ifm: { rpm: 60, rpd: 10000, tpd: IFM_DEFAULT_TPD, type: 'ifm', provider: 'ifm' },
+        gemini: { rpm: 15, rpd: 500, type: 'custom', provider: 'gemini' }
+    };
     const effectiveLimits = {
         ...limitsTable,
         ...(limitsTable[rawModel] ? {} : {
-            [rawModel]: effectiveProvider === 'deploy'
-                ? { rpm: 60, rpd: 100000, type: 'deploy', provider: 'deploy' }
-                : (effectiveProvider === 'intellavus'
-                    ? { rpm: 300, rpd: 100000, type: 'intellavus', provider: 'intellavus' }
-                    : { rpm: 15, rpd: 500, type: 'custom', provider: 'gemini' })
+            [rawModel]: customLabDefaults[effectiveProvider] || customLabDefaults.gemini
         })
     };
 
@@ -1861,6 +2178,7 @@ export async function handleAiLabRun(request, env, ctx, user) {
             keyHash: result.keyHash || '',
             usage: result.usage || null,
             costUsd: Number(result.costUsd || 0),
+            costVnd: Number(result.costVnd || 0),
             elapsedMs: totalElapsedMs,
             ttftMs,
             thinkingMs,
@@ -1884,6 +2202,10 @@ export async function handleAiLabRun(request, env, ctx, user) {
         keys,
         deployKeys,
         intellavusKeys,
+        groqKeys,
+        openrouterKeys,
+        beeknoeeKeys,
+        ifmKeys,
         limitsTable: effectiveLimits,
         profile: 'aiLab',
         systemInstruction,
@@ -2047,12 +2369,8 @@ export async function handleAiLabRun(request, env, ctx, user) {
 export async function generateText(env, { model, systemInstruction, userPrompt, profile = 'rewriteTerms', task = 'rewriteTerms', thinkingLevel = 'low', temperature, topP, maxOutputTokens, user = null }) {
         const rewriteStartMs = Date.now();
         const config = await getConfig(env).catch(() => ({}));
-        const [keys, deployKeys, intellavusKeys] = await Promise.all([
-            keyStore.getActive(env, 'gemini'),
-            keyStore.getActive(env, 'deploy'),
-            keyStore.getActive(env, 'intellavus')
-        ]);
-        if (!keys.length && !deployKeys.length && !intellavusKeys.length) throw new HttpError(503, 'Chưa cấu hình API Key nào trong hệ thống.');
+        const { geminiKeys: keys, deployKeys, intellavusKeys, groqKeys, openrouterKeys, beeknoeeKeys, ifmKeys, hasAnyKeys } = await loadActiveKeyPools(env);
+        if (!hasAnyKeys) throw new HttpError(503, 'Chưa cấu hình API Key nào trong hệ thống.');
         const resolvedThinking = resolveThinkingLevel(thinkingLevel, model, config.customGeminiModels);
         const fallbackModelId = config.aiModelConfig?.fallback;
         const fallbackThinking = resolveThinkingLevel(
@@ -2062,13 +2380,13 @@ export async function generateText(env, { model, systemInstruction, userPrompt, 
         );
         const failovers = buildFailoverChain(model, fallbackModelId, config.aiModelConfig, resolvedThinking, fallbackThinking, config.customGeminiModels);
         const models = [
-            { model, thinkingLevel: resolvedThinking },
-            ...failovers.map(c => ({ model: c.model, thinkingLevel: c.thinkingLevel }))
+            { model, provider: getModelProvider(model, config.customGeminiModels), thinkingLevel: resolvedThinking },
+            ...failovers.map(c => ({ model: c.model, provider: c.provider, thinkingLevel: c.thinkingLevel }))
         ];
 
         try {
             const result = await runAi(env, {
-                models, keys, deployKeys, intellavusKeys, limitsTable: getModelLimits(config), profile, systemInstruction, userPrompt, images: [],
+                models, keys, deployKeys, intellavusKeys, groqKeys, openrouterKeys, beeknoeeKeys, ifmKeys, limitsTable: getModelLimits(config), profile, systemInstruction, userPrompt, images: [],
                 customGeminiModels: config.customGeminiModels, temperature, topP, maxOutputTokens,
                 gatewayUrl: getAiGatewayUrl(env, config), privileged: true
             });
@@ -2220,12 +2538,8 @@ export async function generateText(env, { model, systemInstruction, userPrompt, 
                 return updatedUsage ? buildUsageBarSummary(updatedUsage, quotas, proActive, roles.isUncapped, user.profile) : undefined;
             };
 
-            const [keys, deployKeys, intellavusKeys] = await Promise.all([
-                keyStore.getActive(env, 'gemini'),
-                keyStore.getActive(env, 'deploy'),
-                keyStore.getActive(env, 'intellavus')
-            ]);
-            if (!keys.length && !deployKeys.length && !intellavusKeys.length) {
+            const { geminiKeys: keys, deployKeys, intellavusKeys, groqKeys, openrouterKeys, beeknoeeKeys, ifmKeys, hasAnyKeys } = await loadActiveKeyPools(env);
+            if (!hasAnyKeys) {
                 if (effectiveGeoCfg.fallbackStrategy === 'full_heal') {
                     const localBp = compileVietnameseGeometryLocally(question, effectiveGeoCfg.decorationMode);
                     const clientCfg = projectGeometryConfigForClient({ geometryDrawConfig: effectiveGeoCfg });
@@ -2274,6 +2588,10 @@ export async function generateText(env, { model, systemInstruction, userPrompt, 
                 keys,
                 deployKeys,
                 intellavusKeys,
+                groqKeys,
+                openrouterKeys,
+                beeknoeeKeys,
+                ifmKeys,
                 limitsTable: getModelLimits(config),
                 customGeminiModels: config.customGeminiModels,
                 profile: `geometryDraw_${userTier}`,

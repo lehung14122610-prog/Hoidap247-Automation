@@ -34,9 +34,10 @@ function createMockDO() {
     return new MetricsCoordinator(state);
 }
 
-test('constants & models đăng ký profile auto và gemini-decision-1', () => {
+test('constants & models đăng ký profile auto và gemini-decision-2', () => {
     assert.ok(ALLOWED_PROFILES.has('auto'));
-    assert.deepEqual(DEFAULT_MODEL_LIMITS['gemini-decision-1'], {
+    assert.equal(DECISION_MODEL_ID, 'gemini-decision-2');
+    assert.deepEqual(DEFAULT_MODEL_LIMITS['gemini-decision-2'], {
         rpm: 200,
         rpd: 10000,
         type: 'decision'
@@ -61,6 +62,7 @@ test('normalizeAutoRouterConfig & Zero-Trust projection ẩn nội bộ khỏi c
         confidenceThreshold: 0.98,
         timeoutMs: 400,
         uncertainStrategy: 'keep_profile',
+        calibrationMode: 'balanced',
         allowGatewayProxy: true,
         allowMathGeometryHint: true
     });
@@ -450,7 +452,7 @@ test('routeWithDecisionModel gọi Decisions API, xử lý gateway fallback, ima
     assert.equal(imgCalls.length, 2);
 });
 
-test('MetricsCoordinator.settle không cộng kép gemini-decision-1 vào snapshot.total', async () => {
+test('MetricsCoordinator.settle không cộng kép gemini-decision-2 vào snapshot.total', async () => {
     const coordinator = createMockDO();
     await coordinator.ready;
     const keys = [{ keyHash: 'k_router_1' }];
@@ -550,8 +552,8 @@ test('Thuật toán hiệu chỉnh đa tín hiệu (~98%): semanticKey, rubric s
     assert.equal(litEasy.probabilities.freeAdvanced, 0.48);
     assert.equal(litEasy.probabilities.proStandard, 0.44);
 
-    // 4. Khi confidence thấp và direct_choice -> vẫn giữ đúng lựa chọn #1 (proStandard), không tự nâng/nhảy bậc dù signals cao (chỉ ghi diagnostics)
-    const noAutoBump = selectRoutedModel({
+    // 4. Khi confidence thấp và strict_choice -> giữ đúng lựa chọn #1 (proStandard), còn balanced + bài cực khó -> Decision 2 nâng bậc an toàn
+    const lowConfHardInput = {
         decisionResult: {
             answers: {
                 route_tier: {
@@ -571,14 +573,25 @@ test('Thuật toán hiệu chỉnh đa tín hiệu (~98%): semanticKey, rubric s
             }
         },
         candidates: proCands,
-        autoRouterCfg: { confidenceThreshold: 0.72, uncertainStrategy: 'direct_choice' },
         defaultCandidate: proCands[1]
+    };
+    const strictChoice = selectRoutedModel({
+        ...lowConfHardInput,
+        autoRouterCfg: { confidenceThreshold: 0.72, uncertainStrategy: 'direct_choice', calibrationMode: 'strict_choice' }
     });
-    assert.equal(noAutoBump.selectedCandidate.tierKey, 'proStandard');
-    assert.equal(noAutoBump.reason, 'low_confidence_direct_choice');
-    assert.equal(noAutoBump.rubricScore, 2.55);
-    assert.equal(noAutoBump.deepScore, 0.88);
-    assert.ok(noAutoBump.fusedDifficulty > 1.5);
+    assert.equal(strictChoice.selectedCandidate.tierKey, 'proStandard');
+    assert.equal(strictChoice.reason, 'low_confidence_direct_choice');
+    assert.equal(strictChoice.rubricScore, 2.55);
+    assert.equal(strictChoice.deepScore, 0.88);
+    assert.ok(strictChoice.fusedDifficulty > 1.5);
+
+    const balancedUpgrade = selectRoutedModel({
+        ...lowConfHardInput,
+        autoRouterCfg: { confidenceThreshold: 0.72, uncertainStrategy: 'direct_choice', calibrationMode: 'balanced' }
+    });
+    assert.equal(balancedUpgrade.selectedCandidate.tierKey, 'proAdvanced');
+    assert.equal(balancedUpgrade.reason, 'decision2_balanced_upgrade_hard');
+    assert.equal(balancedUpgrade.calibrationApplied, true);
 
     // 5. Khi Admin cấu hình đảo ngược chi phí (proStandard 10cr < freeAdvanced 20cr) -> proStandard nhận level_1_basic
     const swappedProCands = buildAllowedCandidates({

@@ -14,6 +14,8 @@ import {
     louisagaAdvancedMode,
     louisagaReasoningAdvance,
     louisagaAutoRouterMode,
+    louisagaDirectModel,
+    isStaffUser,
     isAutoRouterAvailableForUser,
     setLouisagaAdvancedMode,
     setLouisagaReasoningAdvance,
@@ -48,6 +50,7 @@ import {
     startGeometryProgressWidget,
     formatTime,
     escapeHtml,
+    getModelBrandLogoSvg,
     getCheckedGrades,
     getCheckedSubjects,
     getCheckedPoints,
@@ -409,11 +412,16 @@ export const runAgentCycle = async () => {
             await new Promise(r => setTimeout(r, 400));
         }
 
-        let selectedModel = (louisagaAutoRouterMode && isAutoRouterAvailableForUser(extUser))
-            ? 'Auto'
-            : (extUser?.isPro
-                ? (louisagaReasoningAdvance ? 'AI Reasoning Ultra' : (louisagaAdvancedMode ? 'AI Reasoning Pro' : 'AI Reasoning Standard'))
-                : (louisagaAdvancedMode ? 'AI Pro' : 'AI Standard'));
+        const staffActive = isStaffUser(extUser);
+        const directSel = (staffActive && louisagaDirectModel?.id) ? louisagaDirectModel : null;
+
+        let selectedModel = directSel
+            ? `${directSel.name} (${directSel.providerLabel})`
+            : ((louisagaAutoRouterMode && isAutoRouterAvailableForUser(extUser))
+                ? 'Auto'
+                : (extUser?.isPro
+                    ? (louisagaReasoningAdvance ? 'AI Reasoning Ultra' : (louisagaAdvancedMode ? 'AI Reasoning Pro' : 'AI Reasoning Standard'))
+                    : (louisagaAdvancedMode ? 'AI Pro' : 'AI Standard')));
         const filterGrade = getCheckedGrades();
         const filterSubject = getCheckedSubjects();
         const filterPoints = getCheckedPoints();
@@ -1368,7 +1376,12 @@ export const runAgentCycle = async () => {
 
         let solveProfile = 'freeStandard';
         let profileLabel = 'AI Standard';
-        if (louisagaAutoRouterMode && isAutoRouterAvailableForUser(extUser)) {
+        let directModelPayload = null;
+        if (directSel) {
+            solveProfile = 'proReasoning';
+            profileLabel = `${directSel.name} (${directSel.providerLabel})`;
+            directModelPayload = { id: directSel.id, provider: directSel.provider };
+        } else if (louisagaAutoRouterMode && isAutoRouterAvailableForUser(extUser)) {
             solveProfile = 'auto';
             profileLabel = 'Auto';
         } else if (isPro) {
@@ -1429,7 +1442,7 @@ export const runAgentCycle = async () => {
             const t = Math.floor((safeMs % 1000) / 100);
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${t}`;
         };
-        const closeAiTimer = (mode = 'stopped', msg = '') => {
+        const closeAiTimer = (mode = 'stopped', solveMeta = null) => {
             if (aiTimerInterval) { clearInterval(aiTimerInterval); aiTimerInterval = null; }
             if (timerClosed) return;
             timerClosed = true;
@@ -1438,7 +1451,13 @@ export const runAgentCycle = async () => {
             if (!timerRowEl) return;
             if (mode === 'success') {
                 timerRowEl.className = 'log-line log-success';
-                timerRowEl.innerHTML = `<div class="log-icon">✓</div><div class="log-msg">${escapeHtml(msg)} <span style="font-family:'Courier New',monospace;font-weight:700;color:var(--neon-green,#34d399);letter-spacing:.5px;">(${elapsed})</span></div>`;
+                const modelName = (solveMeta && typeof solveMeta === 'object') ? (solveMeta.modelName || solveMeta.model || '') : '';
+                const modelBrand = (solveMeta && typeof solveMeta === 'object') ? (solveMeta.modelBrand || solveMeta.model || '') : '';
+                const showModelTag = Boolean(isStaffUser(extUser) && modelName);
+                const modelBadgeHtml = showModelTag
+                    ? ` <span class="ai-solve-dot" style="color:var(--text-muted); margin:0 4px;">·</span> <span class="ai-solve-done-meta"><span class="ai-brand-inline-logo">${getModelBrandLogoSvg(modelBrand)}</span><span>${escapeHtml(modelName)}</span></span>`
+                    : '';
+                timerRowEl.innerHTML = `<div class="log-icon">✓</div><div class="log-msg">Đã giải xong trong <span style="font-family:'Courier New',monospace;font-weight:700;color:var(--neon-green,#34d399);letter-spacing:.5px;">${elapsed}</span>${modelBadgeHtml}</div>`;
             } else if (mode === 'error') {
                 timerRowEl.className = 'log-line log-error';
                 timerRowEl.innerHTML = `<div class="log-icon">✖</div><div class="log-msg">🧠 Lỗi sau <span style="font-family:'Courier New',monospace;font-weight:700;color:var(--neon-red,#f87171);letter-spacing:.5px;">${elapsed}</span></div>`;
@@ -1464,7 +1483,7 @@ export const runAgentCycle = async () => {
                 timerValueEl.textContent = fmtTime(Date.now() - aiTimerStartMs);
             }, 100);
         };
-        const stopAiTimer = (successMsg) => closeAiTimer('success', successMsg);
+        const stopAiTimer = (solveMeta = null) => closeAiTimer('success', solveMeta);
         startAiTimer();
 
         let answer = null;
@@ -1487,6 +1506,7 @@ export const runAgentCycle = async () => {
                 subject: result.info?.subject || 'Môn khác',
                 grade: result.info?.grade || 'Chung',
                 profile: solveProfile,
+                ...(directModelPayload ? { directModel: directModelPayload } : {}),
                 customPrompt: customPromptVal
             });
             const strippedClient = stripGeometryTriggerFromClient(solveRes.answer || '');
@@ -1500,12 +1520,11 @@ export const runAgentCycle = async () => {
                 actualUsedModel = solveRes.model;
                 selectedModel = solveRes.model;
             }
-            const isPrivilegedUser = extUser?.role === 'admin' || extUser?.role === 'superadmin' || extUser?.email === EXT_ADMIN_EMAIL;
-            if (isPrivilegedUser && actualUsedModel) {
-                stopAiTimer(`AI Server đã giải xong (${actualUsedModel})`);
-            } else {
-                stopAiTimer('AI Server đã giải xong bài tập!');
-            }
+            stopAiTimer({
+                model: solveRes.model || '',
+                modelName: solveRes.modelName || directSel?.name || '',
+                modelBrand: solveRes.modelBrand || directSel?.brand || solveRes.model || ''
+            });
         } catch (solveErr) {
             closeAiTimer('error');
             if (solveErr.sharedQuota || solveErr.switchedAccount) {

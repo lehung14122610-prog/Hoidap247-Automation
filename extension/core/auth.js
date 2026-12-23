@@ -83,7 +83,8 @@ export function saveExtAuthUser(user) {
         proExpiresAt: user.proExpiresAt || null,
         role: user.role || 'user',
         realRole: user.realRole || user.role || 'user',
-        acceptedTermsVersion: user.acceptedTermsVersion || null
+        acceptedTermsVersion: user.acceptedTermsVersion || null,
+        ...(Array.isArray(user.staffModels) ? { staffModels: user.staffModels } : {})
     };
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
         chrome.storage.local.set({ ext_auth_user: userToSave });
@@ -137,6 +138,11 @@ export async function loadExtUserProfile() {
         extUser.realIsPro = isUncapped || profile.isPro === true;
         extUser.isPro = extUser.realIsPro;
         extUser.isUncapped = isUncapped;
+        if (Array.isArray(data.staffModels)) {
+            extUser.staffModels = data.staffModels;
+        } else if (role !== 'admin' && role !== 'superadmin' && role !== 'contributor' && role !== 'ctv') {
+            delete extUser.staffModels;
+        }
 
         if (data.usageBar) {
             applyUsageBarFromServer(data.usageBar, data.usage);
@@ -552,6 +558,7 @@ export function updateExtAuthUI(loggedIn) {
         extUser.isPro = effectiveIsPro;
 
         window.__extUserPrivileged = (isAdmin || isContributor);
+        window.__extUserStaff = (isAdmin || isContributor);
         window.__extIsPro = effectiveIsPro;
 
         // Quản lý ẩn/hiện nút và thẻ nhập Code PRO theo trạng thái Pro

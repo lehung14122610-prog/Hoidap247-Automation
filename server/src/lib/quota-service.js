@@ -105,6 +105,7 @@ export async function getSharedUsage(env, { uid, hdUser, ip } = {}, date = today
 }
 
 export const DEFAULT_MODEL_CREDITS = {
+    'gemini-helium': { xhigh: 40, high: 30, medium: 20, low: 15, minimal: 10 },
     'gemini-4-hydrogen': { xhigh: 40, high: 30, medium: 20, low: 15 },
     'gemini-3.8-flash': { high: 30, medium: 20, low: 15 },
     'gemini-3.6-flash': { high: 25, medium: 15, low: 10, minimal: 8 },
@@ -121,7 +122,25 @@ export const DEFAULT_MODEL_CREDITS = {
     'deepseek-v4-pro-0813': { xhigh: 42, high: 32, low: 20, minimal: 16 },
     'glm-5.3': { xhigh: 45, high: 35, low: 22 },
     'qwen3.8-max': { xhigh: 55, high: 55, medium: 32, low: 25, minimal: 20 },
-    'kimi-k3': { xhigh: 80, high: 65, low: 45 }
+    'kimi-k3': { xhigh: 80, high: 65, low: 45 },
+    // Groq Cloud (Free tier)
+    'qwen/qwen3.8-27b': { xhigh: 15, high: 12, medium: 8, low: 5, minimal: 4 },
+    // OpenRouter (Free tier)
+    'z-ai/glm-5.3:free': { xhigh: 18, high: 14, medium: 10, low: 6, minimal: 5 },
+    'nvidia/nemotron-3.5-super-vl:free': { xhigh: 18, high: 14, medium: 10, low: 6, minimal: 5 },
+    // Beeknoee (2.000₫ free/key)
+    'bee-tok/deepseek-v4.1-flash-1214': { xhigh: 14, high: 10, medium: 8, low: 5, minimal: 4 },
+    'bee-tok/claude-haiku-5-5': { xhigh: 16, high: 12, medium: 9, low: 6, minimal: 5 },
+    'bee-tok/claude-sonnet-5-5': { xhigh: 38, high: 30, medium: 22, low: 16, minimal: 12 },
+    'bee-tok/claude-opus-5-5': { xhigh: 60, high: 48, medium: 36, low: 28, minimal: 22 },
+    'bee/gpt-6-luna': { xhigh: 16, high: 12, medium: 9, low: 6, minimal: 5 },
+    'openai/gpt-6.1-terra': { xhigh: 42, high: 34, medium: 24, low: 18, minimal: 14 },
+    'cx/gpt-6.2-sol': { xhigh: 65, high: 52, medium: 40, low: 30, minimal: 24 },
+    'bee-tok/gemini-4-neon': { xhigh: 48, high: 38, medium: 28, low: 20, minimal: 15 },
+    'bee-tok/gemini-4-carbon': { xhigh: 58, high: 46, medium: 34, low: 26, minimal: 20 },
+    'google/gemini-4-hydrogen': { xhigh: 45, high: 35, medium: 25, low: 18, minimal: 14 },
+    // IFM (K2 Horizon — Text-only, 30M TPD/key)
+    'ifm/k2-horizon-375b-a23b': { xhigh: 20, high: 16, medium: 12, low: 8, minimal: 5 }
 };
 
 export function computeModelCreditCost({ model = '', thinkingLevel = 'medium', profile = 'freeStandard', quotas = {}, hasGeometry = false } = {}) {

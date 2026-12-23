@@ -18,13 +18,27 @@ import { hmacMatches, openPayload, sealPayload } from './lib/crypto-service.js';
 import { checkUserMutation, getRoleState, invalidateProfile, loadProfile, verifyFirebaseToken } from './auth-service.js';
 import { keyStore, normalizeProvider } from './key-store.js';
 import {
+    ALL_PROVIDERS,
+    BEEKNOEE_DEFAULT_KEY_BUDGET_VND,
+    BEEKNOEE_MODELS,
+    BEEKNOEE_MODEL_IDS,
     DEPLOY_DEFAULT_KEY_BUDGET_USD,
     DEPLOY_MODELS,
     DEPLOY_MODEL_IDS,
+    GROQ_MODELS,
+    GROQ_MODEL_IDS,
+    IFM_MODELS,
+    IFM_MODEL_IDS,
     INTELLAVUS_DEFAULT_KEY_BUDGET_USD,
     INTELLAVUS_MODELS,
     INTELLAVUS_MODEL_IDS,
-    isDollarQuotaProvider
+    OPENROUTER_MODELS,
+    OPENROUTER_MODEL_IDS,
+    PROVIDER_LABELS,
+    TIER_POOL_KEYS,
+    isDollarQuotaProvider,
+    isVndQuotaProvider,
+    normalizeTierPool
 } from './lib/models.js';
 import { callCoordinator, countCollections, publish } from './metrics-coordinator.js';
 import { generateText } from './ai-gateway.js';
@@ -83,14 +97,20 @@ function roundUsd(val) {
     return Number(n.toFixed(14));
 }
 
-/** Khôi phục snapshot hôm nay & sổ cái Deploy / Intellavus ($) từ bản flush Firestore nếu DO còn trống (vd. vừa tạo lại). */
+function roundVnd(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Number(n.toFixed(10));
+}
+
+/** Khôi phục snapshot hôm nay & sổ cái Deploy / Intellavus ($) + Beeknoee (₫) từ bản flush Firestore nếu DO còn trống. */
 async function snapshotWithHydration(env) {
     let snapshot = await callCoordinator(env, 'snapshot');
     let changed = false;
     if (snapshot.total === 0 && !Object.keys(snapshot.raw || {}).length && (snapshot.tokens?.total || 0) === 0 && env.FIREBASE_SERVICE_ACCOUNT_JSON) {
         const saved = firestoreDocumentToObject(await firestore.tryGet(env, docPath('ai_metrics', snapshot.date)).catch(() => null));
         if (saved?.date === snapshot.date) {
-            const { total, routerTotal, models, keys, profiles, raw, tokens, deploy, intellavus, updatedAt } = saved;
+            const { total, routerTotal, models, keys, profiles, raw, tokens, deploy, intellavus, beeknoee, updatedAt } = saved;
             const result = await callCoordinator(env, 'hydrate', {
                 snapshot: {
                     date: saved.date,
@@ -103,6 +123,7 @@ async function snapshotWithHydration(env) {
                     tokens: tokens || null,
                     deploy: deploy || null,
                     intellavus: intellavus || null,
+                    beeknoee: beeknoee || null,
                     updatedAt
                 }
             }).catch(() => null);
@@ -128,6 +149,18 @@ async function snapshotWithHydration(env) {
                 const parsedLedger = JSON.parse(savedIntellavusDoc.ledgerJson);
                 if (parsedLedger && typeof parsedLedger === 'object' && Object.keys(parsedLedger).length) {
                     const res = await callCoordinator(env, 'hydrateIntellavusLedger', { ledger: parsedLedger }).catch(() => null);
+                    if (res?.applied) changed = true;
+                }
+            } catch { /* bỏ qua JSON hỏng */ }
+        }
+    }
+    if (!Object.keys(snapshot.beeknoeeLedger || {}).length && env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+        const savedBeeknoeeDoc = firestoreDocumentToObject(await firestore.tryGet(env, docPath('ai_metrics', 'beeknoee_ledger')).catch(() => null));
+        if (savedBeeknoeeDoc?.ledgerJson) {
+            try {
+                const parsedLedger = JSON.parse(savedBeeknoeeDoc.ledgerJson);
+                if (parsedLedger && typeof parsedLedger === 'object' && Object.keys(parsedLedger).length) {
+                    const res = await callCoordinator(env, 'hydrateBeeknoeeLedger', { ledger: parsedLedger }).catch(() => null);
                     if (res?.applied) changed = true;
                 }
             } catch { /* bỏ qua JSON hỏng */ }
@@ -323,17 +356,303 @@ function buildIntellavusMetricsReport(intellavusKeys, snapshot, now = Date.now()
     );
 }
 
-/** Ma trận RPM/RPD (Gemini) + Hạn mức USD tích lũy (Deploy Models & Intellavus). Nguồn sự thật duy nhất: Durable Object. */
+/** Tổng hợp hạn mức VND (2.000₫/key) và ma trận từng model cho Beeknoee. */
+function buildBeeknoeeMetricsReport(beeknoeeKeys, snapshot, now = Date.now()) {
+    const ledgerMap = snapshot?.beeknoeeLedger || {};
+    const daily = snapshot?.beeknoee || { spentVnd: 0, requests: 0, byModel: {}, byKey: {} };
+    const cooldowns = snapshot?.cooldowns || {};
+    const timestamps = snapshot?.timestamps || {};
+
+    let totalBudgetVnd = 0;
+    let activeBudgetVnd = 0;
+    let totalSpentVnd = 0;
+    let remainingVnd = 0;
+    let totalRequests = 0;
+    let totalRpmNow = 0;
+    let activeKeys = 0;
+    let exhaustedKeys = 0;
+    let disabledKeys = 0;
+
+    const modelAgg = {};
+    for (const mId of BEEKNOEE_MODEL_IDS) {
+        const spec = BEEKNOEE_MODELS[mId];
+        modelAgg[mId] = {
+            id: mId,
+            label: spec.label,
+            brand: spec.brand,
+            free: Boolean(spec.free),
+            pricingVnd: spec.pricingVnd,
+            vision: spec.multimodal !== false,
+            rpmPerKey: spec.rpm,
+            rpdPerKey: spec.rpd,
+            rpmNow: 0,
+            maxPoolRpm: 0,
+            rpdToday: 0,
+            maxPoolRpd: 0,
+            totalRequests: 0,
+            todayRequests: Number(daily.byModel?.[mId]?.requests || 0),
+            spentVnd: 0,
+            todaySpentVnd: roundVnd(daily.byModel?.[mId]?.spentVnd || 0),
+            inputTokens: 0,
+            cachedTokens: 0,
+            outputTokens: 0
+        };
+    }
+
+    const rows = (beeknoeeKeys || []).map((entry, index) => {
+        const ledger = ledgerMap[entry.keyHash] || {};
+        const budgetVnd = roundVnd(entry.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND) || BEEKNOEE_DEFAULT_KEY_BUDGET_VND;
+        const spentVnd = roundVnd(ledger.spentVnd || 0);
+        const remVnd = roundVnd(Math.max(0, budgetVnd - spentVnd));
+        const isManuallyDisabled = entry.status === 'disabled';
+        const isExhausted = Boolean(ledger.exhausted) || remVnd < 0.01;
+        const keyCooldown = cooldowns[`key:${entry.keyHash}`];
+        let cooldownRemainingSec = keyCooldown?.remainingSec || 0;
+        let keyRpmNow = 0;
+        let keyRpdToday = 0;
+
+        const models = {};
+        for (const mId of BEEKNOEE_MODEL_IDS) {
+            const spec = BEEKNOEE_MODELS[mId];
+            const field = metricField(entry.keyHash, mId);
+            const rpm = (timestamps[field] || []).filter(t => now - t < 60_000).length;
+            const rpd = Number(snapshot?.raw?.[field] || 0);
+            const mCool = cooldowns[`${entry.keyHash}|${mId}`];
+            if (mCool) cooldownRemainingSec = Math.max(cooldownRemainingSec, mCool.remainingSec);
+            keyRpmNow += rpm;
+            keyRpdToday += rpd;
+            const mStat = ledger.byModel?.[mId] || {};
+            models[mId] = {
+                rpm,
+                maxRpm: spec.rpm,
+                rpd,
+                maxRpd: spec.rpd,
+                requests: Number(mStat.requests || 0),
+                spentVnd: roundVnd(mStat.spentVnd || 0),
+                inputTokens: Number(mStat.inputTokens || 0),
+                cachedTokens: Number(mStat.cachedTokens || 0),
+                outputTokens: Number(mStat.outputTokens || 0),
+                isCooldown: Boolean(mCool || keyCooldown)
+            };
+            modelAgg[mId].rpmNow += rpm;
+            modelAgg[mId].rpdToday += rpd;
+            if (!isManuallyDisabled && (!isExhausted || spec.free)) {
+                modelAgg[mId].maxPoolRpm += spec.rpm;
+                modelAgg[mId].maxPoolRpd += spec.rpd;
+            }
+            modelAgg[mId].totalRequests += Number(mStat.requests || 0);
+            modelAgg[mId].spentVnd = roundVnd(modelAgg[mId].spentVnd + (Number(mStat.spentVnd) || 0));
+            modelAgg[mId].inputTokens += Number(mStat.inputTokens || 0);
+            modelAgg[mId].cachedTokens += Number(mStat.cachedTokens || 0);
+            modelAgg[mId].outputTokens += Number(mStat.outputTokens || 0);
+        }
+
+        totalBudgetVnd = roundVnd(totalBudgetVnd + budgetVnd);
+        totalSpentVnd = roundVnd(totalSpentVnd + spentVnd);
+        totalRequests += Number(ledger.requests || 0);
+        totalRpmNow += keyRpmNow;
+
+        if (isManuallyDisabled) {
+            disabledKeys += 1;
+        } else {
+            activeBudgetVnd = roundVnd(activeBudgetVnd + budgetVnd);
+            if (isExhausted) {
+                exhaustedKeys += 1;
+            } else {
+                remainingVnd = roundVnd(remainingVnd + remVnd);
+                if (!cooldownRemainingSec) activeKeys += 1;
+            }
+        }
+
+        const usedPct = budgetVnd > 0 ? Math.min(100, Math.round((spentVnd / budgetVnd) * 1000) / 10) : 100;
+        const todayKeyStat = daily.byKey?.[entry.keyHash] || {};
+        return {
+            index: index + 1,
+            id: entry.id,
+            provider: 'beeknoee',
+            keyHash: entry.keyHash,
+            label: entry.label || '',
+            status: entry.status || 'active',
+            maskedKey: `${entry.fingerprint.slice(0, 15)}••••`,
+            createdAt: entry.createdAt,
+            initialBudgetVnd: budgetVnd,
+            spentVnd,
+            remainingVnd: isExhausted ? 0 : remVnd,
+            usedPct,
+            exhausted: isExhausted,
+            exhaustedAt: ledger.exhaustedAt || '',
+            lastUsedAt: ledger.lastUsedAt || '',
+            requests: Number(ledger.requests || 0),
+            todayRequests: Number(todayKeyStat.requests || 0),
+            todaySpentVnd: roundVnd(todayKeyStat.spentVnd || 0),
+            rpdToday: keyRpdToday,
+            inputTokens: Number(ledger.inputTokens || 0),
+            cachedTokens: Number(ledger.cachedTokens || 0),
+            outputTokens: Number(ledger.outputTokens || 0),
+            rpmNow: keyRpmNow,
+            cooldownRemainingSec,
+            isDisabled: isManuallyDisabled || isExhausted || cooldownRemainingSec > 0,
+            models
+        };
+    });
+
+    const poolSummary = BEEKNOEE_MODEL_IDS.map(mId => {
+        const agg = modelAgg[mId];
+        const p = agg.pricingVnd || { inputPer1M: 0, outputPer1M: 0 };
+        const benchmarkCost = (1200 / 1_000_000) * p.inputPer1M + (1000 / 1_000_000) * p.outputPer1M;
+        const avgCostPerCall = (agg.totalRequests >= 3 && agg.spentVnd > 0)
+            ? (agg.spentVnd / agg.totalRequests)
+            : benchmarkCost;
+        const estimatedRemainingCalls = agg.free
+            ? null
+            : (avgCostPerCall > 0 ? Math.floor(remainingVnd / avgCostPerCall) : 0);
+        return {
+            ...agg,
+            avgCostPerCallVnd: roundVnd(avgCostPerCall),
+            estimatedRemainingCalls
+        };
+    });
+
+    return {
+        provider: 'beeknoee',
+        models: BEEKNOEE_MODELS,
+        defaultKeyBudgetVnd: BEEKNOEE_DEFAULT_KEY_BUDGET_VND,
+        totalKeys: rows.length,
+        activeKeys,
+        exhaustedKeys,
+        disabledKeys,
+        totalBudgetVnd,
+        activeBudgetVnd,
+        totalSpentVnd,
+        remainingVnd,
+        spentTodayVnd: roundVnd(daily.spentVnd || 0),
+        requestsToday: Number(daily.requests || 0),
+        totalRequests,
+        totalRpmNow,
+        poolSummary,
+        keys: rows
+    };
+}
+
+/** Tổng hợp ma trận RPM/RPD cho các nhà cung cấp miễn phí (Groq Cloud, OpenRouter). */
+function buildRpmProviderMetricsReport(provider, keysList, snapshot, modelsMap, modelIds, now = Date.now()) {
+    const cooldowns = snapshot?.cooldowns || {};
+    const timestamps = snapshot?.timestamps || {};
+    const raw = snapshot?.raw || {};
+    const tpdMap = snapshot?.tpd || {};
+    let totalRpmNow = 0;
+    let totalRpdToday = 0;
+    let totalTpdToday = 0;
+
+    const modelAgg = {};
+    for (const mId of modelIds) {
+        const spec = modelsMap[mId];
+        modelAgg[mId] = {
+            id: mId,
+            label: spec.label,
+            brand: spec.brand,
+            vision: spec.multimodal !== false,
+            rpmPerKey: spec.rpm,
+            rpdPerKey: spec.rpd,
+            tpdPerKey: spec.tpd || 0,
+            rpmNow: 0,
+            maxPoolRpm: 0,
+            rpdToday: 0,
+            maxPoolRpd: 0,
+            tpdToday: 0,
+            maxPoolTpd: 0
+        };
+    }
+
+    const rows = (keysList || []).map((entry, index) => {
+        const keyCooldown = cooldowns[`key:${entry.keyHash}`];
+        let cooldownRemainingSec = keyCooldown?.remainingSec || 0;
+        let keyRpmNow = 0;
+        let keyRpdToday = 0;
+        const keyTpdToday = Number(tpdMap[entry.keyHash] || 0);
+        totalTpdToday += keyTpdToday;
+        const isManuallyDisabled = entry.status === 'disabled';
+        const models = {};
+
+        for (const mId of modelIds) {
+            const spec = modelsMap[mId];
+            const field = metricField(entry.keyHash, mId);
+            const rpm = (timestamps[field] || []).filter(t => now - t < 60_000).length;
+            const rpd = Number(raw[field] || 0);
+            const cooldown = cooldowns[`${entry.keyHash}|${mId}`];
+            if (cooldown) cooldownRemainingSec = Math.max(cooldownRemainingSec, cooldown.remainingSec);
+            keyRpmNow += rpm;
+            keyRpdToday += rpd;
+            totalRpmNow += rpm;
+            totalRpdToday += rpd;
+            models[mId] = {
+                rpm,
+                maxRpm: spec.rpm,
+                rpd,
+                maxRpd: spec.rpd,
+                tpd: keyTpdToday,
+                maxTpd: spec.tpd || 0,
+                isDisabled: Boolean(cooldown || keyCooldown || (spec.tpd > 0 && keyTpdToday >= spec.tpd)),
+                cooldownKind: cooldown?.kind || keyCooldown?.kind || (spec.tpd > 0 && keyTpdToday >= spec.tpd ? 'tpd' : null)
+            };
+            modelAgg[mId].rpmNow += rpm;
+            modelAgg[mId].rpdToday += rpd;
+            modelAgg[mId].tpdToday += keyTpdToday;
+            if (!isManuallyDisabled && !cooldown && !keyCooldown && !(spec.tpd > 0 && keyTpdToday >= spec.tpd)) {
+                modelAgg[mId].maxPoolRpm += spec.rpm;
+                modelAgg[mId].maxPoolRpd += spec.rpd;
+                modelAgg[mId].maxPoolTpd += spec.tpd || 0;
+            }
+        }
+
+        const isDisabled = isManuallyDisabled || Object.values(models).some(m => m.isDisabled) || Boolean(keyCooldown);
+        return {
+            index: index + 1,
+            id: entry.id,
+            provider,
+            keyHash: entry.keyHash,
+            label: entry.label || '',
+            status: entry.status || 'active',
+            maskedKey: `${entry.fingerprint.slice(0, 15)}••••`,
+            createdAt: entry.createdAt,
+            rpmNow: keyRpmNow,
+            rpdToday: keyRpdToday,
+            tpdToday: keyTpdToday,
+            isDisabled,
+            cooldownRemainingSec,
+            models
+        };
+    });
+
+    return {
+        provider,
+        models: modelsMap,
+        totalKeys: rows.length,
+        activeKeys: rows.filter(r => r.status !== 'disabled' && !r.isDisabled).length,
+        disabledKeys: rows.filter(r => r.status === 'disabled').length,
+        totalRpmNow,
+        totalRpdToday,
+        totalTpdToday,
+        poolSummary: modelIds.map(id => modelAgg[id]),
+        keys: rows
+    };
+}
+
+/** Ma trận RPM/RPD (Gemini, Groq, OpenRouter) + Hạn mức USD (Deploy, Intellavus) + Hạn mức VND (Beeknoee). */
 export async function metrics({ env }) {
-    const [config, keys, deployKeys, intellavusKeys, snapshot] = await Promise.all([
+    const [config, keys, deployKeys, intellavusKeys, groqKeys, openrouterKeys, beeknoeeKeys, ifmKeys, snapshot] = await Promise.all([
         getConfig(env).catch(() => ({})),
         keyStore.list(env, 'gemini'),
         keyStore.list(env, 'deploy'),
         keyStore.list(env, 'intellavus'),
+        keyStore.list(env, 'groq'),
+        keyStore.list(env, 'openrouter'),
+        keyStore.list(env, 'beeknoee'),
+        keyStore.list(env, 'ifm'),
         snapshotWithHydration(env)
     ]);
     const limits = getModelLimits(config);
-    const geminiLimits = Object.fromEntries(Object.entries(limits).filter(([, limit]) => !isDollarQuotaProvider(limit?.provider)));
+    const geminiLimits = Object.fromEntries(Object.entries(limits).filter(([, limit]) => !limit?.provider || limit.provider === 'gemini'));
     const now = Date.now();
     let totalRpmNow = 0;
 
@@ -362,15 +681,23 @@ export async function metrics({ env }) {
 
     const deployReport = buildDeployMetricsReport(deployKeys, snapshot, now);
     const intellavusReport = buildIntellavusMetricsReport(intellavusKeys, snapshot, now);
+    const groqReport = buildRpmProviderMetricsReport('groq', groqKeys, snapshot, GROQ_MODELS, GROQ_MODEL_IDS, now);
+    const openrouterReport = buildRpmProviderMetricsReport('openrouter', openrouterKeys, snapshot, OPENROUTER_MODELS, OPENROUTER_MODEL_IDS, now);
+    const beeknoeeReport = buildBeeknoeeMetricsReport(beeknoeeKeys, snapshot, now);
+    const ifmReport = buildRpmProviderMetricsReport('ifm', ifmKeys, snapshot, IFM_MODELS, IFM_MODEL_IDS, now);
 
     return {
         success: true, today: snapshot.date, totalKeys: rows.length,
         activeKeys: rows.filter(row => row.status !== 'disabled' && !row.isDisabled).length,
         totalRpmNow, totalRpdToday: snapshot.total || 0, routerRpdToday: snapshot.routerTotal || 0,
-        tokensToday: snapshot.tokens || { input: 0, output: 0, thoughts: 0, cached: 0, total: 0, costUsd: 0, callsWithTokens: 0, byModel: {}, byTask: {} },
+        tokensToday: snapshot.tokens || { input: 0, output: 0, thoughts: 0, cached: 0, total: 0, costUsd: 0, costVnd: 0, callsWithTokens: 0, byModel: {}, byTask: {} },
         metrics: rows,
         deploy: deployReport,
         intellavus: intellavusReport,
+        groq: groqReport,
+        openrouter: openrouterReport,
+        beeknoee: beeknoeeReport,
+        ifm: ifmReport,
         cooldowns: snapshot.cooldowns || {}, updatedAt: snapshot.updatedAt
     };
 }
@@ -380,16 +707,28 @@ export async function resetMetrics({ request, env, user }) {
     const keyHash = typeof body.keyHash === 'string' ? body.keyHash.slice(0, 32) : '';
     const provider = body.provider ? normalizeProvider(body.provider) : 'gemini';
     const resetSpent = body.resetSpent === true;
+    const keyHashes = (!keyHash && (provider === 'ifm' || provider === 'groq' || provider === 'openrouter'))
+        ? (await keyStore.list(env, provider)).map(k => k.keyHash).filter(Boolean)
+        : [];
     await callCoordinator(env, 'reset', keyHash
         ? { keyHash, resetAll: false, provider, resetSpent }
-        : { resetAll: true, provider, resetSpent });
+        : { resetAll: true, provider, resetSpent, keyHashes });
     await audit(env, user, 'admin.metrics.reset', { target: keyHash || 'all', provider, resetSpent });
-    const providerLabel = provider === 'intellavus' ? 'Intellavus' : 'Deploy';
-    const msg = isDollarQuotaProvider(provider)
-        ? (keyHash
+    const providerLabel = PROVIDER_LABELS[provider] || provider;
+    let msg;
+    if (isDollarQuotaProvider(provider)) {
+        msg = keyHash
             ? (resetSpent ? `Đã reset số dư & mở khóa ${providerLabel} key ${keyHash}` : `Đã mở khóa cooldown cho ${providerLabel} key ${keyHash}`)
-            : (resetSpent ? `Đã reset sổ cái số dư ($) toàn bộ ${providerLabel} keys` : `Đã mở khóa cooldown toàn bộ ${providerLabel} keys`))
-        : (keyHash ? `Đã mở khóa và reset hạn mức cho key ${keyHash}` : 'Đã mở khóa và reset hạn mức tất cả keys');
+            : (resetSpent ? `Đã reset sổ cái số dư ($) toàn bộ ${providerLabel} keys` : `Đã mở khóa cooldown toàn bộ ${providerLabel} keys`);
+    } else if (isVndQuotaProvider(provider)) {
+        msg = keyHash
+            ? (resetSpent ? `Đã reset số dư (₫) & mở khóa Beeknoee key ${keyHash}` : `Đã mở khóa cooldown cho Beeknoee key ${keyHash}`)
+            : (resetSpent ? 'Đã reset sổ cái số dư (₫) toàn bộ Beeknoee keys' : 'Đã mở khóa cooldown toàn bộ Beeknoee keys');
+    } else {
+        msg = keyHash
+            ? `Đã mở khóa và reset hạn mức ${providerLabel} cho key ${keyHash}`
+            : `Đã mở khóa và reset hạn mức tất cả ${providerLabel} keys`;
+    }
     return { success: true, message: msg };
 }
 
@@ -406,6 +745,17 @@ export async function patchConfig({ request, env, user }) {
     if (body && typeof body === 'object' && body.autoRouterConfig !== undefined) {
         body.autoRouterConfig = normalizeAutoRouterConfig(body.autoRouterConfig);
     }
+    if (body?.aiModelConfig && typeof body.aiModelConfig === 'object' && body.aiModelConfig.tierPools && typeof body.aiModelConfig.tierPools === 'object') {
+        const currentCfg = await getConfig(env).catch(() => ({}));
+        const customModels = Array.isArray(body.customGeminiModels) ? body.customGeminiModels : currentCfg.customGeminiModels;
+        const cleanPools = {};
+        for (const tKey of TIER_POOL_KEYS) {
+            if (Array.isArray(body.aiModelConfig.tierPools[tKey])) {
+                cleanPools[tKey] = normalizeTierPool(body.aiModelConfig.tierPools[tKey], customModels);
+            }
+        }
+        body.aiModelConfig = { ...body.aiModelConfig, tierPools: cleanPools };
+    }
     const fields = await updateConfig(env, body, user.identity.uid);
     await audit(env, user, 'admin.config.update', { fields });
     await notify(env, 'config', 'update');
@@ -420,7 +770,7 @@ export async function flushCache({ env, user }) {
 }
 
 // ---------------------------------------------------------------------------
-// Khoá API (Google AI Studio + Deploy Models $1/key + Intellavus $1/key)
+// Khoá API (Google AI Studio + Deploy Models + Intellavus + Groq + OpenRouter + Beeknoee)
 // ---------------------------------------------------------------------------
 
 async function buildDollarKeysPayload(env, provider, rawKeys = null) {
@@ -460,45 +810,107 @@ async function buildDollarKeysPayload(env, provider, rawKeys = null) {
         : { deployKeys: enriched, deploySummary: summary };
 }
 
+async function buildBeeknoeeKeysPayload(env, rawKeys = null) {
+    const [list, snapshot] = await Promise.all([
+        rawKeys ? Promise.resolve(rawKeys) : keyStore.list(env, 'beeknoee'),
+        snapshotWithHydration(env).catch(() => ({ beeknoeeLedger: {}, beeknoee: {}, cooldowns: {}, timestamps: {}, raw: {} }))
+    ]);
+    const report = buildBeeknoeeMetricsReport(list, snapshot);
+    const enriched = list.map(k => {
+        const row = report.keys.find(r => r.id === k.id) || {};
+        return {
+            ...k,
+            initialBudgetVnd: row.initialBudgetVnd ?? (k.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND),
+            spentVnd: row.spentVnd ?? 0,
+            remainingVnd: row.remainingVnd ?? (k.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND),
+            usedPct: row.usedPct ?? 0,
+            exhausted: Boolean(row.exhausted),
+            requests: row.requests ?? 0
+        };
+    });
+    const summary = {
+        totalKeys: report.totalKeys,
+        activeKeys: report.activeKeys,
+        exhaustedKeys: report.exhaustedKeys,
+        disabledKeys: report.disabledKeys,
+        totalBudgetVnd: report.totalBudgetVnd,
+        activeBudgetVnd: report.activeBudgetVnd,
+        totalSpentVnd: report.totalSpentVnd,
+        remainingVnd: report.remainingVnd,
+        spentTodayVnd: report.spentTodayVnd
+    };
+    return { beeknoeeKeys: enriched, beeknoeeSummary: summary };
+}
+
+async function buildProviderPack(env, provider, rawKeys = null) {
+    if (isDollarQuotaProvider(provider)) return buildDollarKeysPayload(env, provider, rawKeys);
+    if (isVndQuotaProvider(provider)) return buildBeeknoeeKeysPayload(env, rawKeys);
+    const list = rawKeys ? rawKeys : await keyStore.list(env, provider);
+    if (provider === 'groq') return { groqKeys: list };
+    if (provider === 'openrouter') return { openrouterKeys: list };
+    if (provider === 'ifm') return { ifmKeys: list };
+    return { geminiKeys: list };
+}
+
+function extractKeysArrayFromPack(provider, pack) {
+    if (provider === 'deploy') return pack.deployKeys || [];
+    if (provider === 'intellavus') return pack.intellavusKeys || [];
+    if (provider === 'beeknoee') return pack.beeknoeeKeys || [];
+    if (provider === 'groq') return pack.groqKeys || [];
+    if (provider === 'openrouter') return pack.openrouterKeys || [];
+    if (provider === 'ifm') return pack.ifmKeys || [];
+    return pack.geminiKeys || [];
+}
+
 export async function listKeys({ env, url }) {
     const reqProvider = url?.searchParams?.get('provider');
-    const [geminiKeys, deployPack, intellavusPack] = await Promise.all([
+    const [geminiKeys, deployPack, intellavusPack, groqKeys, openrouterKeys, beeknoeePack, ifmKeys] = await Promise.all([
         keyStore.list(env, 'gemini'),
         buildDollarKeysPayload(env, 'deploy'),
-        buildDollarKeysPayload(env, 'intellavus')
+        buildDollarKeysPayload(env, 'intellavus'),
+        keyStore.list(env, 'groq'),
+        keyStore.list(env, 'openrouter'),
+        buildBeeknoeeKeysPayload(env),
+        keyStore.list(env, 'ifm')
     ]);
     const normProvider = reqProvider ? normalizeProvider(reqProvider) : '';
-    if (normProvider === 'deploy') {
-        return { keys: deployPack.deployKeys, ...deployPack, ...intellavusPack };
-    }
-    if (normProvider === 'intellavus') {
-        return { keys: intellavusPack.intellavusKeys, ...deployPack, ...intellavusPack };
-    }
-    return { keys: geminiKeys, ...deployPack, ...intellavusPack };
+    const extra = {
+        ...deployPack,
+        ...intellavusPack,
+        groqKeys,
+        openrouterKeys,
+        ...beeknoeePack,
+        ifmKeys
+    };
+    if (normProvider === 'deploy') return { keys: deployPack.deployKeys, ...extra };
+    if (normProvider === 'intellavus') return { keys: intellavusPack.intellavusKeys, ...extra };
+    if (normProvider === 'groq') return { keys: groqKeys, ...extra };
+    if (normProvider === 'openrouter') return { keys: openrouterKeys, ...extra };
+    if (normProvider === 'beeknoee') return { keys: beeknoeePack.beeknoeeKeys, ...extra };
+    if (normProvider === 'ifm') return { keys: ifmKeys, ...extra };
+    return { keys: geminiKeys, ...extra };
 }
 
 export async function addKey({ request, env, user }) {
     const body = await readJson(request);
     const provider = normalizeProvider(body.provider);
-    const defaultBudget = provider === 'intellavus' ? INTELLAVUS_DEFAULT_KEY_BUDGET_USD : DEPLOY_DEFAULT_KEY_BUDGET_USD;
+    const defaultBudgetUsd = provider === 'intellavus' ? INTELLAVUS_DEFAULT_KEY_BUDGET_USD : DEPLOY_DEFAULT_KEY_BUDGET_USD;
     const added = await keyStore.add(env, body.key, {
         provider,
-        initialBudgetUsd: body.initialBudgetUsd ?? body.budgetUsd ?? defaultBudget,
+        initialBudgetUsd: body.initialBudgetUsd ?? body.budgetUsd ?? defaultBudgetUsd,
+        initialBudgetVnd: body.initialBudgetVnd ?? body.budgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND,
         label: body.label || ''
     });
     await audit(env, user, 'admin.key.add', {
         provider,
         keyHash: added.keyHash,
-        ...(isDollarQuotaProvider(provider) ? { initialBudgetUsd: added.initialBudgetUsd } : {})
+        ...(isDollarQuotaProvider(provider) ? { initialBudgetUsd: added.initialBudgetUsd } : {}),
+        ...(isVndQuotaProvider(provider) ? { initialBudgetVnd: added.initialBudgetVnd } : {})
     });
     await publish(env, 'keys', { operation: 'add', provider });
     const listSnapshot = await keyStore.snapshot(env, provider);
-    if (isDollarQuotaProvider(provider)) {
-        const pack = await buildDollarKeysPayload(env, provider, listSnapshot);
-        const list = provider === 'intellavus' ? pack.intellavusKeys : pack.deployKeys;
-        return reply({ ok: true, provider, key: added, keys: list, ...pack }, 201);
-    }
-    return reply({ ok: true, provider, key: added, keys: listSnapshot }, 201);
+    const pack = await buildProviderPack(env, provider, listSnapshot);
+    return reply({ ok: true, provider, key: added, keys: extractKeysArrayFromPack(provider, pack), ...pack }, 201);
 }
 
 export async function removeKey({ env, user, params, url }) {
@@ -510,12 +922,8 @@ export async function removeKey({ env, user, params, url }) {
     const remaining = await keyStore.remove(env, id, provider);
     await audit(env, user, 'admin.key.remove', { keyId: id, provider });
     await publish(env, 'keys', { operation: 'remove', provider });
-    if (isDollarQuotaProvider(provider)) {
-        const pack = await buildDollarKeysPayload(env, provider, remaining);
-        const list = provider === 'intellavus' ? pack.intellavusKeys : pack.deployKeys;
-        return { ok: true, provider, keys: list, ...pack };
-    }
-    return { ok: true, provider, keys: remaining };
+    const pack = await buildProviderPack(env, provider, remaining);
+    return { ok: true, provider, keys: extractKeysArrayFromPack(provider, pack), ...pack };
 }
 
 export async function clearAllKeys({ env, user, url }) {
@@ -523,11 +931,8 @@ export async function clearAllKeys({ env, user, url }) {
     const result = await keyStore.removeAll(env, provider);
     await audit(env, user, 'admin.key.clear-all', { provider, removedCount: result.removedCount });
     await publish(env, 'keys', { operation: 'clear-all', provider, removedCount: result.removedCount });
-    if (isDollarQuotaProvider(provider)) {
-        const pack = await buildDollarKeysPayload(env, provider, []);
-        return { ok: true, provider, removedCount: result.removedCount, keys: [], ...pack };
-    }
-    return { ok: true, provider, removedCount: result.removedCount, keys: result.keys };
+    const pack = await buildProviderPack(env, provider, []);
+    return { ok: true, provider, removedCount: result.removedCount, keys: [], ...pack };
 }
 
 export async function setKeyStatus({ request, env, user, params, url }) {
@@ -537,12 +942,13 @@ export async function setKeyStatus({ request, env, user, params, url }) {
         ? normalizeProvider(explicitProvider)
         : (await keyStore.findProviderById(env, params.id) || 'gemini');
 
-    if (isDollarQuotaProvider(provider) && (body.initialBudgetUsd !== undefined || body.budgetUsd !== undefined || body.label !== undefined)) {
+    if ((isDollarQuotaProvider(provider) || isVndQuotaProvider(provider))
+        && (body.initialBudgetUsd !== undefined || body.budgetUsd !== undefined || body.initialBudgetVnd !== undefined || body.budgetVnd !== undefined || body.label !== undefined)) {
         if (body.status !== undefined && !['active', 'disabled'].includes(body.status)) {
             throw new HttpError(400, 'status phải là active hoặc disabled.');
         }
         const key = await keyStore.updateMeta(env, params.id, body, provider);
-        if (body.initialBudgetUsd !== undefined || body.budgetUsd !== undefined) {
+        if (isDollarQuotaProvider(provider) && (body.initialBudgetUsd !== undefined || body.budgetUsd !== undefined)) {
             await callCoordinator(env, 'adjustDeployKeyLedger', {
                 provider,
                 keyHash: key.keyHash,
@@ -550,24 +956,32 @@ export async function setKeyStatus({ request, env, user, params, url }) {
                 clearExhausted: true,
                 budgetUsd: key.initialBudgetUsd
             }).catch(() => {});
+        } else if (isVndQuotaProvider(provider) && (body.initialBudgetVnd !== undefined || body.budgetVnd !== undefined)) {
+            await callCoordinator(env, 'adjustBeeknoeeKeyLedger', {
+                keyHash: key.keyHash,
+                resetSpent: body.resetSpent === true,
+                clearExhausted: true,
+                budgetVnd: key.initialBudgetVnd
+            }).catch(() => {});
         }
-        await audit(env, user, 'admin.key.update', { provider, keyId: params.id, status: key.status, initialBudgetUsd: key.initialBudgetUsd });
+        await audit(env, user, 'admin.key.update', {
+            provider,
+            keyId: params.id,
+            status: key.status,
+            ...(isDollarQuotaProvider(provider) ? { initialBudgetUsd: key.initialBudgetUsd } : {}),
+            ...(isVndQuotaProvider(provider) ? { initialBudgetVnd: key.initialBudgetVnd } : {})
+        });
         await publish(env, 'keys', { operation: 'update', provider });
-        const pack = await buildDollarKeysPayload(env, provider, await keyStore.snapshot(env, provider));
-        const list = provider === 'intellavus' ? pack.intellavusKeys : pack.deployKeys;
-        return { ok: true, provider, key, keys: list, ...pack };
+        const pack = await buildProviderPack(env, provider, await keyStore.snapshot(env, provider));
+        return { ok: true, provider, key, keys: extractKeysArrayFromPack(provider, pack), ...pack };
     }
 
     if (!['active', 'disabled'].includes(body.status)) throw new HttpError(400, 'status phải là active hoặc disabled.');
     const key = await keyStore.setStatus(env, params.id, body.status, provider);
     await audit(env, user, 'admin.key.status', { provider, keyId: params.id, status: body.status });
     await publish(env, 'keys', { operation: 'status', provider });
-    if (isDollarQuotaProvider(provider)) {
-        const pack = await buildDollarKeysPayload(env, provider, await keyStore.snapshot(env, provider));
-        const list = provider === 'intellavus' ? pack.intellavusKeys : pack.deployKeys;
-        return { ok: true, provider, key, keys: list, ...pack };
-    }
-    return { ok: true, provider, key, keys: await keyStore.snapshot(env, 'gemini') };
+    const pack = await buildProviderPack(env, provider, await keyStore.snapshot(env, provider));
+    return { ok: true, provider, key, keys: extractKeysArrayFromPack(provider, pack), ...pack };
 }
 
 export async function resetKeyCooldown({ request, env, user, params, url }) {
@@ -588,17 +1002,25 @@ export async function resetKeyCooldown({ request, env, user, params, url }) {
             clearExhausted: true,
             budgetUsd: entry.initialBudgetUsd
         });
+    } else if (isVndQuotaProvider(provider)) {
+        await callCoordinator(env, 'adjustBeeknoeeKeyLedger', {
+            keyHash: entry.keyHash,
+            resetSpent,
+            clearExhausted: true,
+            budgetVnd: entry.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND
+        });
     } else {
-        await callCoordinator(env, 'reset', { keyHash: entry.keyHash, resetAll: false, provider: 'gemini' });
+        await callCoordinator(env, 'reset', { keyHash: entry.keyHash, resetAll: false, provider });
     }
     await audit(env, user, 'admin.key.cooldown-reset', { provider, keyHash: entry.keyHash, resetSpent });
-    const providerLabel = provider === 'intellavus' ? 'Intellavus' : 'Deploy';
-    return {
-        success: true,
-        message: isDollarQuotaProvider(provider) && resetSpent
-            ? `Đã reset số dư về $${Number(entry.initialBudgetUsd || 1).toFixed(5)} và mở khóa ${providerLabel} key ${entry.keyHash}`
-            : `Đã mở khóa và reset hạn mức cho key ${entry.keyHash}`
-    };
+    const providerLabel = PROVIDER_LABELS[provider] || provider;
+    let message = `Đã mở khóa và reset hạn mức ${providerLabel} cho key ${entry.keyHash}`;
+    if (isDollarQuotaProvider(provider) && resetSpent) {
+        message = `Đã reset số dư về $${Number(entry.initialBudgetUsd || 1).toFixed(5)} và mở khóa ${providerLabel} key ${entry.keyHash}`;
+    } else if (isVndQuotaProvider(provider) && resetSpent) {
+        message = `Đã reset số dư về ${Math.round(Number(entry.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND))}₫ và mở khóa Beeknoee key ${entry.keyHash}`;
+    }
+    return { success: true, message };
 }
 
 async function pingGeminiKey(key) {
@@ -712,19 +1134,184 @@ async function pingIntellavusKey(key) {
     }
 }
 
+async function pingGroqKey(key) {
+    const start = Date.now();
+    try {
+        const response = await fetch('https://api.groq.com/openai/v1/models', {
+            method: 'GET',
+            headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${key}` },
+            signal: AbortSignal.timeout(10000)
+        });
+        const latencyMs = Date.now() - start;
+        if (response.ok) {
+            return { ok: true, status: response.status, latencyMs, message: 'Groq Cloud hoạt động tốt (Free Tier)' };
+        }
+        let errMsg = `HTTP ${response.status}`;
+        try {
+            const errJson = await response.json();
+            errMsg = errJson.error?.message || errMsg;
+        } catch { /* bỏ qua */ }
+        return { ok: false, status: response.status, latencyMs, message: errMsg };
+    } catch (err) {
+        const latencyMs = Date.now() - start;
+        return { ok: false, status: 0, latencyMs, message: err?.name === 'TimeoutError' ? 'Hết thời gian chờ (10s)' : (err?.message || 'Lỗi kết nối') };
+    }
+}
+
+async function pingOpenRouterKey(key) {
+    const start = Date.now();
+    try {
+        const response = await fetch('https://openrouter.ai/api/v1/key', {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+                'Authorization': `Bearer ${key}`,
+                'HTTP-Referer': 'https://hoidap247automation.netlify.app',
+                'X-Title': 'Hoidap247 Automation'
+            },
+            signal: AbortSignal.timeout(10000)
+        });
+        const latencyMs = Date.now() - start;
+        if (response.ok) {
+            const info = await response.json().catch(() => null);
+            const rem = info?.data?.limit_remaining;
+            const suffix = typeof rem === 'number' ? ` · Còn $${rem.toFixed(4)}` : ' (Free Tier)';
+            return { ok: true, status: response.status, latencyMs, message: `OpenRouter hoạt động tốt${suffix}` };
+        }
+        let errMsg = `HTTP ${response.status}`;
+        try {
+            const errJson = await response.json();
+            errMsg = errJson.error?.message || errMsg;
+        } catch { /* bỏ qua */ }
+        return { ok: false, status: response.status, latencyMs, message: errMsg };
+    } catch (err) {
+        const latencyMs = Date.now() - start;
+        return { ok: false, status: 0, latencyMs, message: err?.name === 'TimeoutError' ? 'Hết thời gian chờ (10s)' : (err?.message || 'Lỗi kết nối') };
+    }
+}
+
+async function pingBeeknoeeKey(key) {
+    const start = Date.now();
+    const endpoints = [
+        'https://platform.beeknoee.com/v1/chat/completions',
+        'https://platform.beeknoee.com/api/v1/chat/completions'
+    ];
+    let lastErr = null;
+    for (const endpoint of endpoints) {
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${key}`
+                },
+                body: JSON.stringify({
+                    model: 'bee-tok/deepseek-v4.1-flash-1214',
+                    messages: [{ role: 'user', content: '1' }],
+                    max_tokens: 1
+                }),
+                signal: AbortSignal.timeout(12000)
+            });
+            const latencyMs = Date.now() - start;
+            if (response.ok) {
+                return { ok: true, status: response.status, latencyMs, message: 'Beeknoee hoạt động tốt' };
+            }
+            let errMsg = `HTTP ${response.status}`;
+            try {
+                const errJson = await response.json();
+                errMsg = errJson.error?.message || errJson.detail || errJson.message || errMsg;
+            } catch { /* bỏ qua */ }
+            if (response.status === 404 && endpoint === endpoints[0]) {
+                lastErr = { ok: false, status: response.status, latencyMs, message: errMsg };
+                continue;
+            }
+            const exhausted = response.status === 402 || response.status === 405
+                || /paused|balance|credit|insufficient|hết tiền|hết số dư/i.test(errMsg);
+            return {
+                ok: false,
+                exhausted,
+                status: response.status,
+                latencyMs,
+                message: exhausted ? 'Hết số dư (0₫)' : errMsg
+            };
+        } catch (err) {
+            const latencyMs = Date.now() - start;
+            lastErr = { ok: false, status: 0, latencyMs, message: err?.name === 'TimeoutError' ? 'Hết thời gian chờ (12s)' : (err?.message || 'Lỗi kết nối') };
+        }
+    }
+    return lastErr || { ok: false, status: 0, latencyMs: Date.now() - start, message: 'Không thể kết nối Beeknoee' };
+}
+
+async function pingIfmKey(key) {
+    const start = Date.now();
+    try {
+        const response = await fetch('https://api.ifm.ai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${key}`
+            },
+            body: JSON.stringify({
+                model: 'IFM/K2-Horizon-375B-A23B',
+                messages: [{ role: 'user', content: '1' }],
+                max_tokens: 1
+            }),
+            signal: AbortSignal.timeout(12000)
+        });
+        const latencyMs = Date.now() - start;
+        if (response.ok) {
+            return { ok: true, status: response.status, latencyMs, message: 'IFM (K2 Horizon) hoạt động tốt' };
+        }
+        let errMsg = `HTTP ${response.status}`;
+        try {
+            const errJson = await response.json();
+            errMsg = errJson.error?.message || errJson.detail || errJson.message || errMsg;
+        } catch { /* bỏ qua */ }
+        return {
+            ok: false,
+            exhausted: response.status === 402,
+            status: response.status,
+            latencyMs,
+            message: errMsg
+        };
+    } catch (err) {
+        return {
+            ok: false,
+            status: 0,
+            latencyMs: Date.now() - start,
+            message: err?.name === 'TimeoutError' ? 'Hết thời gian chờ (12s)' : (err?.message || 'Lỗi kết nối')
+        };
+    }
+}
+
+async function pingKeyByProvider(provider, key) {
+    if (provider === 'deploy') return pingDeployKey(key);
+    if (provider === 'intellavus') return pingIntellavusKey(key);
+    if (provider === 'groq') return pingGroqKey(key);
+    if (provider === 'openrouter') return pingOpenRouterKey(key);
+    if (provider === 'beeknoee') return pingBeeknoeeKey(key);
+    if (provider === 'ifm') return pingIfmKey(key);
+    return pingGeminiKey(key);
+}
+
 export async function testKey({ env, params, url }) {
     const explicitProvider = url?.searchParams?.get('provider');
     const item = await keyStore.getPlaintext(env, params.id, explicitProvider || null);
     const provider = item.provider || 'gemini';
-    const test = provider === 'deploy'
-        ? await pingDeployKey(item.key)
-        : (provider === 'intellavus' ? await pingIntellavusKey(item.key) : await pingGeminiKey(item.key));
+    const test = await pingKeyByProvider(provider, item.key);
     if (isDollarQuotaProvider(provider) && test.exhausted) {
         const defaultBudget = provider === 'intellavus' ? INTELLAVUS_DEFAULT_KEY_BUDGET_USD : DEPLOY_DEFAULT_KEY_BUDGET_USD;
         await callCoordinator(env, 'markDeployExhausted', {
             provider,
             keyHash: item.keyHash,
             budgetUsd: item.initialBudgetUsd ?? defaultBudget
+        }).catch(() => {});
+    } else if (isVndQuotaProvider(provider) && test.exhausted) {
+        await callCoordinator(env, 'markBeeknoeeExhausted', {
+            keyHash: item.keyHash,
+            budgetVnd: item.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND
         }).catch(() => {});
     }
     return { id: item.id, provider, keyHash: item.keyHash, status: item.status, test };
@@ -736,14 +1323,17 @@ export async function testAllKeys({ request, env, url }) {
     const all = await keyStore.getAllWithPlaintext(env, provider);
     const defaultBudget = provider === 'intellavus' ? INTELLAVUS_DEFAULT_KEY_BUDGET_USD : DEPLOY_DEFAULT_KEY_BUDGET_USD;
     const results = await Promise.all(all.map(async item => {
-        const test = provider === 'deploy'
-            ? await pingDeployKey(item.key)
-            : (provider === 'intellavus' ? await pingIntellavusKey(item.key) : await pingGeminiKey(item.key));
+        const test = await pingKeyByProvider(provider, item.key);
         if (isDollarQuotaProvider(provider) && test.exhausted) {
             await callCoordinator(env, 'markDeployExhausted', {
                 provider,
                 keyHash: item.keyHash,
                 budgetUsd: item.initialBudgetUsd ?? defaultBudget
+            }).catch(() => {});
+        } else if (isVndQuotaProvider(provider) && test.exhausted) {
+            await callCoordinator(env, 'markBeeknoeeExhausted', {
+                keyHash: item.keyHash,
+                budgetVnd: item.initialBudgetVnd ?? BEEKNOEE_DEFAULT_KEY_BUDGET_VND
             }).catch(() => {});
         }
         return { id: item.id, provider, keyHash: item.keyHash, status: item.status, test };
@@ -783,12 +1373,8 @@ export async function deduplicateKeys({ request, env, user, url }) {
         });
         await publish(env, 'keys', { operation: 'deduplicate', provider, removedCount: result.removedCount });
     }
-    if (isDollarQuotaProvider(provider)) {
-        const pack = await buildDollarKeysPayload(env, provider, result.keys);
-        const list = provider === 'intellavus' ? pack.intellavusKeys : pack.deployKeys;
-        return { ok: true, ...result, keys: list, ...pack };
-    }
-    return { ok: true, ...result };
+    const pack = await buildProviderPack(env, provider, result.keys);
+    return { ok: true, ...result, keys: extractKeysArrayFromPack(provider, pack), ...pack };
 }
 
 // ---------------------------------------------------------------------------
@@ -1463,6 +2049,7 @@ HÃY BẮT ĐẦU NGAY BẰNG NỘI DUNG ĐIỀU KHOẢN HOÀN CHỈNH:`;
                         confidenceThreshold: formState.autoRouterConfidenceInput,
                         timeoutMs: formState.autoRouterTimeoutInput,
                         uncertainStrategy: formState.autoRouterUncertainSelect,
+                        calibrationMode: formState.autoRouterCalibrationSelect,
                         allowGatewayProxy: formState.autoRouterProxyToggle,
                         allowMathGeometryHint: formState.autoRouterGeoHintToggle
                     });
@@ -1699,13 +2286,13 @@ HÃY BẮT ĐẦU NGAY BẰNG NỘI DUNG ĐIỀU KHOẢN HOÀN CHỈNH:`;
         return res;
     }
 
-    /** Kiểm thử trực tiếp bộ định tuyến Gemini Decision 1 từ Admin Dashboard */
+    /** Kiểm thử trực tiếp bộ định tuyến Gemini Decision 2 từ Admin Dashboard */
     export async function testAutoRouter({ request, env }) {
         const body = await readJson(request);
         const question = String(body?.question || '').trim();
         const images = Array.isArray(body?.images) ? body.images.slice(0, 3) : [];
         if (!question && !images.length) {
-            throw new HttpError(400, 'Vui lòng nhập đề bài hoặc đính kèm ảnh để kiểm thử Decision 1.');
+            throw new HttpError(400, 'Vui lòng nhập đề bài hoặc đính kèm ảnh để kiểm thử Decision 2.');
         }
 
         const simulatedTier = body?.simulatedTier === 'free' ? 'free' : 'pro';
@@ -1720,6 +2307,10 @@ HÃY BẮT ĐẦU NGAY BẰNG NỘI DUNG ĐIỀU KHOẢN HOÀN CHỈNH:`;
             throw new HttpError(503, 'Chưa cấu hình Google AI Studio API Key nào để thử nghiệm.');
         }
 
+        const effectiveCustomModels = Array.isArray(body?.customGeminiModels)
+            ? body.customGeminiModels
+            : config.customGeminiModels;
+
         const baseAiModelConfig = (config.aiModelConfig && typeof config.aiModelConfig === 'object') ? config.aiModelConfig : {};
         let effectiveAiModelConfig = baseAiModelConfig;
         if (body?.aiModelConfig && typeof body.aiModelConfig === 'object' && !Array.isArray(body.aiModelConfig)) {
@@ -1729,13 +2320,18 @@ HÃY BẮT ĐẦU NGAY BẰNG NỘI DUNG ĐIỀU KHOẢN HOÀN CHỈNH:`;
                     sanitizedOverride[k] = v.trim();
                 } else if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) {
                     sanitizedOverride[k] = v;
+                } else if (k === 'tierPools' && v && typeof v === 'object' && !Array.isArray(v)) {
+                    const cleanPools = {};
+                    for (const tKey of TIER_POOL_KEYS) {
+                        if (Array.isArray(v[tKey])) {
+                            cleanPools[tKey] = normalizeTierPool(v[tKey], effectiveCustomModels);
+                        }
+                    }
+                    sanitizedOverride.tierPools = cleanPools;
                 }
             }
             effectiveAiModelConfig = { ...baseAiModelConfig, ...sanitizedOverride };
         }
-        const effectiveCustomModels = Array.isArray(body?.customGeminiModels)
-            ? body.customGeminiModels
-            : config.customGeminiModels;
 
         const remainingInput = body?.simulatedRemainingPoints;
         const hasNumericRemaining = remainingInput !== undefined && remainingInput !== null && remainingInput !== '' && Number.isFinite(Number(remainingInput));
@@ -1828,6 +2424,12 @@ HÃY BẮT ĐẦU NGAY BẰNG NỘI DUNG ĐIỀU KHOẢN HOÀN CHỈNH:`;
             multiScore: decision.multiScore ?? null,
             fusedDifficulty: decision.fusedDifficulty ?? null,
             decisionMargin: decision.decisionMargin ?? null,
+            rubricConfidence: decision.rubricConfidence ?? null,
+            codeScore: decision.codeScore ?? null,
+            precisionScore: decision.precisionScore ?? null,
+            decisionEntropy: decision.decisionEntropy ?? null,
+            calibrationMode: decision.calibrationMode || cfg.calibrationMode,
+            calibrationApplied: Boolean(decision.calibrationApplied),
             reason: decision.reason || null,
             fallbackReason: decision.fallbackReason || null,
             error: decision.error || null,

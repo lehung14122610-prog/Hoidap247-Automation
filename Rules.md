@@ -9,7 +9,7 @@
 - Extension: **vanilla JS + Cloudflare Worker AI Gateway + Firebase REST API** (không SDK)
 - Website: **Firebase SDK compat v9.23.0**
 - Backend: **Cloudflare Workers (Zero-Trust Edge Gateway & Unified API v2)**
-- **AI Providers miễn phí chính thức: Google Gemini (Google AI Studio), Deploy Models (`portal.deploy.com` — $1.00/key) & Intellavus (`intellavus.com` — $1.00/key, 10 mô hình Chat OpenAI-compatible)** — toàn bộ tên model và nhà cung cấp được ẩn kín 100% đối với user thường (Zero-Trust / Zero-Leak).
+- **AI Providers tích hợp (7 nguồn): Google Gemini (Google AI Studio), Deploy Models (`portal.deploy.com` — $1.00/key), Intellavus (`intellavus.com` — $1.00/key, 10 mô hình Chat), Groq Cloud (`console.groq.com` — `Qwen 3.8 27B` Free Tier), OpenRouter Free (`openrouter.ai` — `GLM 5.3` & `Nvidia Nemotron 3.5 Super VL` `:free`), Beeknoee (`beeknoee.com` — 2.000₫/key, 10 mô hình với `DeepSeek V4.1 Flash 1214` miễn phí 0₫) & IFM (`api.ifm.ai` — `K2 Horizon`, chỉ xử lý text không ảnh, giới hạn 30M tokens/ngày/key)** — toàn bộ tên model và nhà cung cấp được ẩn kín 100% đối với user thường (Zero-Trust / Zero-Leak); riêng **Admin và CTV** được phép chọn thẳng model từ dropdown Extension (`[Logo SVG] Tên Model (Nhà cung cấp)`, không hiện ID) và xem `Đã giải xong trong xx · [Logo SVG] Tên Model` sau khi giải.
 - AI responses qua `stripAsterisks()` (bảo vệ khối LaTeX và khối Code), user content qua `escapeHtml()` (XSS)
 - **Môn Tin học / Lập trình (TinyMCE Code Sample)**: Tự động phát hiện và chuyển đổi khối code markdown sang định dạng `<pre class="language-{lang}"><code>{escapedCode}</code></pre>` tương thích 100% với plugin `codesample` của TinyMCE trên Hoidap247 (Pascal, C++, Python, Java, C#, C, JavaScript, HTML/XML, CSS, PHP, Ruby). Không dùng khối code cho câu hỏi lý thuyết thuần túy.
 - Extension dùng `showToast()`/`showModal()` thay vì `alert()`/`confirm()`
@@ -54,16 +54,16 @@ Hoidap247 Automation/
 ├── server/                        # Cloudflare Worker Backend (Zero-Trust AI Gateway & Unified API v2)
 │   ├── src/worker.js              # Entrypoint mỏng: uỷ quyền router, xuất MetricsCoordinator
 │   ├── src/router.js              # Table-driven routing, RBAC phân quyền nhiều cấp, alias v1 deprecated
-│   ├── src/user-service.js        # /api/v2/me, bootstrap (lưu createdIp/lastIp), usage, submissions, blacklist, Anti-Switch Referral (`referralLocks`), auto-learning & consensus daily quiz
-│   ├── src/admin-service.js       # Admin metrics matrix, config, key management, listDailyQuestions auto-sync, user blogChatBanned mute, change requests registry
+│   ├── src/user-service.js        # /api/v2/me (trả staffModels riêng cho Admin/CTV), bootstrap, usage, submissions, blacklist, Anti-Switch Referral (`referralLocks`), auto-learning & consensus daily quiz
+│   ├── src/admin-service.js       # Admin metrics matrix (7 providers, gồm TPD/key IFM), config (`tierPools`), key management 7 nguồn (`gemini`/`deploy`/`intellavus`/`groq`/`openrouter`/`beeknoee`/`ifm`), listDailyQuestions auto-sync, user blogChatBanned mute, change requests registry
 │   ├── src/blog-service.js        # Hệ thống Blog: bài viết Admin/CTV, tải ảnh không giới hạn KV (`blog-media:*`), AI Studio chi tiết, views, likes, bình luận/trả lời/tim & kiểm tra cấm chat
-│   ├── src/ai-gateway.js          # Unified Gemini caller, /api/v2/ai/solve (kèm Auto-Router Decision 1), /api/v2/ai/draw-geometry, SSE streaming, model masking
-│   ├── src/key-store.js           # Mã hoá AES-GCM phong bì KV secrets:gemini-keys:v1, migration tự động
-│   ├── src/metrics-coordinator.js # Durable Object: RPM/RPD reservations, tách `routerTotal` khỏi tổng giải bài, Pacific Time quota reset, SSE fanout
-│   ├── src/lib/decision-router.js # Policy-Constrained Auto-Router dùng Gemini Decision 1 (`POST /v1beta/decisions`): lọc whitelist, Fail-Open
+│   ├── src/ai-gateway.js          # Multi-provider Gateway (Gemini, Deploy, Intellavus, Groq, OpenRouter, Beeknoee, IFM), /api/v2/ai/solve (Weighted Tier Pools + Decision 2 + directModel RBAC 403 + tự đẩy model text-only xuống sau khi có ảnh), /api/v2/ai/models, /api/v2/ai/draw-geometry, SSE streaming, model masking
+│   ├── src/key-store.js           # Mã hoá AES-GCM phong bì 7 khoá KV (`secrets:{gemini,deploy,intellavus,groq,openrouter,beeknoee,ifm}-keys:v1`), Beeknoee mặc định 2.000₫/key, migration tự động
+│   ├── src/metrics-coordinator.js # Durable Object: RPM/RPD/TPD reservations (30M TPD/key cho IFM) + deployLedger/intellavusLedger (USD) + beeknoeeLedger (VND 2.000₫/key, allowZeroBalance), tách `routerTotal`, Pacific Time reset, SSE fanout
+│   ├── src/lib/decision-router.js # Upgraded Policy-Constrained Auto-Router dùng Gemini Decision 2 (`POST /v1beta/decisions`): Entropy + RubricConfidence + Code/Precision signals, 4 chế độ calibrationMode, Fail-Open
 │   ├── src/lib/geometry-draw-service.js # GeoAI Engine v25.5: Zero-Interpolation Prompt, AST Sanitizer, DAG Topological Sort, @symbols
 │   ├── src/lib/                   # config-service, quota-service, release-service, crypto-service, firestore-service...
-│   ├── test/                      # Unit tests độc lập (core.test.js, text-mask.test.js, geometry-draw.test.js, decision-router.test.js, blog.test.js) qua node --test
+│   ├── test/                      # Unit tests độc lập (core.test.js, deploy-models.test.js, providers-and-pools.test.js, text-mask.test.js, geometry-draw.test.js, decision-router.test.js, blog.test.js) qua node --test
 │   ├── wrangler.toml              # Cấu hình Cloudflare Workers & Durable Objects
 │   ├── package.json               # ESM ("type": "module"), test runner native
 │   ├── .env.example               # Template biến môi trường & secrets
@@ -91,15 +91,15 @@ Hoidap247 Automation/
 │   │   │       ├── bootstrap.mjs  # Facade khởi tạo, export an toàn window.AdminAI
 │   │   │       ├── defaults.mjs   # Cấu hình mặc định & fallback
 │   │   │       ├── prompts.mjs    # Quản trị System Prompts 12 môn, AI vẽ hình v25.5, soạn điều khoản
-│   │   │       ├── gateway.mjs    # Model routing & profiles, thinking levels (~485 dòng)
-│   │   │       ├── api-keys.mjs   # Quản lý API keys, test đơn/hàng loạt, xuất Excel Super Admin, envelope KV, toggle active
+│   │   │       ├── gateway.mjs    # Weighted Random Tier Pools (% động cho mọi tier), Decision 2 preview/test & profiles
+│   │   │       ├── api-keys.mjs   # Quản lý API keys 7 nhà cung cấp (Gemini/Deploy/Intellavus/Groq/OpenRouter/Beeknoee/IFM), test, xuất Excel, envelope KV
 │   │   │       ├── xlsx-export.mjs # Bộ tạo file Excel (.xlsx OOXML) thuần client không cần thư viện ngoài
-│   │   │       ├── custom-models.mjs # Quản lý Custom Gemini models & thẻ định giá Credits
+│   │   │       ├── custom-models.mjs # Quản lý Custom Gemini models & thẻ định giá Credits (bao gồm Groq, OpenRouter, Beeknoee, IFM)
 │   │   │       ├── geometry.mjs   # Cấu hình GeoAI v25.5 SGK vẽ hình
 │   │   │       ├── geo-labs.mjs   # Phòng thử nghiệm GeoAI Studio Labs v25.5
-│   │   │       ├── metrics.mjs    # Biểu đồ hạn mức RPM/RPD live (Gemini) & Hạn mức USD tích lũy (Deploy Models + Intellavus) từ Durable Object
-│   │   │       ├── telemetry.mjs  # Lịch sử gọi AI chi tiết (Live Audit & Telemetry) realtime SSE
-│   │   │       └── ai-labs.mjs    # Mục 6 Labs AI: Thử nghiệm mô hình (Gemini/Deploy/Custom/Model ID mới), System Prompt, Hyperparameters, Multimodal & So sánh A/B (/api/v2/admin/ai/labs/run)
+│   │   │       ├── metrics.mjs    # Biểu đồ RPM/RPD/TPD (Gemini, Groq, OpenRouter, IFM 30M TPD/key), USD (Deploy + Intellavus) & VND 2.000₫/key (Beeknoee)
+│   │   │       ├── telemetry.mjs  # Lịch sử gọi AI chi tiết (Live Audit & Telemetry) realtime SSE (hỗ trợ costUsd & costVnd)
+│   │   │       └── ai-labs.mjs    # Mục 6 Labs AI: Thử nghiệm 6 nhà cung cấp + So sánh A/B (/api/v2/admin/ai/labs/run)
 │   │   ├── firebase-config.js
 │   │   ├── ext-sso-client.js      # Module cầu nối SSO dùng chung (window.HD247ExtBridge: postMessage + externally_connectable fallback)
 │   │   ├── login.html, login.css, login.js # Trang đăng nhập riêng (/login) có Navbar, Footer 3 cột, 2 quả bóng tím, Modal Nạp Code & Trang Cá Nhân thật, và màn hình thành công (/auth-success) lấy cảm hứng Google Antigravity
@@ -239,8 +239,26 @@ Hoidap247 Automation/
   4. `gemini-3.8-flash` (Gemini 3.8 Flash — 5 RPM • 20 RPD/key — Thinking: low, medium, high)
   5. `gemini-4-hydrogen` (Gemini 4 Hydrogen — 5 RPM • 20 RPD/key — Thinking: low, medium, high, xhigh)
   6. `gemma-4` (nếu thêm — Thinking: minimal, high)
-  7. `gemini-decision-1` (Gemini Decision 1 — 200 RPM • 10.000 RPD/key — 0 output tokens, `POST /v1beta/decisions` làm Policy-Constrained Auto-Router)
+  7. `gemini-decision-2` (Gemini Decision 2 — 200 RPM • 10.000 RPD/key — 0 output tokens, `POST /v1beta/decisions` làm Policy-Constrained Auto-Router nâng cấp)
   8. Custom Models (Google AI Studio) — Tùy chỉnh RPM & RPD và chọn mảng thinking level hỗ trợ qua Admin Dashboard
+- **Groq Cloud (`console.groq.com` — Free Tier)**:
+  1. `qwen/qwen3.8-27b` (`Qwen 3.8 27B` — Free Tier — 30 RPM • 1.000 RPD/key — `https://api.groq.com/openai/v1/chat/completions`, kho KV `secrets:groq-keys:v1`).
+- **OpenRouter Free (`openrouter.ai` — Miễn phí $0)**:
+  1. `z-ai/glm-5.3:free` (`GLM 5.3` — Text-only, tự lọc bỏ ảnh đính kèm để tránh lỗi 400).
+  2. `nvidia/nemotron-3.5-super-vl:free` (`Nvidia Nemotron 3.5 Super VL` — Vision Multimodal).
+  + Endpoint `https://openrouter.ai/api/v1/chat/completions` (kèm `HTTP-Referer`, `X-Title`), kho KV `secrets:openrouter-keys:v1`.
+- **Beeknoee (`beeknoee.com` / `platform.beeknoee.com` — 2.000₫ VND Free/key, cộng dồn ngân sách theo số key/tài khoản, 10 mô hình)**:
+  1. `bee-tok/deepseek-v4.1-flash-1214` (`DeepSeek V4.1 Flash 1214` — **Miễn phí 0₫ In/Out**, Cache Read `165₫/1M` — Vision, 1.0M context, 393.2K Max Output, 30 RPM • 250 RPD; hỗ trợ `allowZeroBalance` khi key đã hết 2.000₫ nhưng vẫn còn RPM).
+  2. `bee-tok/claude-haiku-5-5` (`Claude Haiku 5.5` — `825₫` In / `4.125₫` Out per 1M — Vision).
+  3. `bee-tok/claude-sonnet-5-5` (`Claude Sonnet 5.5` — `16.500₫` In / `82.500₫` Out per 1M — Vision).
+  4. `bee-tok/claude-opus-5-5` (`Claude Opus 5.5` — `38.500₫` In / `192.500₫` Out per 1M — Vision).
+  5. `bee/gpt-6-luna` (`GPT-6 Luna` — `825₫` In / `4.125₫` Out per 1M — Vision).
+  6. `openai/gpt-6.1-terra` (`GPT-6.1 Terra` — `20.625₫` In / `103.125₫` Out per 1M — Vision, 1M context).
+  7. `cx/gpt-6.2-sol` (`GPT-6.2 Sol` — `44.688₫` In / `223.438₫` Out per 1M — Vision, 1M context).
+  8. `bee-tok/gemini-4-neon` (`Gemini 4 Neon` — `33.000₫` In / `165.000₫` Out per 1M — Vision, 1M context).
+  9. `bee-tok/gemini-4-carbon` (`Gemini 4 Carbon` — `44.000₫` In / `220.000₫` Out per 1M — Vision, 1M context).
+  10. `google/gemini-4-hydrogen` (`Gemini 4 Hydrogen` — `30.938₫` In / `154.688₫` Out per 1M — Vision, 1M context).
+  + Kho khóa mã hóa riêng AES-GCM trong KV (`secrets:beeknoee-keys:v1`), sổ cái VND trọn đời riêng `beeknoeeLedger` trong Durable Object (đồng bộ `ai_metrics/beeknoee_ledger`, KHÔNG reset theo ngày), xoay key khi gặp `402/405` hoặc hết tiền và failover chéo sang 5 nguồn còn lại.
 - **Deploy Models (`portal.deploy.com` — $1.00 USD Free/key, cộng dồn ngân sách theo số key)**:
   1. `deepseek-ai/deepseek-v4.1-flash-1017` (DeepSeek-V4.1-Flash-1017 — Multimodal Open Source — Giá: **$0.10/1M Input**, **$0.35/1M Output**, **$0.003/1M Cache** — `reasoning_effort`: `minimal`/`none`, `low`, `high`, `xhigh`/`max`)
   2. `zai-org/glm-5.3-flash` (Z.AI GLM-5.3-Flash — Multimodal Open Source — Giá: **$0.05/1M Input**, **$0.17/1M Output**, **$0.01/1M Cache** — `reasoning_effort`: `low`, `high`, `xhigh`/`max`)
@@ -260,12 +278,12 @@ Hoidap247 Automation/
   10. `kimi-k3` (Kimi K3 — Vision — **$3.59/1M Input**, **$17.94/1M Output**)
   + Endpoint chính thức: `POST https://intellavus.com/api/v1/gateway/chat/completions` (OpenAI-compatible, DashScope, 300 RPM/key, 1M context). **Ánh xạ tham số suy luận riêng theo từng model**: `qwen3.5-flash` dùng `enable_thinking` + `thinking_budget` (2K/8K/16K/32K); `qwen3.8-flash` & `qwen3.8-max` dùng `enable_thinking` + `reasoning_effort` (`low`/`medium`/`xhigh`); `qwen3.7-plus` dùng `enable_thinking` + `reasoning_effort` (`low`/`medium`/`high`/`xhigh`); `qwen3-coder-flash` non-thinking only (`{}`); `deepseek-v4.1-flash` & `deepseek-v4-pro-0813` dùng `enable_thinking` + `reasoning_effort` (`low`/`high`/`max`); `glm-5.3` & `kimi-k3` là thinking-only (không bao giờ gửi `enable_thinking: false`, chỉ dùng `reasoning_effort`: `low`/`high`/`max`); `kimi-k2.7-code` thinking-only cố định (`{}`). Tự nâng cấp sang SSE stream nội bộ nếu DashScope báo lỗi non-streaming với `enable_thinking: true`. Kho khóa mã hóa riêng AES-GCM trong KV (`secrets:intellavus-keys:v1`), sổ cái trọn đời riêng `intellavusLedger` trong Durable Object (đồng bộ `ai_metrics/intellavus_ledger`), độ chính xác 14 chữ số thập phân ngầm và hiển thị 5 chữ số (`$0.00000`), tự xoay vòng khi hết tiền (`402/405`/`余额不足`) và failover chéo sang Gemini/Deploy.
   + Quản lý đầy đủ trên Admin Panel Mục 1 (Card 2C nhập 1 hoặc hàng loạt key `+$1/key`, sửa `$`, reset `$`, kiểm tra sống/hết tiền), Mục 2 (`🌌 Intellavus` 6 thẻ chỉ số + bảng 10 model + ma trận từng key), Mục 5 Telemetry (badge `🌌 Intellavus` + `costUsd`), Mục 6 Labs AI (stream cả thinking realtime) và Zero-Leak 100% trên Extension.
-- **Policy-Constrained Auto-Router (`gemini-decision-1`)**:
-  + Bật mặc định cho **toàn bộ gói Free + Pro + Staff** (`enabled: true`, `allowedScope: 'all'`, `mode: 'opt_in_auto'`) để mục chọn Models trên Extension luôn có sẵn lựa chọn `Auto` cùng các mức thủ công (`Free`: `AI Standard`, `AI Pro`; `Pro`: `AI Reasoning Standard`, `AI Reasoning Pro`, `AI Reasoning Ultra`). Admin vẫn có thể điều chỉnh phạm vi/tắt bất kỳ lúc nào trên Dashboard.
-  + Lọc trước tập ứng viên `(model, thinkingLevel)` hợp lệ theo quyền (`Free` dùng `freeStandard`/`freeAdvanced`; `Pro` bỏ `freeStandard`, dùng `freeAdvanced`/`proStandard`/`proAdvanced`/`proReasoning`), lượt Nâng cao/Reasoning ngày và `remainingPoints`, sắp theo `cost` tăng dần và ánh xạ sang semantic key (`level_1_basic`..`level_4_expert`) để chống lệch nhãn trước khi gọi Decisions API (`POST /v1beta/decisions`).
-  + Đánh giá song song đa trục trong 1 lần gọi: `route_tier` (`choice` tiêu chí MECE đa môn + đặc trưng cấu trúc), `difficulty_rubric` (`score` 0–3), cùng các bộ dò `noul` (`is_trivial_or_direct`, `is_multi_part_or_long`, `deep_reasoning_needed`, `visual_complexity`); loại bỏ hoàn toàn cơ chế tự nhảy/nâng bậc (`upgrade_tier`), luôn chọn đúng bậc #1 của Decision 1 (`direct_choice`) hoặc về baseline khi phân vân nếu bật `keep_profile`, vẫn ghi đầy đủ chẩn đoán (`fusedDifficulty`, `decisionMargin`, điểm thành phần), Fallback 3 nấc (Proxy → Direct → Text-only → `includeSignals=false`) và luôn **Fail-Open** về baseline.
-  + Tách khỏi ngân sách `MAX_UPSTREAM_CALLS = 3` của `runAi`, timeout nhanh (mặc định 1.800ms), trừ Credits/RPM/RPD đúng theo model thắng cuộc thực tế và không đếm kép vào `snapshot.total` (`routerTotal` riêng).
-  + Hỗ trợ kiểm thử trực tiếp trên Admin Dashboard qua `POST /api/v2/admin/router/test` (`contributor` auth, truyền đồng bộ `aiModelConfig`, `customGeminiModels`, ma trận `modelCredits` và `simulatedRemainingPoints` hiện hành trên UI để test khớp cấu hình vừa chọn), kèm bản đồ ứng viên sống Free/Pro sắp theo Credits và hiển thị nhãn tiếng Việt (`AI Standard`..`AI Reasoning Ultra`, ngưỡng tin cậy đồng bộ `0.30–0.98`).
+- **Weighted Random Model Pools (`aiModelConfig.tierPools`) & Upgraded Auto-Router (`gemini-decision-2`)**:
+  + **Dàn Models không cố định theo % trên Admin Panel**: Mỗi mức tier (`freeStandard`, `freeAdvanced`, `proStandard`, `proAdvanced`, `proReasoning`, `attendance`, `fallback`) cho phép thêm bao nhiêu model tùy ý (từ bất kỳ nhà cung cấp nào trong 6 nguồn) cùng trọng số `%` cơ hội được chọn. Khi chạy thật, hệ thống rút thăm ngẫu nhiên có trọng số (`pickWeightedPoolOrder`), phần còn lại tự động làm chuỗi failover nội bộ trước khi tới `tierPools.fallback`.
+  + **Quyền chọn thẳng Model & hiển thị tên cho Admin/CTV (`directModel`)**: Chỉ tài khoản `Admin`, `SuperAdmin`, và `Contributor` (CTV) mới nhìn thấy mục chọn thẳng model trong dropdown Extension (`[Logo SVG] Tên Model (Nhà cung cấp)`, không lộ ID) và xem dòng `Đã giải xong trong xx · [Logo SVG] Tên Model` sau khi giải. User thường (kể cả `isUnlimited`) bị từ chối `HTTP 403` nếu gửi `directModel` và bị ẩn 100% tên/logo model.
+  + **Upgraded Auto-Router `gemini-decision-2`**: Bật mặc định cho **toàn bộ gói Free + Pro + Staff** (`enabled: true`, `allowedScope: 'all'`, `mode: 'opt_in_auto'`), đánh giá đa trục (`route_tier`, `difficulty_rubric` + `rubricConfidence`, `is_trivial_or_direct`, `is_multi_part_or_long`, `deep_reasoning_needed`, `code_complexity_needed`, `multi_step_precision_needed`, `visual_complexity`), tính **Shannon `decisionEntropy`**, hỗ trợ 4 chế độ **`calibrationMode`** (`balanced`, `strict_choice`, `accuracy_first`, `cost_saver`) để hiệu chỉnh khi phân vân, tính Credits bình quân trọng số theo `tierPools`, Fallback đa nấc và luôn **Fail-Open**.
+  + Tách khỏi ngân sách `MAX_UPSTREAM_CALLS = 3` của `runAi`, timeout nhanh (mặc định 1.800ms), không đếm kép vào `snapshot.total` (`routerTotal` riêng).
+  + Kiểm thử trực tiếp trên Admin Dashboard qua `POST /api/v2/admin/router/test` (`contributor` auth, truyền đồng bộ `aiModelConfig.tierPools`, `customGeminiModels`, ma trận `modelCredits` và `calibrationMode`).
 - **Xoay Tối Đa 5 Key Trước Khi Chuyển Fallback Model (Trừ Điểm Danh), Bảo Toàn Lỗi Gốc & Cứu Hộ Timeout (`gemini-3.5-flash-lite` High)**:
   + **Đổi đủ 5 key mới fallback (mọi tác vụ trừ Điểm danh)**: Trên `runAi()` với `isAttendance === false` (Giải bài Autopilot, Vẽ hình GeoAI, Soạn điều khoản), mỗi mô hình thử tối đa **5 API key khác nhau** (`MAX_KEYS_PER_MODEL = 5`, hoặc toàn bộ pool nếu `< 5` key, trần tổng toàn request `MAX_NON_ATTENDANCE_CALLS = 15`). Lỗi `400/401/403/404/429/500/503` trên key nào sẽ ghi `settle`, loại trừ `keyHash` đó và lập tức đổi sang key tiếp theo trên **cùng mô hình hiện tại**; chỉ khi đổi hết 5 key mà tất cả đều lỗi mới chuyển sang mô hình dự phòng (`models[1]` → `models[2]`). Riêng **Điểm danh (`isAttendance = true`)** giữ nguyên trần tiết kiệm `MAX_UPSTREAM_CALLS = 3`.
   + **Bảo Toàn Lỗi Gốc & Telemetry**: Kiểm tra ngân sách ngay sau `reserve()` trước khi vào `callGemini()`, chỉ strip `thinkingConfig`/`responseSchema` khi HTTP `400` thực sự báo lỗi cấu hình thinking/schema, ghi `failoverHistory` vào telemetry Mục 5, và bảo toàn lỗi upstream thật (`preservePriorError`) thay vì ghi đè bằng `'Đã dùng hết số lần gọi AI cho phép.'`. Ở client (`autopilot.js`), đồng hồ live timer tham chiếu trực tiếp DOM từng dòng log và dọn sạch timer cũ qua `_activeAiTimerCleanup` để không kẹt `00:00.0` qua các vòng auto-retry; overlay `[AUTO] Tự nộp sau Xs` chỉ giữ nút `🛑 HỦY AUTO` (đã bỏ nút `⚡ NỘP NGAY`).
@@ -294,14 +312,14 @@ Hệ thống chuyển đổi toàn diện sang cơ chế tính Credits theo Mô 
 - **Gemini 3.1 Flash Lite**: High = 12 Credits, Medium = 8 Credits, Low = 5 Credits, Minimal = 3 Credits.
 - **DeepSeek-V4.1-Flash-1017 (Deploy Models)**: XHigh = 20 Credits, High = 15 Credits, Low = 8 Credits, Minimal = 5 Credits.
 - **Z.AI GLM-5.3-Flash (Deploy Models)**: XHigh = 15 Credits, High = 10 Credits, Low = 5 Credits.
-- **10 mô hình Intellavus (`intellavus.com`)**: Định giá Credits riêng theo từng model và thinking level (từ `qwen3.5-flash` 3–10cr tới `kimi-k3` 35–80cr), tùy chỉnh trực tiếp trong mục gập gọn trên Tab Hạn Mức.
+- **10 mô hình Intellavus (`intellavus.com`), Groq Cloud (`qwen/qwen3.8-27b`), OpenRouter Free & 10 mô hình Beeknoee (`beeknoee.com`)**: Định giá Credits riêng theo từng model và thinking level, tùy chỉnh trực tiếp trong các mục gập gọn trên Tab Hạn Mức.
 - **Quản Trị Custom Models (Google AI Studio)**: Tự động sinh Card định giá Credits riêng cho từng model tự thêm theo đúng các Thinking Level mà model đó hỗ trợ. Đồng thời hiển thị đầy đủ trong Bảng Tổng Hợp Quota Pool (Mục 2).
 - **Hệ số Vẽ Hình Toán Học**: Áp dụng hệ số nhân tùy chỉnh ($x2$ mặc định) cho các câu hỏi kích hoạt AI Vẽ Hình Toán SGK.
 - **Đơn vị Hạn Mức Duy Nhất**: Bỏ hoàn toàn ô "Số câu giải tối đa hàng ngày" (Daily Limit) để tránh xung đột; hệ thống quản lý 100% bằng **Tổng Credits Cấp Ngày** (Free: 100cr; Pro: 0 hoặc tùy chỉnh), tự động hiển thị số câu ước tính tương đương trực quan.
 - **Thanh Usage trực quan**: Bên ngoài người dùng chỉ nhìn thấy thanh tiến trình dạng phần trăm duy nhất (`X %`, dấu cách trước `%`), hệ thống tự động quy đổi và trừ số Credits ngầm theo model thực tế.
 
 ### Mục 5: Lịch Sử Gọi AI Chi Tiết & Thống Kê Token Server Theo Ngày (Live Audit & Telemetry)
-- Toàn bộ các cuộc gọi AI (Autopilot, Điểm danh, Vẽ hình Toán, Soạn điều khoản — bao gồm cả lỗi `400/403/429/503` phát sinh trước khi gọi upstream) được lưu trữ 500 bản ghi gần nhất trong SQLite Durable Object (`MetricsCoordinator`), kèm đếm **Token In / Token Out / Thinking / Total** lấy nguyên bản 100% từ `usageMetadata` của Gemini API (`extractUsageMetadata`, tuyệt đối không tự ước lượng phía client/server). Giới hạn đầu ra mặc định của `buildGeminiBody` là **64K (`maxOutputTokens: 65536`)**; nhánh giải ảnh `prompts.js` đã bỏ dòng thừa `"Hãy đọc kỹ hình ảnh và giải chi tiết, trọn vẹn..."`. Lượt gọi Auto-Router `gemini-decision-1` nếu trả về `usageMetadata` cũng được ghi nhận qua `recordTokens`.
+- Toàn bộ các cuộc gọi AI (Autopilot, Điểm danh, Vẽ hình Toán, Soạn điều khoản — bao gồm cả lỗi `400/403/429/503` phát sinh trước khi gọi upstream) được lưu trữ 500 bản ghi gần nhất trong SQLite Durable Object (`MetricsCoordinator`), kèm đếm **Token In / Token Out / Thinking / Total** lấy nguyên bản 100% từ `usageMetadata` của Gemini API (`extractUsageMetadata`, tuyệt đối không tự ước lượng phía client/server). Giới hạn đầu ra mặc định của `buildGeminiBody` là **64K (`maxOutputTokens: 65536`)**; nhánh giải ảnh `prompts.js` đã bỏ dòng thừa `"Hãy đọc kỹ hình ảnh và giải chi tiết, trọn vẹn..."`. Lượt gọi Auto-Router `gemini-decision-2` nếu trả về `usage` cũng được ghi nhận qua `recordTokens`.
 - Tích lũy token theo ngày (múi giờ Thái Bình Dương PT — reset `00:00 PT`, tức `15:00` giờ VN vào mùa đông PST), phân bổ theo từng mô hình & từng tác vụ, **lưu bền vững theo shard từng ngày `token-day:{date}`** (`token-day:index`) trong Durable Object (tự đồng bộ rollover sang ngày mới) và đồng bộ xuống Firestore `ai_metrics/{date}` (`schemaVersion: 4`); thao tác reset RPM/RPD trong ngày vẫn bảo toàn trọn vẹn bộ đếm token đã dùng.
 - Lưu trữ shard chi tiết đầu vào/đầu ra (`call-detail:{id}:meta|in|out|thought`, tối đa 150 cuộc gọi gần nhất qua `call-detail:index`, xóa đồng bộ khi `clearCalls()`) cho phép Admin/CTV bấm vào cột `Nội Dung / Tóm Tắt` để mở modal `#aiCallDetailModal` xem trọn vẹn **System Prompt, Input, Thoughts và Full Output** từ server.
 - Ghi nhận chi tiết mỗi cuộc gọi (`recordAiRunLogs`): ghi riêng từng chặng model thực tế chạy (nếu model chính lỗi/timeout chuyển sang dự phòng, Mục 5 lưu đầy đủ cả bản ghi thất bại/timeout của model chính lẫn bản ghi dự phòng/cứu hộ thành công với badge `⏱️ Dự phòng Quá Giờ (Timeout)` hoặc `↩️ Mô hình Dự phòng`), Thời gian, Tác vụ, Người gọi (UID/Email/Cấp bậc), Mô hình & Thinking Level, Token (In/Out), Thời gian xử lý từng chặng (Elapsed ms), Trạng thái, Chi phí Credits và Tóm tắt câu hỏi.
@@ -320,6 +338,11 @@ Hệ thống chuyển đổi toàn diện sang cơ chế tính Credits theo Mô 
   + `gemma-4` (nếu thêm): hỗ trợ 2 mức (`minimal`, `high`).
   + `gemini-3.8-flash`: hỗ trợ 3 mức (`low`, `medium`, `high`).
   + `gemini-4-hydrogen`: hỗ trợ 4 mức (`low`, `medium`, `high`, `xhigh`).
+  + `gemini-helium`: hỗ trợ 5 mức (`minimal`, `low`, `medium`, `high`, `xhigh`, mặc định `high`).
+  + Groq `qwen/qwen3.8-27b`: 4 mức (`minimal`→`none`, `low`, `medium`, `high` tương ứng native `xhigh`).
+  + OpenRouter `z-ai/glm-5.3:free`: 3 mức (`low`, `high`, `xhigh`, luôn bật suy luận); `nvidia/nemotron-3.5-super-vl:free`: 5 mức (`minimal`–`xhigh`).
+  + Beeknoee (map `reasoningEffortMap` riêng qua `resolveDeployReasoningEffort`): `deepseek-v4.1-flash-1214` (`minimal`/`low`/`high`/`xhigh`→`max`), Claude 5.5 (`low`–`xhigh`, adaptive luôn bật), `gpt-6-luna` & `gpt-6.1-terra` (`minimal`–`xhigh`), `gpt-6.2-sol` (`low`–`xhigh`, không hỗ trợ `none`), `gemini-4-neon` & `gemini-4-hydrogen` (`low`–`xhigh`), `gemini-4-carbon` (`low`–`high`).
+  + IFM `IFM/K2-Horizon-375B-A23B`: 4 mức (`low`, `medium`, `high`, `xhigh`, luôn suy luận).
   + Custom Gemini Models: Hỗ trợ gắn thẻ mảng các mức thinking được phép khi khai báo model trong Admin.
 - **Quản Trị API Keys (Kiểm Tra & Bật/Tắt)**:
   + Nút kiểm tra trạng thái hoạt động: Cho phép kiểm tra từng key (`POST /api/v2/admin/keys/:id/test`) hoặc kiểm tra hàng loạt (`POST /api/v2/admin/keys/test-all`) thông qua ping Google AI Studio API (`v1beta/models`).

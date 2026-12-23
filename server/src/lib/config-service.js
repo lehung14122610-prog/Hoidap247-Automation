@@ -10,7 +10,7 @@ import { firestore } from './db.js';
 import { firestoreDocumentToObject, toFirestoreFields } from './firestore-codec.js';
 import { FREE_DAILY_LIMIT, PRO_REASONING_DAILY_LIMIT } from './constants.js';
 import { HttpError } from './http.js';
-import { buildModelLimits } from './models.js';
+import { buildModelLimits, listStaffSelectableModels } from './models.js';
 import { projectGeometryConfigForClient, resolveGeometryDrawConfig } from './geometry-draw-service.js';
 import { normalizeAutoRouterConfig, projectAutoRouterForClient } from './decision-router.js';
 
@@ -31,7 +31,7 @@ export const CONFIG_ALLOWED = [
 ];
 
 // Trường tuyệt đối không gửi cho client thường: tên model thật, prompt hệ thống, gateway, bí mật.
-const SERVER_ONLY_FIELDS = ['aiModelConfig', 'customGeminiModels', 'aiGatewayUrl', 'apiKeys', 'serverApiKey', 'internalNotes',
+const SERVER_ONLY_FIELDS = ['aiModelConfig', 'customGeminiModels', 'staffModels', 'aiGatewayUrl', 'apiKeys', 'serverApiKey', 'internalNotes',
     'geometryDrawConfig', 'autoRouterConfig', 'prompts', 'subjectPrompts', 'promptWithImage', 'promptNoImage', 'promptInformaticsWithImage', 'promptInformaticsNoImage', 'promptAttendance', 'promptRewriteTerms'];
 const NEVER_EXPOSE_FIELDS = ['apiKeys', 'serverApiKey', 'internalNotes'];
 
@@ -69,6 +69,7 @@ export function projectForStaff(config) {
     copy.betaGeometryDraw = projectGeometryConfigForClient(config);
     copy.autoRouterConfig = normalizeAutoRouterConfig(config?.autoRouterConfig);
     copy.betaAutoRouter = projectAutoRouterForClient(config);
+    copy.staffModels = listStaffSelectableModels(config?.customGeminiModels);
     return copy;
 }
 

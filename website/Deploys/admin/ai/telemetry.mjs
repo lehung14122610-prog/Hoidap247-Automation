@@ -122,9 +122,10 @@ function renderTokenHistoryTable(data) {
         acc.thoughts += Number(d.thoughts) || 0;
         acc.total += Number(d.total) || 0;
         acc.costUsd += Number(d.costUsd) || 0;
+        acc.costVnd += Number(d.costVnd) || 0;
         acc.callsWithTokens += Number(d.callsWithTokens) || 0;
         return acc;
-    }, { input: 0, output: 0, thoughts: 0, total: 0, costUsd: 0, callsWithTokens: 0 });
+    }, { input: 0, output: 0, thoughts: 0, total: 0, costUsd: 0, costVnd: 0, callsWithTokens: 0 });
 
     if (summaryEl) {
         summaryEl.innerHTML = `
@@ -133,6 +134,7 @@ function renderTokenHistoryTable(data) {
             <span style="color:#a78bfa; font-family:'JetBrains Mono',monospace;">📤 Tổng Out: <b>${formatTokenCount(recomputedTotals.output)}</b>${recomputedTotals.thoughts > 0 ? ` <span style="color:#94a3b8;">(Thinking: ${formatTokenCount(recomputedTotals.thoughts)})</span>` : ''}</span>
             <span style="color:#34d399; font-family:'JetBrains Mono',monospace;">🧮 Tổng Cộng: <b>${formatTokenCount(recomputedTotals.total)}</b></span>
             ${recomputedTotals.costUsd > 0 ? `<span style="color:#fbbf24; font-family:'JetBrains Mono',monospace;">💵 Chi phí ($): <b>$${recomputedTotals.costUsd.toFixed(5)}</b></span>` : ''}
+            ${recomputedTotals.costVnd > 0 ? `<span style="color:#fde68a; font-family:'JetBrains Mono',monospace;">🐝 Beeknoee: <b>${Math.round(recomputedTotals.costVnd).toLocaleString('vi-VN')}₫</b></span>` : ''}
         `;
     }
 
@@ -258,14 +260,20 @@ function renderAiCallsTableFromCache() {
         const tierBadge = tierBadges[c.userTier] || '';
         const userHtml = `<div style="display:flex; flex-direction:column; gap:2px;"><span style="font-weight:600; color:var(--text-primary); font-size:11.5px;" title="${escapeHtml(c.uid || '')}">${escapeHtml(c.email || c.uid || 'Ẩn danh')}</span><div>${tierBadge}</div></div>`;
 
-        const isIntellavusCall = c.provider === 'intellavus';
-        const isDeployCall = c.provider === 'deploy' || (!isIntellavusCall && String(c.model || '').includes('/'));
-        const modelColor = isIntellavusCall ? '#c084fc' : (isDeployCall ? '#22d3ee' : '#cbd5e1');
+        const pKey = c.provider || (String(c.model || '').includes('/') ? 'deploy' : 'gemini');
+        const pBadgeMap = {
+            groq: { color: '#fb923c', bg: 'rgba(249,115,22,0.18)', bd: 'rgba(249,115,22,0.38)', label: '⚡ Groq' },
+            openrouter: { color: '#38bdf8', bg: 'rgba(56,189,248,0.18)', bd: 'rgba(56,189,248,0.38)', label: '🌀 OpenRouter' },
+            beeknoee: { color: '#fbbf24', bg: 'rgba(245,158,11,0.18)', bd: 'rgba(245,158,11,0.38)', label: '🐝 Beeknoee' },
+            ifm: { color: '#34d399', bg: 'rgba(16,185,129,0.18)', bd: 'rgba(16,185,129,0.38)', label: '🛰️ IFM' },
+            intellavus: { color: '#c084fc', bg: 'rgba(168,85,247,0.18)', bd: 'rgba(168,85,247,0.38)', label: '🌌 Intellavus' },
+            deploy: { color: '#22d3ee', bg: 'rgba(6,182,212,0.18)', bd: 'rgba(6,182,212,0.35)', label: '🚀 Deploy' }
+        };
+        const pBadge = pBadgeMap[pBadgeMap[pKey] ? pKey : ''] || null;
+        const modelColor = pBadge ? pBadge.color : '#cbd5e1';
         let modelHtml = `<span style="font-family:'JetBrains Mono',monospace; font-weight:700; color:${modelColor};">${escapeHtml(c.model || 'n/a')}</span>`;
-        if (isDeployCall) {
-            modelHtml += ` <span style="font-size:9.5px; padding:1px 5px; border-radius:3px; background:rgba(6,182,212,0.18); color:#22d3ee; border:1px solid rgba(6,182,212,0.35); font-weight:700;">🚀 Deploy</span>`;
-        } else if (isIntellavusCall) {
-            modelHtml += ` <span style="font-size:9.5px; padding:1px 5px; border-radius:3px; background:rgba(168,85,247,0.18); color:#c084fc; border:1px solid rgba(168,85,247,0.38); font-weight:700;">🌌 Intellavus</span>`;
+        if (pBadge) {
+            modelHtml += ` <span style="font-size:9.5px; padding:1px 5px; border-radius:3px; background:${pBadge.bg}; color:${pBadge.color}; border:1px solid ${pBadge.bd}; font-weight:700;">${pBadge.label}</span>`;
         }
         if (c.thinkingLevel && c.thinkingLevel !== 'standard') {
             modelHtml += ` <span style="font-size:10px; padding:1px 5px; border-radius:3px; background:rgba(255,255,255,0.08); color:#94a3b8;">${escapeHtml(c.thinkingLevel)}</span>`;
@@ -321,10 +329,15 @@ function renderAiCallsTableFromCache() {
             const tOut = formatTokenCount(c.tokens.outputTokens || 0);
             const tCache = Number(c.tokens.cachedTokens || 0);
             const tTot = formatTokenCount(c.tokens.totalTokens || ((c.tokens.inputTokens || 0) + (c.tokens.outputTokens || 0)));
-            const costLine = Number(c.costUsd) > 0
-                ? `<div style="color:#fbbf24; font-size:10px; font-weight:700;">💵 $${Number(c.costUsd).toFixed(5)}</div>`
-                : '';
-            const tTitle = `In: ${tIn}${tCache > 0 ? ` (Cache: ${formatTokenCount(tCache)})` : ''} • Out: ${tOut} (Candidates: ${formatTokenCount(c.tokens.candidatesTokens || 0)}, Thinking: ${formatTokenCount(c.tokens.thoughtsTokens || 0)}) • Tổng: ${tTot}${Number(c.costUsd) > 0 ? ` • Chi phí ($): $${Number(c.costUsd).toFixed(6)}` : ''}`;
+            const costLine = Number(c.costVnd) > 0
+                ? `<div style="color:#fbbf24; font-size:10px; font-weight:700;">🐝 ${Number(c.costVnd).toFixed(4)}₫</div>`
+                : (Number(c.costUsd) > 0
+                    ? `<div style="color:#fbbf24; font-size:10px; font-weight:700;">💵 $${Number(c.costUsd).toFixed(5)}</div>`
+                    : '');
+            const extraCostTitle = Number(c.costVnd) > 0
+                ? ` • Chi phí (₫): ${Number(c.costVnd).toFixed(4)}₫`
+                : (Number(c.costUsd) > 0 ? ` • Chi phí ($): $${Number(c.costUsd).toFixed(6)}` : '');
+            const tTitle = `In: ${tIn}${tCache > 0 ? ` (Cache: ${formatTokenCount(tCache)})` : ''} • Out: ${tOut} (Candidates: ${formatTokenCount(c.tokens.candidatesTokens || 0)}, Thinking: ${formatTokenCount(c.tokens.thoughtsTokens || 0)}) • Tổng: ${tTot}${extraCostTitle}`;
             tokenHtml = `<div title="${escapeHtml(tTitle)}" style="font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1.35;">
                 <div><span style="color:#7dd3fc;">In:</span> <b style="color:#38bdf8;">${tIn}</b></div>
                 <div><span style="color:#c4b5fd;">Out:</span> <b style="color:#a78bfa;">${tOut}</b></div>
@@ -446,7 +459,7 @@ async function openAiCallDetail(callId) {
     const fullTime = `${d.toLocaleTimeString('vi-VN')} ${d.toLocaleDateString('vi-VN')}`;
     const tok = call?.tokens;
     const tokenLine = tok
-        ? `In: ${formatTokenCount(tok.inputTokens)}${tok.cachedTokens > 0 ? ` (Cache: ${formatTokenCount(tok.cachedTokens)})` : ''} • Out: ${formatTokenCount(tok.outputTokens)} (Thinking: ${formatTokenCount(tok.thoughtsTokens)}, Candidates: ${formatTokenCount(tok.candidatesTokens)}) • Tổng: ${formatTokenCount(tok.totalTokens)}${Number(call?.costUsd) > 0 ? ` • 💵 $${Number(call.costUsd).toFixed(6)}` : ''}`
+        ? `In: ${formatTokenCount(tok.inputTokens)}${tok.cachedTokens > 0 ? ` (Cache: ${formatTokenCount(tok.cachedTokens)})` : ''} • Out: ${formatTokenCount(tok.outputTokens)} (Thinking: ${formatTokenCount(tok.thoughtsTokens)}, Candidates: ${formatTokenCount(tok.candidatesTokens)}) • Tổng: ${formatTokenCount(tok.totalTokens)}${Number(call?.costVnd) > 0 ? ` • 🐝 ${Number(call.costVnd).toFixed(4)}₫` : (Number(call?.costUsd) > 0 ? ` • 💵 $${Number(call.costUsd).toFixed(6)}` : '')}`
         : 'Chưa có usageMetadata';
     const imgBadge = (detail?.imagesCount || call?.imagesCount || 0) > 0
         ? `🖼️ ${(detail?.imagesCount || call?.imagesCount)} ảnh đính kèm`

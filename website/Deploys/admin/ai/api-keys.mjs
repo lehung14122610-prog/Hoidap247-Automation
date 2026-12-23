@@ -29,12 +29,49 @@ let currentIntellavusSummary = {
 const revealedKeys = new Map();
 const revealedDeployKeys = new Map();
 const revealedIntellavusKeys = new Map();
+const revealedExtraKeys = {
+    groq: new Map(),
+    openrouter: new Map(),
+    beeknoee: new Map(),
+    ifm: new Map()
+};
+
+let currentGroqApiKeys = [];
+let currentOpenRouterApiKeys = [];
+let currentBeeknoeeApiKeys = [];
+let currentIfmApiKeys = [];
+let currentBeeknoeeSummary = {
+    totalKeys: 0,
+    activeKeys: 0,
+    exhaustedKeys: 0,
+    disabledKeys: 0,
+    totalBudgetVnd: 0,
+    activeBudgetVnd: 0,
+    totalSpentVnd: 0,
+    remainingVnd: 0,
+    spentTodayVnd: 0
+};
 
 function formatUsd(val, decimals = 5) {
     const n = Number(val);
     if (!Number.isFinite(n) || n <= 0) return `$${(0).toFixed(decimals)}`;
     return `$${n.toFixed(decimals)}`;
 }
+
+function formatVnd(val, decimals = 2) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return '0₫';
+    if (n >= 100 || decimals === 0) {
+        return `${Math.round(n).toLocaleString('vi-VN')}₫`;
+    }
+    return `${n.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: decimals })}₫`;
+}
+
+export function getGroqApiKeysState() { return currentGroqApiKeys; }
+export function getOpenRouterApiKeysState() { return currentOpenRouterApiKeys; }
+export function getBeeknoeeApiKeysState() { return currentBeeknoeeApiKeys; }
+export function getBeeknoeeSummaryState() { return currentBeeknoeeSummary; }
+export function getIfmApiKeysState() { return currentIfmApiKeys; }
 
 export function getApiKeysState() {
     return currentApiKeys;
@@ -116,6 +153,91 @@ export function setIntellavusApiKeysState(keys, summary = null) {
     }
     renderIntellavusApiKeysList();
     updateIntellavusHeaderBadges();
+}
+
+function updateSimpleKvHeaderBadges(providerKey, keys, { kvBadgeId, countBadgeId }) {
+    const count = keys.length;
+    const kvBadge = document.getElementById(kvBadgeId);
+    if (kvBadge) {
+        kvBadge.textContent = count ? `Worker KV: ${count} key (mã hoá)` : 'Worker KV: Chưa có key';
+        kvBadge.style.background = count ? 'rgba(16, 185, 129, 0.15)' : 'rgba(100, 116, 139, 0.2)';
+        kvBadge.style.color = count ? '#34d399' : 'var(--text-muted)';
+    }
+    const countBadge = document.getElementById(countBadgeId);
+    if (countBadge) countBadge.textContent = `${count} keys`;
+}
+
+function updateBeeknoeeHeaderBadges() {
+    updateSimpleKvHeaderBadges('beeknoee', currentBeeknoeeApiKeys, {
+        kvBadgeId: 'workerBeeknoeeKvSyncBadge',
+        countBadgeId: 'beeknoeeApiKeysCountBadge'
+    });
+    const totalBudget = Number(currentBeeknoeeSummary.totalBudgetVnd || 0);
+    const remaining = Number(currentBeeknoeeSummary.remainingVnd || 0);
+    const count = currentBeeknoeeApiKeys.length;
+    const totalBadge = document.getElementById('beeknoeeTotalBudgetBadge');
+    if (totalBadge) totalBadge.textContent = `💵 Tổng ngân sách: ${formatVnd(totalBudget, 0)}`;
+    const remBadge = document.getElementById('beeknoeeRemainingBudgetBadge');
+    if (remBadge) {
+        remBadge.textContent = `💰 Còn lại: ${formatVnd(remaining, 2)}`;
+        const pct = totalBudget > 0 ? (remaining / totalBudget) * 100 : 0;
+        remBadge.style.color = pct <= 15 && count > 0 ? '#f87171' : (pct <= 40 && count > 0 ? '#fbbf24' : '#34d399');
+    }
+}
+
+export function setGroqApiKeysState(keys) {
+    currentGroqApiKeys = Array.isArray(keys) ? keys : [];
+    renderGroqApiKeysList();
+    updateSimpleKvHeaderBadges('groq', currentGroqApiKeys, {
+        kvBadgeId: 'workerGroqKvSyncBadge',
+        countBadgeId: 'groqApiKeysCountBadge'
+    });
+}
+
+export function setOpenRouterApiKeysState(keys) {
+    currentOpenRouterApiKeys = Array.isArray(keys) ? keys : [];
+    renderOpenRouterApiKeysList();
+    updateSimpleKvHeaderBadges('openrouter', currentOpenRouterApiKeys, {
+        kvBadgeId: 'workerOpenRouterKvSyncBadge',
+        countBadgeId: 'openRouterApiKeysCountBadge'
+    });
+}
+
+export function setIfmApiKeysState(keys) {
+    currentIfmApiKeys = Array.isArray(keys) ? keys : [];
+    renderIfmApiKeysList();
+    updateSimpleKvHeaderBadges('ifm', currentIfmApiKeys, {
+        kvBadgeId: 'workerIfmKvSyncBadge',
+        countBadgeId: 'ifmApiKeysCountBadge'
+    });
+}
+
+export function setBeeknoeeApiKeysState(keys, summary = null) {
+    currentBeeknoeeApiKeys = Array.isArray(keys) ? keys : [];
+    if (summary && typeof summary === 'object') {
+        currentBeeknoeeSummary = { ...currentBeeknoeeSummary, ...summary };
+    } else {
+        const totalBudgetVnd = currentBeeknoeeApiKeys.reduce((s, k) => s + (Number(k?.initialBudgetVnd) || 2000), 0);
+        const totalSpentVnd = currentBeeknoeeApiKeys.reduce((s, k) => s + (Number(k?.spentVnd) || 0), 0);
+        const remainingVnd = currentBeeknoeeApiKeys.reduce((s, k) => {
+            if (k?.status === 'disabled' || k?.exhausted) return s;
+            const budget = Number(k?.initialBudgetVnd) || 2000;
+            const spent = Number(k?.spentVnd) || 0;
+            return s + Math.max(0, budget - spent);
+        }, 0);
+        currentBeeknoeeSummary = {
+            ...currentBeeknoeeSummary,
+            totalKeys: currentBeeknoeeApiKeys.length,
+            activeKeys: currentBeeknoeeApiKeys.filter(k => k?.status !== 'disabled' && !k?.exhausted).length,
+            exhaustedKeys: currentBeeknoeeApiKeys.filter(k => k?.exhausted).length,
+            disabledKeys: currentBeeknoeeApiKeys.filter(k => k?.status === 'disabled').length,
+            totalBudgetVnd: Number(totalBudgetVnd.toFixed(6)),
+            totalSpentVnd: Number(totalSpentVnd.toFixed(6)),
+            remainingVnd: Number(remainingVnd.toFixed(6))
+        };
+    }
+    renderBeeknoeeApiKeysList();
+    updateBeeknoeeHeaderBadges();
 }
 
 function updateWorkerKeyBadgeCount(count) {
@@ -505,11 +627,19 @@ export async function loadEncryptedApiKeys() {
         setApiKeysState(res.keys || []);
         setDeployApiKeysState(res.deployKeys || [], res.deploySummary || null);
         setIntellavusApiKeysState(res.intellavusKeys || [], res.intellavusSummary || null);
+        setGroqApiKeysState(res.groqKeys || []);
+        setOpenRouterApiKeysState(res.openrouterKeys || []);
+        setBeeknoeeApiKeysState(res.beeknoeeKeys || [], res.beeknoeeSummary || null);
+        setIfmApiKeysState(res.ifmKeys || []);
     } catch (error) {
         console.warn('Encrypted key list unavailable:', error);
         setApiKeysState([]);
         setDeployApiKeysState([], null);
         setIntellavusApiKeysState([], null);
+        setGroqApiKeysState([]);
+        setOpenRouterApiKeysState([]);
+        setBeeknoeeApiKeysState([], null);
+        setIfmApiKeysState([]);
     }
 }
 
@@ -1342,9 +1472,534 @@ export async function refreshWorkerKeyBadge() {
     if (Array.isArray(data.intellavusKeys)) {
         setIntellavusApiKeysState(data.intellavusKeys, data.intellavusSummary || null);
     }
+    if (Array.isArray(data.groqKeys)) {
+        setGroqApiKeysState(data.groqKeys);
+    }
+    if (Array.isArray(data.openrouterKeys)) {
+        setOpenRouterApiKeysState(data.openrouterKeys);
+    }
+    if (Array.isArray(data.beeknoeeKeys)) {
+        setBeeknoeeApiKeysState(data.beeknoeeKeys, data.beeknoeeSummary || null);
+    }
+    if (Array.isArray(data.ifmKeys)) {
+        setIfmApiKeysState(data.ifmKeys);
+    }
     return count;
 }
 
 export async function autoSyncApiKeysToWorkerKV() {
     try { await refreshWorkerKeyBadge(); } catch (e) { console.warn('[Admin] refreshWorkerKeyBadge error:', e); }
 }
+
+// =========================================================================
+// Unified Parameterized Actions for Groq Cloud, OpenRouter Free & Beeknoee
+// =========================================================================
+
+const EXTRA_PROVIDER_UI = {
+    groq: {
+        provider: 'groq',
+        displayName: 'Groq Cloud',
+        listId: 'groqApiKeysList',
+        statusId: 'groqApiKeysStatus',
+        inputId: 'newGroqApiKeyInput',
+        labelInputId: 'newGroqKeyLabelInput',
+        accentColor: '#fb923c',
+        resKeysField: 'groqKeys',
+        emptyHtml: '💡 Chưa có Groq Cloud API Key nào. Lấy key miễn phí tại <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:#fb923c;">console.groq.com/keys</a> để dùng Qwen 3.8 27B (Free Tier)!',
+        fnPrefix: 'Groq',
+        hasVndBudget: false,
+        getKeys: () => currentGroqApiKeys,
+        applyResponse: res => {
+            if (Array.isArray(res?.groqKeys)) setGroqApiKeysState(res.groqKeys);
+        }
+    },
+    openrouter: {
+        provider: 'openrouter',
+        displayName: 'OpenRouter Free',
+        listId: 'openRouterApiKeysList',
+        statusId: 'openRouterApiKeysStatus',
+        inputId: 'newOpenRouterApiKeyInput',
+        labelInputId: 'newOpenRouterKeyLabelInput',
+        accentColor: '#38bdf8',
+        resKeysField: 'openrouterKeys',
+        emptyHtml: '💡 Chưa có OpenRouter API Key nào. Lấy key tại <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener" style="color:#38bdf8;">openrouter.ai/settings/keys</a> để chạy GLM 5.3 &amp; Nvidia Nemotron 3.5 Super VL (:free)!',
+        fnPrefix: 'OpenRouter',
+        hasVndBudget: false,
+        getKeys: () => currentOpenRouterApiKeys,
+        applyResponse: res => {
+            if (Array.isArray(res?.openrouterKeys)) setOpenRouterApiKeysState(res.openrouterKeys);
+        }
+    },
+    beeknoee: {
+        provider: 'beeknoee',
+        displayName: 'Beeknoee',
+        listId: 'beeknoeeApiKeysList',
+        statusId: 'beeknoeeApiKeysStatus',
+        inputId: 'newBeeknoeeApiKeyInput',
+        budgetInputId: 'newBeeknoeeKeyBudgetInput',
+        labelInputId: 'newBeeknoeeKeyLabelInput',
+        accentColor: '#fbbf24',
+        resKeysField: 'beeknoeeKeys',
+        resSummaryField: 'beeknoeeSummary',
+        emptyHtml: '💡 Chưa có Beeknoee API Key nào. Nhập key từ <a href="https://platform.beeknoee.com" target="_blank" rel="noopener" style="color:#fbbf24;">beeknoee.com</a> — mỗi tài khoản/key mặc định được cấp <b style="color:#34d399;">+2.000₫</b> miễn phí (DeepSeek V4.1 Flash 1214 miễn phí 0₫)!',
+        fnPrefix: 'Beeknoee',
+        hasVndBudget: true,
+        defaultBudgetVnd: 2000,
+        getKeys: () => currentBeeknoeeApiKeys,
+        applyResponse: res => {
+            if (Array.isArray(res?.beeknoeeKeys)) {
+                setBeeknoeeApiKeysState(res.beeknoeeKeys, res.beeknoeeSummary || null);
+            }
+        }
+    },
+    ifm: {
+        provider: 'ifm',
+        displayName: 'IFM',
+        listId: 'ifmApiKeysList',
+        statusId: 'ifmApiKeysStatus',
+        inputId: 'newIfmApiKeyInput',
+        labelInputId: 'newIfmKeyLabelInput',
+        accentColor: '#34d399',
+        resKeysField: 'ifmKeys',
+        emptyHtml: '💡 Chưa có IFM API Key nào. Nhập key IFM để chạy K2 Horizon (chỉ xử lý text, giới hạn 30M token/ngày/key).',
+        fnPrefix: 'Ifm',
+        hasVndBudget: false,
+        getKeys: () => currentIfmApiKeys,
+        applyResponse: res => {
+            if (Array.isArray(res?.ifmKeys)) setIfmApiKeysState(res.ifmKeys);
+        }
+    }
+};
+
+function renderExtraProviderKeysList(providerKey) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const list = document.getElementById(cfg.listId);
+    if (!list) return;
+
+    const keys = cfg.getKeys();
+    const revealedMap = revealedExtraKeys[providerKey];
+    const canReveal = isPanelSuperAdmin();
+    if (!canReveal && revealedMap.size > 0) revealedMap.clear();
+
+    if (keys.length === 0) {
+        list.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:14px; text-align:center; background:rgba(0,0,0,0.15); border-radius:8px;">${cfg.emptyHtml}</div>`;
+        return;
+    }
+
+    list.innerHTML = '';
+    keys.forEach((key, idx) => {
+        const id = key.id || String(idx);
+        const keyHash = key.keyHash || '';
+        const isActive = key.status !== 'disabled';
+        const isExhausted = Boolean(key.exhausted);
+        const isRevealed = canReveal && revealedMap.has(id);
+        const labelPill = key.label
+            ? `<span style="font-size:10px; padding:2px 7px; border-radius:4px; background:rgba(148,163,184,0.14); color:#cbd5e1; border:1px solid rgba(148,163,184,0.28);">${escapeHtml(key.label)}</span>`
+            : '';
+
+        let statusHtml;
+        if (!isActive) {
+            statusHtml = `<span id="${providerKey}KeyStatusBadge_${escapeHtml(id)}" style="font-size:10px; padding:2px 8px; border-radius:4px; font-weight:600; background:rgba(239,68,68,0.15); color:#f87171;">Đã tắt</span>`;
+        } else if (isExhausted) {
+            statusHtml = `<span id="${providerKey}KeyStatusBadge_${escapeHtml(id)}" style="font-size:10px; padding:2px 8px; border-radius:4px; font-weight:700; background:rgba(239,68,68,0.2); color:#fca5a5; border:1px solid rgba(239,68,68,0.35);">💸 Hết tiền (0₫)</span>`;
+        } else {
+            statusHtml = `<span id="${providerKey}KeyStatusBadge_${escapeHtml(id)}" style="font-size:10px; padding:2px 8px; border-radius:4px; font-weight:600; background:rgba(16,185,129,0.15); color:#34d399;">Đang bật</span>`;
+        }
+
+        let budgetHtml = '';
+        let extraButtonsHtml = '';
+        if (cfg.hasVndBudget) {
+            const budgetVnd = Number(key.initialBudgetVnd) || 2000;
+            const spentVnd = Number(key.spentVnd) || 0;
+            const remainingVnd = isExhausted ? 0 : Math.max(0, budgetVnd - spentVnd);
+            const remPct = budgetVnd > 0 ? Math.max(0, Math.min(100, Math.round((remainingVnd / budgetVnd) * 1000) / 10)) : 0;
+            const barColor = isExhausted || remPct <= 10 ? '#ef4444' : (remPct <= 35 ? '#f59e0b' : '#10b981');
+            budgetHtml = `
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:11px; font-family:'JetBrains Mono',monospace;">
+                    <span style="color:${barColor}; font-weight:700;">💰 Còn ${formatVnd(remainingVnd, 2)} / ${formatVnd(budgetVnd, 0)}</span>
+                    <div style="width:90px; height:5px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden;">
+                        <div style="width:${remPct}%; height:100%; background:${barColor}; transition:width 0.3s;"></div>
+                    </div>
+                    <span style="color:var(--text-muted); font-size:10px;">Đã dùng: ${formatVnd(spentVnd, 2)} (${Number(key.requests || 0).toLocaleString()} lượt)</span>
+                </div>`;
+            extraButtonsHtml = `
+                <button class="btn-admin" style="padding:4px 8px; font-size:11px; background:rgba(16,185,129,0.14); color:#34d399; border:1px solid rgba(16,185,129,0.3); cursor:pointer;" onclick="AdminAI.editBeeknoeeKeyBudget('${escapeHtml(id)}')" title="Điều chỉnh hạn mức (₫) hoặc nhãn">💵 Sửa ₫</button>
+                <button class="btn-admin" style="padding:4px 8px; font-size:11px; background:rgba(245,158,11,0.14); color:#fbbf24; border:1px solid rgba(245,158,11,0.3); cursor:pointer;" onclick="AdminAI.resetBeeknoeeKeyBalance('${escapeHtml(id)}')" title="Reset số đã tiêu về 0₫ và mở khóa">🔄 Reset ₫</button>`;
+        }
+
+        const div = document.createElement('div');
+        div.style.cssText = `display:flex; justify-content:space-between; align-items:center; background:var(--bg-primary); padding:10px 12px; border-radius:8px; border:1px solid ${isExhausted ? 'rgba(239,68,68,0.35)' : 'var(--border)'}; flex-wrap:wrap; gap:10px;`;
+        div.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:5px; flex:1; min-width:240px;">
+                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                    <span style="font-size:12px; color:${cfg.accentColor}; font-weight:800;">#${idx + 1}</span>
+                    <span id="${providerKey}KeyLabel_${escapeHtml(id)}" style="font-family:'JetBrains Mono', monospace; font-size:11px; color:${isRevealed ? '#e2e8f0' : 'var(--text-secondary)'}; word-break:break-all;">${escapeHtml(keyHash ? `keyHash:${keyHash}` : (key.fingerprint || id))}</span>
+                    ${labelPill}
+                    ${statusHtml}
+                    <span id="${providerKey}KeyTestBadge_${escapeHtml(id)}" style="font-size:10px; font-family:'JetBrains Mono',monospace;"></span>
+                </div>
+                ${budgetHtml}
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; flex-wrap:wrap;">
+                <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:11px; color:var(--text-primary); user-select:none;">
+                    <input type="checkbox" ${isActive ? 'checked' : ''} onchange="AdminAI.toggle${cfg.fnPrefix}ApiKeyStatus('${escapeHtml(id)}', this.checked)" style="accent-color:var(--neon-green); cursor:pointer;">
+                    <span>${isActive ? 'Bật' : 'Tắt'}</span>
+                </label>
+                ${extraButtonsHtml}
+                ${canReveal ? `<button class="btn-admin" style="padding:4px 8px; font-size:11px; background:rgba(168,85,247,0.15); color:#c084fc; border:1px solid rgba(168,85,247,0.35); cursor:pointer;" onclick="AdminAI.reveal${cfg.fnPrefix}ApiKey('${escapeHtml(id)}', this)">${isRevealed ? '🙈 Ẩn' : '👁️ Xem key'}</button>` : ''}
+                ${isRevealed ? `<button class="btn-admin" style="padding:4px 8px; font-size:11px; background:rgba(34,197,94,0.15); color:#4ade80; border:1px solid rgba(34,197,94,0.35); cursor:pointer;" onclick="AdminAI.copyRevealed${cfg.fnPrefix}ApiKey('${escapeHtml(id)}')">📋 Copy</button>` : ''}
+                <button class="btn-admin" style="padding:4px 8px; font-size:11px; background:rgba(56,189,248,0.15); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); cursor:pointer;" onclick="AdminAI.test${cfg.fnPrefix}ApiKey('${escapeHtml(id)}', this)">⚡ Kiểm tra</button>
+                <button class="btn-admin btn-admin-danger" style="padding:4px 8px; font-size:11px; flex-shrink:0;" onclick="AdminAI.remove${cfg.fnPrefix}ApiKey('${escapeHtml(id)}')">🗑️ Xóa</button>
+            </div>
+        `;
+        if (isRevealed) {
+            const labelEl = div.querySelector(`#${providerKey}KeyLabel_${CSS.escape(id)}`);
+            if (labelEl) labelEl.textContent = revealedMap.get(id) || '';
+        }
+        list.appendChild(div);
+    });
+
+    const secMetrics = document.getElementById('aiSection-metrics');
+    if (secMetrics && secMetrics.style.display !== 'none') {
+        window.dispatchEvent(new Event('admin-ai:metrics-request'));
+    }
+}
+
+async function addExtraProviderApiKey(providerKey) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const input = document.getElementById(cfg.inputId);
+    const labelInput = document.getElementById(cfg.labelInputId);
+    const budgetInput = cfg.budgetInputId ? document.getElementById(cfg.budgetInputId) : null;
+    const status = document.getElementById(cfg.statusId);
+
+    const rawText = (input?.value || '').trim();
+    if (!rawText) {
+        alert(`Vui lòng dán ${cfg.displayName} API Key (hỗ trợ dán nhiều key, mỗi dòng 1 key)!`);
+        return;
+    }
+    const label = (labelInput?.value || '').trim();
+    let initialBudgetVnd = cfg.defaultBudgetVnd || 2000;
+    if (cfg.hasVndBudget) {
+        const parsed = parseFloat(budgetInput?.value || String(initialBudgetVnd));
+        initialBudgetVnd = (Number.isFinite(parsed) && parsed >= 1) ? Number(parsed.toFixed(6)) : 2000;
+    }
+
+    const keyList = rawText.split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean);
+    if (!keyList.length) return;
+
+    let addedCount = 0;
+    let duplicateCount = 0;
+    const failedMsgs = [];
+    let lastRes = null;
+
+    if (status) {
+        const extraNote = cfg.hasVndBudget ? ` (+${formatVnd(keyList.length * initialBudgetVnd, 0)})` : '';
+        status.textContent = `⏳ Đang mã hóa và nạp ${keyList.length} ${cfg.displayName} API key${extraNote}...`;
+        status.style.color = cfg.accentColor;
+    }
+
+    for (let i = 0; i < keyList.length; i++) {
+        const k = keyList[i];
+        const keyLabel = label ? (keyList.length > 1 ? `${label} #${i + 1}` : label) : '';
+        try {
+            const payload = { key: k, provider: providerKey, label: keyLabel };
+            if (cfg.hasVndBudget) payload.initialBudgetVnd = initialBudgetVnd;
+            const res = await adminV2('/api/v2/admin/keys', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+            addedCount += 1;
+            lastRes = res;
+        } catch (error) {
+            if (error?.status === 409 || /đã tồn tại/i.test(error?.message || '')) {
+                duplicateCount += 1;
+            } else {
+                failedMsgs.push(error?.message || 'Lỗi không xác định');
+            }
+        }
+    }
+
+    if (addedCount > 0) {
+        if (input) input.value = '';
+        if (labelInput) labelInput.value = '';
+    }
+    if (lastRes) cfg.applyResponse(lastRes);
+    else await loadEncryptedApiKeys();
+
+    if (addedCount > 0 && failedMsgs.length === 0) {
+        const dupNote = duplicateCount > 0 ? ` (bỏ qua ${duplicateCount} key trùng)` : '';
+        const budgetMsg = cfg.hasVndBudget ? ` (+${formatVnd(addedCount * initialBudgetVnd, 0)})` : '';
+        const msg = `✅ Đã thêm ${addedCount} ${cfg.displayName} key${budgetMsg}${dupNote}`;
+        if (status) { status.textContent = msg; status.style.color = 'var(--neon-green)'; }
+        showAdminToast(msg, 'success');
+    } else if (duplicateCount > 0 && addedCount === 0 && failedMsgs.length === 0) {
+        const msg = `⚠️ API Key này đã tồn tại trong kho ${cfg.displayName} (không cộng thêm).`;
+        if (status) { status.textContent = msg; status.style.color = '#fbbf24'; }
+        showAdminToast(msg, 'warning');
+    } else {
+        const msg = `⚠️ Thêm thành công ${addedCount}, trùng ${duplicateCount}, lỗi ${failedMsgs.length}: ${failedMsgs[0] || ''}`;
+        if (status) { status.textContent = msg; status.style.color = 'var(--neon-red)'; }
+        showAdminToast(msg, 'error');
+    }
+}
+
+async function toggleExtraProviderApiKeyStatus(providerKey, id, isChecked) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const status = isChecked ? 'active' : 'disabled';
+    const badge = document.getElementById(`${providerKey}KeyStatusBadge_${id}`);
+    if (badge) { badge.textContent = 'Đang lưu...'; badge.style.color = '#38bdf8'; }
+    try {
+        const res = await adminV2(`/api/v2/admin/keys/${encodeURIComponent(id)}?provider=${providerKey}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status, provider: providerKey })
+        });
+        cfg.applyResponse(res);
+        if (!res?.[cfg.resKeysField]) await loadEncryptedApiKeys();
+    } catch (err) {
+        alert(`Lỗi thay đổi trạng thái ${cfg.displayName} key: ${err.message}`);
+        await loadEncryptedApiKeys();
+    }
+}
+
+async function testExtraProviderApiKey(providerKey, id, btn) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const badge = document.getElementById(`${providerKey}KeyTestBadge_${id}`);
+    if (btn) btn.disabled = true;
+    if (badge) { badge.textContent = `⏳ Đang ping ${cfg.displayName}...`; badge.style.color = '#38bdf8'; }
+    try {
+        const res = await adminV2(`/api/v2/admin/keys/${encodeURIComponent(id)}/test?provider=${providerKey}`, { method: 'POST' });
+        if (badge) {
+            if (res.test?.ok) {
+                badge.textContent = `✅ OK (${res.test.latencyMs}ms)`;
+                badge.style.color = 'var(--neon-green)';
+            } else {
+                badge.textContent = `❌ ${res.test?.message || 'Lỗi'} (${res.test?.latencyMs || 0}ms)`;
+                badge.style.color = 'var(--neon-red)';
+            }
+        }
+        if (res.test?.exhausted) await loadEncryptedApiKeys();
+    } catch (err) {
+        if (badge) { badge.textContent = `❌ ${err.message}`; badge.style.color = 'var(--neon-red)'; }
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function testAllExtraProviderApiKeys(providerKey) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const statusEl = document.getElementById(cfg.statusId);
+    if (statusEl) { statusEl.textContent = `⏳ Đang kiểm tra toàn bộ ${cfg.displayName} API Keys...`; statusEl.style.color = '#38bdf8'; }
+    try {
+        const res = await adminV2(`/api/v2/admin/keys/test-all?provider=${providerKey}`, {
+            method: 'POST',
+            body: JSON.stringify({ provider: providerKey })
+        });
+        const results = res.results || [];
+        let okCount = 0; let exhaustedCount = 0; let failCount = 0;
+        results.forEach(r => {
+            const badge = document.getElementById(`${providerKey}KeyTestBadge_${r.id}`);
+            if (badge) {
+                if (r.test?.ok) {
+                    badge.textContent = `✅ OK (${r.test.latencyMs}ms)`; badge.style.color = 'var(--neon-green)'; okCount++;
+                } else if (r.test?.exhausted) {
+                    badge.textContent = `💸 Hết tiền (${r.test.latencyMs}ms)`; badge.style.color = '#f87171'; exhaustedCount++;
+                } else {
+                    badge.textContent = `❌ ${r.test?.message || 'Lỗi'} (${r.test?.latencyMs || 0}ms)`; badge.style.color = 'var(--neon-red)'; failCount++;
+                }
+            }
+        });
+        if (exhaustedCount > 0) await loadEncryptedApiKeys();
+        if (statusEl) {
+            statusEl.textContent = `Kết quả kiểm tra ${cfg.displayName}: ${okCount} hoạt động tốt, ${exhaustedCount} hết tiền, ${failCount} lỗi khác.`;
+            statusEl.style.color = (exhaustedCount === 0 && failCount === 0) ? 'var(--neon-green)' : '#f59e0b';
+        }
+    } catch (err) {
+        if (statusEl) { statusEl.textContent = `Lỗi kiểm tra ${cfg.displayName} keys: ${err.message}`; statusEl.style.color = 'var(--neon-red)'; }
+    }
+}
+
+async function revealExtraProviderApiKey(providerKey, id, btnEl) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const revealedMap = revealedExtraKeys[providerKey];
+    if (!isPanelSuperAdmin()) {
+        showAdminToast('Chỉ Super Admin mới có quyền xem key gốc.', 'warning');
+        return;
+    }
+    if (revealedMap.has(id)) {
+        revealedMap.delete(id);
+        renderExtraProviderKeysList(providerKey);
+        return;
+    }
+    const prevText = btnEl?.textContent || '👁️ Xem key';
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = '⏳...'; }
+    try {
+        const data = await adminV2(`/api/v2/admin/keys/${encodeURIComponent(id)}/reveal?provider=${providerKey}`);
+        revealedMap.set(id, data.key || '');
+        renderExtraProviderKeysList(providerKey);
+    } catch (error) {
+        showAdminToast(`Không thể xem key gốc: ${error.message}`, 'error');
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = prevText; }
+    }
+}
+
+async function copyRevealedExtraProviderApiKey(providerKey, id) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const rawKey = revealedExtraKeys[providerKey].get(id);
+    if (!rawKey) return;
+    try {
+        await navigator.clipboard.writeText(rawKey);
+        showAdminToast(`Đã copy ${cfg.displayName} API Key gốc vào clipboard.`, 'success');
+    } catch (error) {
+        showAdminToast(`Không copy được key: ${error.message}`, 'error');
+    }
+}
+
+async function deduplicateExtraProviderApiKeys(providerKey) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const status = document.getElementById(cfg.statusId);
+    if (status) { status.textContent = `⏳ Đang lọc ${cfg.displayName} key trùng trên Worker...`; status.style.color = 'var(--text-muted)'; }
+    try {
+        const res = await adminV2(`/api/v2/admin/keys/deduplicate?provider=${providerKey}`, {
+            method: 'POST',
+            body: JSON.stringify({ provider: providerKey })
+        });
+        revealedExtraKeys[providerKey].clear();
+        cfg.applyResponse(res);
+        if (!res?.[cfg.resKeysField]) await loadEncryptedApiKeys();
+        const msg = res.removedCount > 0
+            ? `✅ Đã lọc ${res.totalBefore} ${cfg.displayName} keys → xóa ${res.removedCount} bản trùng (còn ${res.totalAfter} keys).`
+            : `✅ Đã kiểm tra ${res.totalAfter} ${cfg.displayName} keys — không có key nào trùng lặp.`;
+        if (status) { status.textContent = msg; status.style.color = 'var(--neon-green)'; }
+        showAdminToast(msg, 'success');
+    } catch (error) {
+        if (status) { status.textContent = `❌ Lỗi lọc key trùng: ${error.message}`; status.style.color = 'var(--neon-red)'; }
+        showAdminToast(`Lỗi lọc key trùng: ${error.message}`, 'error');
+    }
+}
+
+async function removeExtraProviderApiKey(providerKey, id) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const keys = cfg.getKeys();
+    const idx = keys.findIndex(k => String(k?.id || '') === String(id));
+    const labelIdx = idx >= 0 ? `#${idx + 1}` : id;
+    if (!confirm(`Xóa ${cfg.displayName} API Key ${labelIdx}?`)) return;
+    try {
+        const res = await adminV2(`/api/v2/admin/keys/${encodeURIComponent(id)}?provider=${providerKey}`, { method: 'DELETE' });
+        revealedExtraKeys[providerKey].delete(id);
+        cfg.applyResponse(res);
+        if (!res?.[cfg.resKeysField]) await loadEncryptedApiKeys();
+        showAdminToast(`Đã xóa ${cfg.displayName} API Key ${labelIdx}.`, 'success');
+    } catch (error) {
+        showAdminToast(`Lỗi xóa ${cfg.displayName} key: ${error.message}`, 'error');
+    }
+}
+
+async function syncExtraProviderApiKeysManually(providerKey) {
+    const cfg = EXTRA_PROVIDER_UI[providerKey];
+    const status = document.getElementById(cfg.statusId);
+    if (status) { status.textContent = `⏳ Đang tải lại danh sách ${cfg.displayName} keys từ Worker...`; status.style.color = 'var(--text-muted)'; }
+    try {
+        await loadEncryptedApiKeys();
+        const count = cfg.getKeys().length;
+        if (status) {
+            const extra = cfg.hasVndBudget
+                ? ` • Tổng ${formatVnd(currentBeeknoeeSummary.totalBudgetVnd || 0, 0)} • Còn lại ${formatVnd(currentBeeknoeeSummary.remainingVnd || 0, 2)}`
+                : '';
+            status.textContent = `✅ Worker đang giữ ${count} ${cfg.displayName} keys${extra}.`;
+            status.style.color = 'var(--neon-green)';
+            setTimeout(() => { if (status.textContent.includes('✅')) status.textContent = ''; }, 5000);
+        }
+    } catch (e) {
+        if (status) { status.textContent = `❌ Lỗi tải ${cfg.displayName} keys: ` + e.message; status.style.color = 'var(--neon-red)'; }
+    }
+}
+
+export async function editBeeknoeeKeyBudget(id) {
+    const item = currentBeeknoeeApiKeys.find(k => k.id === id);
+    if (!item) return;
+    const curBudget = Number(item.initialBudgetVnd) || 2000;
+    const rawBudget = window.prompt(
+        `Điều chỉnh hạn mức ngân sách (₫ VND) cho Beeknoee key ${item.keyHash}:\n(Mặc định 2.000₫/tài khoản)`,
+        String(curBudget)
+    );
+    if (rawBudget === null) return;
+    const parsed = parseFloat(rawBudget);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 1000000000) {
+        alert('Vui lòng nhập số tiền hợp lệ từ 1₫ đến 1.000.000.000₫.');
+        return;
+    }
+    const rawLabel = window.prompt('Nhãn ghi chú cho key này (VD: tên tài khoản, để trống nếu không đổi):', item.label || '');
+    const patch = { provider: 'beeknoee', initialBudgetVnd: Number(parsed.toFixed(6)) };
+    if (rawLabel !== null) patch.label = rawLabel.trim();
+    try {
+        const res = await adminV2(`/api/v2/admin/keys/${encodeURIComponent(id)}?provider=beeknoee`, {
+            method: 'PATCH',
+            body: JSON.stringify(patch)
+        });
+        if (Array.isArray(res?.beeknoeeKeys)) setBeeknoeeApiKeysState(res.beeknoeeKeys, res.beeknoeeSummary || null);
+        else await loadEncryptedApiKeys();
+        showAdminToast(`✅ Đã cập nhật hạn mức Beeknoee key ${item.keyHash} → ${formatVnd(parsed, 0)}`, 'success');
+    } catch (err) {
+        showAdminToast(`Lỗi cập nhật key: ${err.message}`, 'error');
+    }
+}
+
+export async function resetBeeknoeeKeyBalance(id) {
+    const item = currentBeeknoeeApiKeys.find(k => k.id === id);
+    if (!item) return;
+    if (!confirm(`Reset số tiền đã tiêu về 0₫ và mở khóa lại Beeknoee key ${item.keyHash} (Hạn mức ${formatVnd(Number(item.initialBudgetVnd) || 2000, 0)})?`)) return;
+    try {
+        const res = await adminV2(`/api/v2/admin/keys/${encodeURIComponent(id)}/cooldown-reset?provider=beeknoee`, {
+            method: 'POST',
+            body: JSON.stringify({ provider: 'beeknoee', resetSpent: true })
+        });
+        await loadEncryptedApiKeys();
+        showAdminToast(res.message || '✅ Đã reset số dư Beeknoee key!', 'success');
+    } catch (err) {
+        showAdminToast(`Lỗi reset số dư: ${err.message}`, 'error');
+    }
+}
+
+export function renderGroqApiKeysList() { renderExtraProviderKeysList('groq'); }
+export const addGroqApiKey = () => addExtraProviderApiKey('groq');
+export const toggleGroqApiKeyStatus = (id, chk) => toggleExtraProviderApiKeyStatus('groq', id, chk);
+export const testGroqApiKey = (id, btn) => testExtraProviderApiKey('groq', id, btn);
+export const testAllGroqApiKeys = () => testAllExtraProviderApiKeys('groq');
+export const revealGroqApiKey = (id, btn) => revealExtraProviderApiKey('groq', id, btn);
+export const copyRevealedGroqApiKey = id => copyRevealedExtraProviderApiKey('groq', id);
+export const deduplicateGroqApiKeys = () => deduplicateExtraProviderApiKeys('groq');
+export const removeGroqApiKey = id => removeExtraProviderApiKey('groq', id);
+export const syncGroqApiKeysManually = () => syncExtraProviderApiKeysManually('groq');
+
+export function renderOpenRouterApiKeysList() { renderExtraProviderKeysList('openrouter'); }
+export const addOpenRouterApiKey = () => addExtraProviderApiKey('openrouter');
+export const toggleOpenRouterApiKeyStatus = (id, chk) => toggleExtraProviderApiKeyStatus('openrouter', id, chk);
+export const testOpenRouterApiKey = (id, btn) => testExtraProviderApiKey('openrouter', id, btn);
+export const testAllOpenRouterApiKeys = () => testAllExtraProviderApiKeys('openrouter');
+export const revealOpenRouterApiKey = (id, btn) => revealExtraProviderApiKey('openrouter', id, btn);
+export const copyRevealedOpenRouterApiKey = id => copyRevealedExtraProviderApiKey('openrouter', id);
+export const deduplicateOpenRouterApiKeys = () => deduplicateExtraProviderApiKeys('openrouter');
+export const removeOpenRouterApiKey = id => removeExtraProviderApiKey('openrouter', id);
+export const syncOpenRouterApiKeysManually = () => syncExtraProviderApiKeysManually('openrouter');
+
+export function renderBeeknoeeApiKeysList() { renderExtraProviderKeysList('beeknoee'); }
+export const addBeeknoeeApiKey = () => addExtraProviderApiKey('beeknoee');
+export const toggleBeeknoeeApiKeyStatus = (id, chk) => toggleExtraProviderApiKeyStatus('beeknoee', id, chk);
+export const testBeeknoeeApiKey = (id, btn) => testExtraProviderApiKey('beeknoee', id, btn);
+export const testAllBeeknoeeApiKeys = () => testAllExtraProviderApiKeys('beeknoee');
+export const revealBeeknoeeApiKey = (id, btn) => revealExtraProviderApiKey('beeknoee', id, btn);
+export const copyRevealedBeeknoeeApiKey = id => copyRevealedExtraProviderApiKey('beeknoee', id);
+export const deduplicateBeeknoeeApiKeys = () => deduplicateExtraProviderApiKeys('beeknoee');
+export const removeBeeknoeeApiKey = id => removeExtraProviderApiKey('beeknoee', id);
+export const syncBeeknoeeApiKeysManually = () => syncExtraProviderApiKeysManually('beeknoee');
+
+export function renderIfmApiKeysList() { renderExtraProviderKeysList('ifm'); }
+export const addIfmApiKey = () => addExtraProviderApiKey('ifm');
+export const toggleIfmApiKeyStatus = (id, chk) => toggleExtraProviderApiKeyStatus('ifm', id, chk);
+export const testIfmApiKey = (id, btn) => testExtraProviderApiKey('ifm', id, btn);
+export const testAllIfmApiKeys = () => testAllExtraProviderApiKeys('ifm');
+export const revealIfmApiKey = (id, btn) => revealExtraProviderApiKey('ifm', id, btn);
+export const copyRevealedIfmApiKey = id => copyRevealedExtraProviderApiKey('ifm', id);
+export const deduplicateIfmApiKeys = () => deduplicateExtraProviderApiKeys('ifm');
+export const removeIfmApiKey = id => removeExtraProviderApiKey('ifm', id);
+export const syncIfmApiKeysManually = () => syncExtraProviderApiKeysManually('ifm');

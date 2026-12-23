@@ -8,24 +8,395 @@ import {
     getDeployApiKeysState,
     getDeploySummaryState,
     getIntellavusApiKeysState,
-    getIntellavusSummaryState
+    getIntellavusSummaryState,
+    getGroqApiKeysState,
+    getOpenRouterApiKeysState,
+    getBeeknoeeApiKeysState,
+    getBeeknoeeSummaryState,
+    getIfmApiKeysState
 } from './api-keys.mjs';
 import {
     BUILTIN_DEPLOY_MODELS,
     BUILTIN_INTELLAVUS_MODELS,
+    BUILTIN_GROQ_MODELS,
+    BUILTIN_OPENROUTER_MODELS,
+    BUILTIN_BEEKNOEE_MODELS,
+    BUILTIN_IFM_MODELS,
+    getModelProviderAndSpec,
+    populateModelSelectElement,
     getCustomModelsState,
     setCustomModelsState,
     normalizeCustomModel,
     populateCustomGeminiDropdowns,
     renderCustomGeminiChips,
     renderCustomModelCreditsCards,
-    renderIntellavusModelCreditsCards
+    renderIntellavusModelCreditsCards,
+    renderExtraProviderCreditsCards
 } from './custom-models.mjs';
 
 let _adminSSE = null;
 let _sseRetryTimer = null;
 let _aiConfigUnsub = null;
 let _saveModelDebounce = null;
+
+const TIER_POOL_META = [
+    {
+        key: 'freeStandard',
+        title: '📗 Free — AI Standard',
+        subtitle: 'Mức cơ bản khi user Free chọn AI Standard (hoặc mức cơ sở của Auto). Quay số có trọng số theo %.',
+        borderColor: '#34d399',
+        defPrimary: 'gemini-3.5-flash-lite',
+        defFallback: 'gemini-3.1-flash-lite',
+        defExtend: 'low',
+        defFallbackExtend: 'low',
+        legacyPrimaryKey: 'freeStandard',
+        legacyFallbackKey: 'freeStandardFallback',
+        legacyExtendKey: 'freeStandardExtend',
+        legacyFallbackExtendKey: 'freeStandardFallbackExtend'
+    },
+    {
+        key: 'freeAdvanced',
+        title: '📘 Free — AI Pro',
+        subtitle: 'Mức cao của gói Free (và mức nhẹ nâng cấp cho Pro). Có thể thêm dàn nhiều models với tỉ lệ % tùy chọn.',
+        borderColor: '#60a5fa',
+        defPrimary: 'gemini-3.8-flash',
+        defFallback: 'gemini-3.5-flash-lite',
+        defExtend: 'low',
+        defFallbackExtend: 'low',
+        legacyPrimaryKey: 'freeAdvanced',
+        legacyFallbackKey: 'freeAdvancedFallback',
+        legacyExtendKey: 'freeAdvancedExtend',
+        legacyFallbackExtendKey: 'freeAdvancedFallbackExtend'
+    },
+    {
+        key: 'proStandard',
+        title: '🔵 Pro — AI Reasoning Standard',
+        subtitle: 'Mức tiêu chuẩn khi gói PRO chọn AI Reasoning Standard.',
+        borderColor: '#38bdf8',
+        defPrimary: 'gemini-3.6-flash',
+        defFallback: 'gemini-3.5-flash-lite',
+        defExtend: 'low',
+        defFallbackExtend: 'low',
+        legacyPrimaryKey: 'proStandard',
+        legacyFallbackKey: 'proStandardFallback',
+        legacyExtendKey: 'proStandardExtend',
+        legacyFallbackExtendKey: 'proStandardFallbackExtend'
+    },
+    {
+        key: 'proAdvanced',
+        title: '🟣 Pro — AI Reasoning Pro',
+        subtitle: 'Mức nâng cao khi gói PRO chọn AI Reasoning Pro.',
+        borderColor: '#a855f7',
+        defPrimary: 'gemini-3.6-flash',
+        defFallback: 'gemini-3.5-flash-lite',
+        defExtend: 'low',
+        defFallbackExtend: 'low',
+        legacyPrimaryKey: 'proAdvanced',
+        legacyFallbackKey: 'proAdvancedFallback',
+        legacyExtendKey: 'proAdvancedExtend',
+        legacyFallbackExtendKey: 'proAdvancedFallbackExtend'
+    },
+    {
+        key: 'proReasoning',
+        title: '👑 Pro — AI Reasoning Ultra',
+        subtitle: 'Mức cao nhất khi gói PRO chọn AI Reasoning Ultra (bài khó, Hình học 3D, Chứng minh).',
+        borderColor: '#f472b6',
+        defPrimary: 'gemini-3.8-flash',
+        defFallback: 'gemini-3.6-flash',
+        defExtend: 'high',
+        defFallbackExtend: 'medium',
+        legacyPrimaryKey: 'proReasoning',
+        legacyFallbackKey: 'proReasoningFallback',
+        legacyExtendKey: 'proReasoningExtend',
+        legacyFallbackExtendKey: 'proReasoningFallbackExtend'
+    },
+    {
+        key: 'attendance',
+        title: '📅 Auto Điểm Danh (Daily Quiz • 0 Usage)',
+        subtitle: 'Dàn model giải bài điểm danh hoàn toàn miễn phí mỗi ngày.',
+        borderColor: '#f59e0b',
+        defPrimary: 'gemini-3.1-flash-lite',
+        defFallback: 'gemini-3.5-flash-lite',
+        defExtend: 'low',
+        defFallbackExtend: 'low',
+        legacyPrimaryKey: 'attendance',
+        legacyFallbackKey: 'attendanceFallback',
+        legacyExtendKey: 'attendanceExtend',
+        legacyFallbackExtendKey: 'attendanceFallbackExtend'
+    },
+    {
+        key: 'fallback',
+        title: '🛡️ Emergency Fallback Toàn Hệ Thống',
+        subtitle: 'Dàn dự phòng cuối cùng khi toàn bộ model trong pool của tier bị hết key/quota.',
+        borderColor: '#ef4444',
+        defPrimary: 'gemini-3.6-flash',
+        defFallback: 'gemini-3.5-flash-lite',
+        defExtend: 'low',
+        defFallbackExtend: 'low',
+        legacyPrimaryKey: 'fallback',
+        legacyFallbackKey: 'fallbackSecondary',
+        legacyExtendKey: 'fallbackExtend',
+        legacyFallbackExtendKey: 'fallbackSecondaryExtend'
+    }
+];
+
+function createDefaultPoolSlots(meta, aiModelConfig = {}) {
+    const DEPRECATED_MODELS = ['gemini-3.5-flash', 'gemini-3.7-flash'];
+    let pModel = aiModelConfig[meta.legacyPrimaryKey] || meta.defPrimary;
+    let fModel = aiModelConfig[meta.legacyFallbackKey] || meta.defFallback;
+    if (DEPRECATED_MODELS.includes(pModel)) pModel = meta.defPrimary;
+    if (DEPRECATED_MODELS.includes(fModel)) fModel = meta.defFallback;
+    const pExt = mapConfigThinkingToLevel(aiModelConfig[meta.legacyExtendKey] ?? aiModelConfig[`${meta.legacyPrimaryKey}Thinking`], meta.defExtend);
+    const fExt = mapConfigThinkingToLevel(aiModelConfig[meta.legacyFallbackExtendKey] ?? aiModelConfig[`${meta.legacyFallbackKey}Thinking`], meta.defFallbackExtend);
+    const slots = [{
+        id: `${meta.key}_1`,
+        model: pModel,
+        provider: getModelProviderAndSpec(pModel).provider,
+        thinkingLevel: pExt,
+        weight: fModel && fModel !== pModel ? 75 : 100,
+        enabled: true
+    }];
+    if (fModel && (fModel !== pModel || fExt !== pExt)) {
+        slots.push({
+            id: `${meta.key}_2`,
+            model: fModel,
+            provider: getModelProviderAndSpec(fModel).provider,
+            thinkingLevel: fExt,
+            weight: 25,
+            enabled: true
+        });
+    }
+    return slots;
+}
+
+const _tierPoolsState = Object.fromEntries(TIER_POOL_META.map(m => [m.key, createDefaultPoolSlots(m, {})]));
+
+function normalizeClientSlot(raw, idx, meta) {
+    if (!raw || typeof raw !== 'object') return null;
+    const model = String(raw.model || '').trim();
+    if (!model) return null;
+    const weightNum = Number(raw.weight);
+    const weight = Number.isFinite(weightNum) && weightNum >= 0 ? Math.min(10000, Math.round(weightNum * 100) / 100) : 100;
+    return {
+        id: String(raw.id || `${meta.key}_${idx + 1}`),
+        model,
+        provider: String(raw.provider || getModelProviderAndSpec(model).provider),
+        thinkingLevel: mapConfigThinkingToLevel(raw.thinkingLevel, meta.defExtend),
+        weight,
+        enabled: raw.enabled !== false
+    };
+}
+
+function hydrateTierPoolsState(aiModelConfig = {}) {
+    const rawPools = (aiModelConfig.tierPools && typeof aiModelConfig.tierPools === 'object') ? aiModelConfig.tierPools : {};
+    for (const meta of TIER_POOL_META) {
+        const list = Array.isArray(rawPools[meta.key])
+            ? rawPools[meta.key].map((item, idx) => normalizeClientSlot(item, idx, meta)).filter(Boolean)
+            : [];
+        _tierPoolsState[meta.key] = list.length ? list : createDefaultPoolSlots(meta, aiModelConfig);
+    }
+    renderTierPoolsBuilder();
+}
+
+function computeClientNormalizedShares(slots = []) {
+    const active = slots.filter(s => s.enabled !== false && Number(s.weight) > 0);
+    const sum = active.reduce((acc, s) => acc + Number(s.weight || 0), 0);
+    const equalAll = slots.filter(s => s.enabled !== false).length;
+    return slots.map(s => {
+        if (s.enabled === false) return 0;
+        const w = Number(s.weight) || 0;
+        if (sum > 0) return w > 0 ? Math.round((w / sum) * 1000) / 10 : 0;
+        return equalAll > 0 ? Math.round((100 / equalAll) * 10) / 10 : 0;
+    });
+}
+
+function updateTierPoolShareBadges(tierKey) {
+    const slots = _tierPoolsState[tierKey] || [];
+    const shares = computeClientNormalizedShares(slots);
+    const totalRawWeight = slots.filter(s => s.enabled !== false).reduce((s, x) => s + Math.max(0, Number(x.weight) || 0), 0);
+    const activeCount = slots.filter(s => s.enabled !== false).length;
+
+    const sumBadge = document.getElementById(`tierPoolWeightSum_${tierKey}`);
+    if (sumBadge) {
+        const isExact = Math.abs(totalRawWeight - 100) < 0.15;
+        sumBadge.textContent = isExact
+            ? `${activeCount} model • Tổng 100%`
+            : `${activeCount} model • Tổng tỉ trọng ${Math.round(totalRawWeight * 10) / 10} (Tự chuẩn hóa 100%)`;
+        sumBadge.style.color = isExact ? '#34d399' : '#fbbf24';
+    }
+
+    slots.forEach((_, idx) => {
+        const shareEl = document.getElementById(`tierPoolShare_${tierKey}_${idx}`);
+        if (shareEl) {
+            shareEl.textContent = slots[idx].enabled === false ? 'Tắt (0%)' : `${shares[idx]}%`;
+            shareEl.style.color = slots[idx].enabled === false ? 'var(--text-muted)' : '#a78bfa';
+        }
+    });
+}
+
+export function renderTierPoolsBuilder() {
+    const container = document.getElementById('tierPoolsBuilderContainer');
+    if (!container) return;
+
+    container.innerHTML = TIER_POOL_META.map(meta => {
+        const slots = _tierPoolsState[meta.key] || [];
+        const shares = computeClientNormalizedShares(slots);
+        const rowsHtml = slots.map((slot, idx) => {
+            const share = shares[idx];
+            return `
+            <div class="tier-pool-row" data-tier="${meta.key}" data-idx="${idx}"
+                style="display:grid; grid-template-columns: 34px 54px minmax(230px, 1.5fr) minmax(150px, 1fr) 92px 68px 34px; gap:8px; align-items:center; padding:8px 10px; border-radius:8px; background:rgba(15,23,42,0.55); border:1px solid ${slot.enabled ? 'rgba(148,163,184,0.22)' : 'rgba(239,68,68,0.2)'}; opacity:${slot.enabled ? '1' : '0.62'};">
+                <span style="font-size:11px; font-weight:800; color:${meta.borderColor}; font-family:'JetBrains Mono',monospace;">#${idx + 1}</span>
+                <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-size:11px; color:var(--text-primary); user-select:none;" title="Bật/tắt model này trong pool">
+                    <input type="checkbox" ${slot.enabled ? 'checked' : ''} onchange="AdminAI.updateTierPoolSlot('${meta.key}', ${idx}, 'enabled', this.checked)" style="accent-color:var(--neon-green); cursor:pointer;">
+                    <span>${slot.enabled ? 'Bật' : 'Tắt'}</span>
+                </label>
+                <select id="tierPoolModel_${meta.key}_${idx}" class="tier-pool-model-select"
+                    onchange="AdminAI.updateTierPoolSlot('${meta.key}', ${idx}, 'model', this.value)"
+                    style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid var(--border); background:var(--bg-primary); color:var(--text-primary); font-size:11.5px; font-family:'JetBrains Mono',monospace;"></select>
+                <select id="tierPoolThinking_${meta.key}_${idx}"
+                    onchange="AdminAI.updateTierPoolSlot('${meta.key}', ${idx}, 'thinkingLevel', this.value)"
+                    style="width:100%; padding:7px 9px; border-radius:7px; border:1px solid rgba(56,189,248,0.3); background:var(--bg-primary); color:var(--text-primary); font-size:11.5px; font-weight:600; cursor:pointer;"></select>
+                <div style="display:flex; align-items:center; gap:3px;">
+                    <input type="number" min="0" max="1000" step="1" value="${Number.isFinite(Number(slot.weight)) ? slot.weight : 100}"
+                        oninput="AdminAI.updateTierPoolSlot('${meta.key}', ${idx}, 'weight', this.value)"
+                        title="Trọng số / % cơ hội bốc trúng model này"
+                        style="width:62px; padding:6px; border-radius:7px; border:1px solid rgba(168,85,247,0.4); background:var(--bg-primary); color:#fbbf24; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:800; text-align:center;">
+                    <span style="font-size:11px; color:var(--text-muted);">%</span>
+                </div>
+                <span id="tierPoolShare_${meta.key}_${idx}" style="font-size:11px; font-weight:800; font-family:'JetBrains Mono',monospace; color:${slot.enabled ? '#a78bfa' : 'var(--text-muted)'}; text-align:right;" title="Tỉ lệ thực tế sau khi chuẩn hóa tổng pool">${slot.enabled ? `${share}%` : 'Tắt'}</span>
+                <button type="button" onclick="AdminAI.removeTierPoolModel('${meta.key}', ${idx})" ${slots.length <= 1 ? 'disabled style="opacity:0.35; cursor:not-allowed; background:transparent; border:none; color:#f87171; font-size:13px;"' : 'style="cursor:pointer; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); border-radius:6px; color:#f87171; font-size:11px; padding:5px 7px;"'} title="Xóa model này khỏi pool">✕</button>
+            </div>`;
+        }).join('');
+
+        return `
+        <div style="background: rgba(0,0,0,0.22); padding: 14px; border-radius: 10px; border-left: 3px solid ${meta.borderColor};">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span style="font-weight: 800; color: var(--text-primary); font-size: 13px;">${meta.title}</span>
+                        <span id="tierPoolWeightSum_${meta.key}" style="font-size:10.5px; font-weight:700; font-family:'JetBrains Mono',monospace; padding:2px 8px; border-radius:999px; background:rgba(15,23,42,0.75); border:1px solid rgba(148,163,184,0.25);"></span>
+                    </div>
+                    <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">${meta.subtitle}</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn-admin" onclick="AdminAI.equalizeTierPoolWeights('${meta.key}')"
+                        style="padding:5px 10px; font-size:11px; background:rgba(139,92,246,0.15); color:#c4b5fd; border:1px solid rgba(139,92,246,0.35);">⚖️ Chia đều %</button>
+                    <button type="button" class="btn-admin" onclick="AdminAI.addTierPoolModel('${meta.key}')"
+                        style="padding:5px 11px; font-size:11px; font-weight:700; background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.4);">+ Thêm Model</button>
+                </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:7px; overflow-x:auto;">
+                ${rowsHtml}
+            </div>
+        </div>`;
+    }).join('');
+
+    for (const meta of TIER_POOL_META) {
+        const slots = _tierPoolsState[meta.key] || [];
+        slots.forEach((slot, idx) => {
+            const mSel = document.getElementById(`tierPoolModel_${meta.key}_${idx}`);
+            const tSel = document.getElementById(`tierPoolThinking_${meta.key}_${idx}`);
+            if (mSel) {
+                populateModelSelectElement(mSel, { rebuildGemini: true });
+                if (!mSel.querySelector(`option[value="${CSS.escape(slot.model)}"]`)) {
+                    const opt = document.createElement('option');
+                    opt.value = slot.model;
+                    opt.textContent = slot.model;
+                    mSel.appendChild(opt);
+                }
+                mSel.value = slot.model;
+            }
+            if (tSel) {
+                updateThinkingSelectOptions(tSel, slot.model, { allowAllIfUnknown: true });
+                const available = Array.from(tSel.options || []).map(o => o.value);
+                if (available.includes(slot.thinkingLevel)) tSel.value = slot.thinkingLevel;
+                else if (available.length) {
+                    slot.thinkingLevel = available[0];
+                    tSel.value = slot.thinkingLevel;
+                }
+            }
+        });
+        updateTierPoolShareBadges(meta.key);
+    }
+}
+
+export function addTierPoolModel(tierKey) {
+    const meta = TIER_POOL_META.find(m => m.key === tierKey);
+    if (!meta) return;
+    if (!Array.isArray(_tierPoolsState[tierKey])) _tierPoolsState[tierKey] = [];
+    const fallbackModel = meta.defPrimary || 'gemini-3.6-flash';
+    const nextIdx = _tierPoolsState[tierKey].length + 1;
+    _tierPoolsState[tierKey].push({
+        id: `${tierKey}_${Date.now()}_${nextIdx}`,
+        model: fallbackModel,
+        provider: getModelProviderAndSpec(fallbackModel).provider,
+        thinkingLevel: meta.defExtend || 'low',
+        weight: 20,
+        enabled: true
+    });
+    renderTierPoolsBuilder();
+    saveAiModelConfig(false);
+}
+
+export function removeTierPoolModel(tierKey, idx) {
+    const slots = _tierPoolsState[tierKey];
+    if (!Array.isArray(slots) || slots.length <= 1) return;
+    slots.splice(idx, 1);
+    renderTierPoolsBuilder();
+    saveAiModelConfig(false);
+}
+
+export function equalizeTierPoolWeights(tierKey) {
+    const slots = _tierPoolsState[tierKey];
+    if (!Array.isArray(slots) || !slots.length) return;
+    const activeSlots = slots.filter(s => s.enabled !== false);
+    if (!activeSlots.length) return;
+    const base = Math.floor((100 / activeSlots.length) * 10) / 10;
+    let rem = Math.round((100 - base * activeSlots.length) * 10) / 10;
+    activeSlots.forEach((s, i) => {
+        s.weight = i === 0 ? Math.round((base + rem) * 10) / 10 : base;
+    });
+    renderTierPoolsBuilder();
+    saveAiModelConfig(false);
+}
+
+export function updateTierPoolSlot(tierKey, idx, field, value) {
+    const slots = _tierPoolsState[tierKey];
+    if (!Array.isArray(slots) || !slots[idx]) return;
+    const slot = slots[idx];
+    if (field === 'enabled') {
+        slot.enabled = Boolean(value);
+        renderTierPoolsBuilder();
+        saveAiModelConfig(false);
+        return;
+    }
+    if (field === 'model') {
+        slot.model = String(value || '').trim();
+        slot.provider = getModelProviderAndSpec(slot.model).provider;
+        const tSel = document.getElementById(`tierPoolThinking_${tierKey}_${idx}`);
+        if (tSel) {
+            updateThinkingSelectOptions(tSel, slot.model, { allowAllIfUnknown: true });
+            slot.thinkingLevel = tSel.value || slot.thinkingLevel;
+        }
+        updateTierPoolShareBadges(tierKey);
+        saveAiModelConfig(false);
+        return;
+    }
+    if (field === 'thinkingLevel') {
+        slot.thinkingLevel = String(value || 'low').trim();
+        saveAiModelConfig(false);
+        return;
+    }
+    if (field === 'weight') {
+        const w = Number(value);
+        slot.weight = Number.isFinite(w) && w >= 0 ? Math.min(10000, Math.round(w * 100) / 100) : 0;
+        updateTierPoolShareBadges(tierKey);
+        refreshAutoRouterPreview();
+        if (_saveModelDebounce) clearTimeout(_saveModelDebounce);
+        _saveModelDebounce = setTimeout(() => saveAiModelConfig(false), 450);
+    }
+}
 
 export function getAiGatewayState() {
     return {
@@ -34,6 +405,11 @@ export function getAiGatewayState() {
         deploySummary: getDeploySummaryState(),
         intellavusApiKeys: getIntellavusApiKeysState(),
         intellavusSummary: getIntellavusSummaryState(),
+        groqApiKeys: getGroqApiKeysState(),
+        openrouterApiKeys: getOpenRouterApiKeysState(),
+        beeknoeeApiKeys: getBeeknoeeApiKeysState(),
+        beeknoeeSummary: getBeeknoeeSummaryState(),
+        ifmApiKeys: getIfmApiKeysState(),
         customGeminiModels: getCustomModelsState()
     };
 }
@@ -74,125 +450,9 @@ export function applyConfigToUI(mainCfg) {
         setCustomModelsState([]);
     }
 
-    // Realtime sync cho AI Model Config
+    // Realtime sync cho AI Model Config (bao gồm Weighted Tier Pools)
     const aiModelConfig = mainCfg.aiModelConfig || {};
-    const profilePairs = [
-        {
-            primaryId: 'modelFreeStandard', fallbackId: 'modelFreeStandardFallback',
-            primaryKey: 'freeStandard', fallbackKey: 'freeStandardFallback',
-            defPrimary: 'gemini-3.5-flash-lite', defFallback: 'gemini-3.1-flash-lite',
-            extendId: 'extendFreeStandard', extendKey: 'freeStandardExtend', defExtend: 'low',
-            fallbackExtendId: 'extendFreeStandardFallback', fallbackExtendKey: 'freeStandardFallbackExtend', defFallbackExtend: 'low'
-        },
-        {
-            primaryId: 'modelFreeAdvanced', fallbackId: 'modelFreeAdvancedFallback',
-            primaryKey: 'freeAdvanced', fallbackKey: 'freeAdvancedFallback',
-            defPrimary: 'gemini-3.8-flash', defFallback: 'gemini-3.5-flash-lite',
-            extendId: 'extendFreeAdvanced', extendKey: 'freeAdvancedExtend', defExtend: 'low',
-            fallbackExtendId: 'extendFreeAdvancedFallback', fallbackExtendKey: 'freeAdvancedFallbackExtend', defFallbackExtend: 'low'
-        },
-        {
-            primaryId: 'modelProStandard', fallbackId: 'modelProStandardFallback',
-            primaryKey: 'proStandard', fallbackKey: 'proStandardFallback',
-            defPrimary: 'gemini-3.6-flash', defFallback: 'gemini-3.5-flash-lite',
-            extendId: 'extendProStandard', extendKey: 'proStandardExtend', defExtend: 'low',
-            fallbackExtendId: 'extendProStandardFallback', fallbackExtendKey: 'proStandardFallbackExtend', defFallbackExtend: 'low'
-        },
-        {
-            primaryId: 'modelProAdvanced', fallbackId: 'modelProAdvancedFallback',
-            primaryKey: 'proAdvanced', fallbackKey: 'proAdvancedFallback',
-            defPrimary: 'gemini-3.6-flash', defFallback: 'gemini-3.5-flash-lite',
-            extendId: 'extendProAdvanced', extendKey: 'proAdvancedExtend', defExtend: 'low',
-            fallbackExtendId: 'extendProAdvancedFallback', fallbackExtendKey: 'proAdvancedFallbackExtend', defFallbackExtend: 'low'
-        },
-        {
-            primaryId: 'modelProReasoning', fallbackId: 'modelProReasoningFallback',
-            primaryKey: 'proReasoning', fallbackKey: 'proReasoningFallback',
-            defPrimary: 'gemini-3.8-flash', defFallback: 'gemini-3.6-flash',
-            extendId: 'extendProReasoning', extendKey: 'proReasoningExtend', defExtend: 'high',
-            fallbackExtendId: 'extendProReasoningFallback', fallbackExtendKey: 'proReasoningFallbackExtend', defFallbackExtend: 'medium'
-        },
-        {
-            primaryId: 'modelAttendance', fallbackId: 'modelAttendanceFallback',
-            primaryKey: 'attendance', fallbackKey: 'attendanceFallback',
-            defPrimary: 'gemini-3.1-flash-lite', defFallback: 'gemini-3.5-flash-lite',
-            extendId: 'extendAttendance', extendKey: 'attendanceExtend', defExtend: 'low',
-            fallbackExtendId: 'extendAttendanceFallback', fallbackExtendKey: 'attendanceFallbackExtend', defFallbackExtend: 'low'
-        },
-        {
-            primaryId: 'modelFallback', fallbackId: 'modelFallbackSecondary',
-            primaryKey: 'fallback', fallbackKey: 'fallbackSecondary',
-            defPrimary: 'gemini-3.6-flash', defFallback: 'gemini-3.5-flash-lite',
-            extendId: 'extendFallback', extendKey: 'fallbackExtend', defExtend: 'low',
-            fallbackExtendId: 'extendFallbackSecondary', fallbackExtendKey: 'fallbackSecondaryExtend', defFallbackExtend: 'low'
-        }
-    ];
-
-    for (const pair of profilePairs) {
-        const pSel = document.getElementById(pair.primaryId);
-        const fSel = document.getElementById(pair.fallbackId);
-        let pVal = aiModelConfig[pair.primaryKey] || pair.defPrimary;
-        let fVal = aiModelConfig[pair.fallbackKey] || pair.defFallback;
-
-        if (DEPRECATED_MODELS.includes(pVal)) pVal = pair.defPrimary;
-        if (DEPRECATED_MODELS.includes(fVal)) fVal = pair.defFallback;
-
-        if (pSel) {
-            pSel.querySelectorAll('option[value="gemini-3.5-flash"], option[value="gemini-3.7-flash"]').forEach(o => o.remove());
-            if (pVal) {
-                if (!pSel.querySelector(`option[value="${pVal}"]`)) {
-                    const opt = document.createElement('option');
-                    opt.value = pVal;
-                    opt.textContent = `${pVal} (Google AI Studio)`;
-                    pSel.appendChild(opt);
-                }
-                pSel.value = pVal;
-            }
-        }
-        if (fSel) {
-            fSel.querySelectorAll('option[value="gemini-3.5-flash"], option[value="gemini-3.7-flash"]').forEach(o => o.remove());
-            if (fVal) {
-                if (!fSel.querySelector(`option[value="${fVal}"]`)) {
-                    const opt = document.createElement('option');
-                    opt.value = fVal;
-                    opt.textContent = `${fVal} (Google AI Studio)`;
-                    fSel.appendChild(opt);
-                }
-                fSel.value = fVal;
-            }
-        }
-
-        const setThinkingSelectValueSafe = (sel, desired, fallback = 'low') => {
-            if (!sel) return;
-            const available = Array.from(sel.options || []).map((o) => o.value).filter(Boolean);
-            if (available.includes(desired)) {
-                sel.value = desired;
-            } else if (available.includes(fallback)) {
-                sel.value = fallback;
-            } else if (available.length > 0) {
-                sel.value = available[available.length - 1];
-            }
-        };
-
-        if (pair.extendId) {
-            const extSel = document.getElementById(pair.extendId);
-            if (extSel) {
-                updateThinkingSelectOptions(extSel, pSel?.value || pVal);
-                const rawVal = aiModelConfig[pair.extendKey] ?? aiModelConfig[`${pair.primaryKey}Thinking`];
-                const desired = mapConfigThinkingToLevel(rawVal, pair.defExtend || 'low');
-                setThinkingSelectValueSafe(extSel, desired, pair.defExtend || 'low');
-            }
-        }
-        if (pair.fallbackExtendId) {
-            const fExtSel = document.getElementById(pair.fallbackExtendId);
-            if (fExtSel) {
-                updateThinkingSelectOptions(fExtSel, fSel?.value || fVal);
-                const rawFVal = aiModelConfig[pair.fallbackExtendKey] ?? aiModelConfig[`${pair.fallbackKey}Thinking`];
-                const desiredF = mapConfigThinkingToLevel(rawFVal, pair.defFallbackExtend || 'low');
-                setThinkingSelectValueSafe(fExtSel, desiredF, pair.defFallbackExtend || 'low');
-            }
-        }
-    }
+    hydrateTierPoolsState(aiModelConfig);
 
     // Realtime sync cho Referral System Toggle
     if (mainCfg.referralEnabled !== undefined) {
@@ -310,7 +570,7 @@ export function applyConfigToUI(mainCfg) {
     // Realtime sync cho AI Server Vẽ Hình Tự Động (Beta)
     applyGeometryDrawConfigToUI(mainCfg.geometryDrawConfig || {});
 
-    // Realtime sync cho Auto-Router Gemini Decision 1
+    // Realtime sync cho Auto-Router Gemini Decision 2
     applyAutoRouterConfigToUI(mainCfg.autoRouterConfig || {});
 
     // Realtime sync cho Plan Quotas & Thanh Usage
@@ -356,6 +616,13 @@ export function applyConfigToUI(mainCfg) {
             if (document.activeElement !== el) el.value = finalVal;
         };
 
+        const mcHe = mc['gemini-helium'] || {};
+        setInputVal('modelCredit_he_xhigh', mcHe.xhigh, 40);
+        setInputVal('modelCredit_he_high', mcHe.high, 30);
+        setInputVal('modelCredit_he_medium', mcHe.medium, 20);
+        setInputVal('modelCredit_he_low', mcHe.low, 15);
+        setInputVal('modelCredit_he_minimal', mcHe.minimal, 10);
+
         const mc4h = mc['gemini-4-hydrogen'] || {};
         setInputVal('modelCredit_4h_xhigh', mc4h.xhigh, 40);
         setInputVal('modelCredit_4h_high', mc4h.high, 30);
@@ -398,6 +665,7 @@ export function applyConfigToUI(mainCfg) {
 
         renderCustomModelCreditsCards();
         renderIntellavusModelCreditsCards();
+        renderExtraProviderCreditsCards();
         window.AdminAI?.updateUsagePreview?.();
     }
 
@@ -429,16 +697,15 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
 
     export function getSupportedThinkingLevelsForModel(modelId) {
         const id = String(modelId || '').trim().toLowerCase();
-        const deploySpec = BUILTIN_DEPLOY_MODELS.find(m => m.id === id);
-        if (deploySpec && Array.isArray(deploySpec.thinkingLevels)) {
-            return deploySpec.thinkingLevels;
-        }
-        const intellavusSpec = BUILTIN_INTELLAVUS_MODELS.find(m => m.id === id);
-        if (intellavusSpec && Array.isArray(intellavusSpec.thinkingLevels)) {
-            return intellavusSpec.thinkingLevels;
+        const { spec } = getModelProviderAndSpec(id);
+        if (spec && Array.isArray(spec.thinkingLevels) && spec.id === id) {
+            return spec.thinkingLevels;
         }
         if (id.startsWith('gemma-4') || id.includes('gemma-4')) {
             return ['minimal', 'high'];
+        }
+        if (id === 'gemini-helium' || id.includes('helium')) {
+            return ['minimal', 'low', 'medium', 'high', 'xhigh'];
         }
         if (id === 'gemini-4-hydrogen' || id.includes('hydrogen')) {
             return ['low', 'medium', 'high', 'xhigh'];
@@ -463,17 +730,17 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
         if (!selectEl) return;
         const currentVal = selectEl.value;
         const id = String(modelId || '').trim().toLowerCase();
-        const deploySpec = BUILTIN_DEPLOY_MODELS.find(m => m.id === id);
-        const intellavusSpec = BUILTIN_INTELLAVUS_MODELS.find(m => m.id === id);
+        const matched = getModelProviderAndSpec(id);
+        const matchedSpec = (matched?.spec?.id === id) ? matched.spec : null;
         const isKnownModel = Boolean(
-            deploySpec || intellavusSpec
-            || id.startsWith('gemini-') || id.includes('gemma-4') || id.includes('hydrogen')
+            matchedSpec
+            || id.startsWith('gemini-') || id.includes('gemma-4') || id.includes('hydrogen') || id.includes('helium')
             || getCustomModelsState().some(m => normalizeCustomModel(m)?.id === id)
         );
         const supported = (!isKnownModel && opts.allowAllIfUnknown)
             ? ['minimal', 'low', 'medium', 'high', 'xhigh']
             : getSupportedThinkingLevelsForModel(modelId);
-        const customLabels = deploySpec?.thinkingOptionLabels || intellavusSpec?.thinkingOptionLabels || null;
+        const customLabels = matchedSpec?.thinkingOptionLabels || null;
         const isGemma = id.startsWith('gemma-4') || id.includes('gemma-4');
         const defaultLabels = {
             minimal: isGemma ? 'Minimal (Tắt suy luận)' : 'Minimal (Tối thiểu)',
@@ -578,42 +845,29 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
     }
 
     export function gatherAiModelConfigFromUI() {
-        return {
-            freeStandard: document.getElementById('modelFreeStandard')?.value || 'gemini-3.5-flash-lite',
-            freeStandardExtend: document.getElementById('extendFreeStandard')?.value || 'low',
-            freeStandardFallback: document.getElementById('modelFreeStandardFallback')?.value || 'gemini-3.1-flash-lite',
-            freeStandardFallbackExtend: document.getElementById('extendFreeStandardFallback')?.value || 'low',
-
-            freeAdvanced: document.getElementById('modelFreeAdvanced')?.value || 'gemini-3.8-flash',
-            freeAdvancedExtend: document.getElementById('extendFreeAdvanced')?.value || 'low',
-            freeAdvancedFallback: document.getElementById('modelFreeAdvancedFallback')?.value || 'gemini-3.5-flash-lite',
-            freeAdvancedFallbackExtend: document.getElementById('extendFreeAdvancedFallback')?.value || 'low',
-
-            proStandard: document.getElementById('modelProStandard')?.value || 'gemini-3.6-flash',
-            proStandardExtend: document.getElementById('extendProStandard')?.value || 'low',
-            proStandardFallback: document.getElementById('modelProStandardFallback')?.value || 'gemini-3.5-flash-lite',
-            proStandardFallbackExtend: document.getElementById('extendProStandardFallback')?.value || 'low',
-
-            proAdvanced: document.getElementById('modelProAdvanced')?.value || 'gemini-3.6-flash',
-            proAdvancedExtend: document.getElementById('extendProAdvanced')?.value || 'low',
-            proAdvancedFallback: document.getElementById('modelProAdvancedFallback')?.value || 'gemini-3.5-flash-lite',
-            proAdvancedFallbackExtend: document.getElementById('extendProAdvancedFallback')?.value || 'low',
-
-            proReasoning: document.getElementById('modelProReasoning')?.value || 'gemini-3.8-flash',
-            proReasoningExtend: document.getElementById('extendProReasoning')?.value || 'high',
-            proReasoningFallback: document.getElementById('modelProReasoningFallback')?.value || 'gemini-3.6-flash',
-            proReasoningFallbackExtend: document.getElementById('extendProReasoningFallback')?.value || 'medium',
-
-            attendance: document.getElementById('modelAttendance')?.value || 'gemini-3.1-flash-lite',
-            attendanceExtend: document.getElementById('extendAttendance')?.value || 'low',
-            attendanceFallback: document.getElementById('modelAttendanceFallback')?.value || 'gemini-3.5-flash-lite',
-            attendanceFallbackExtend: document.getElementById('extendAttendanceFallback')?.value || 'low',
-
-            fallback: document.getElementById('modelFallback')?.value || 'gemini-3.6-flash',
-            fallbackExtend: document.getElementById('extendFallback')?.value || 'low',
-            fallbackSecondary: document.getElementById('modelFallbackSecondary')?.value || 'gemini-3.5-flash-lite',
-            fallbackSecondaryExtend: document.getElementById('extendFallbackSecondary')?.value || 'low'
-        };
+        const result = { tierPools: {} };
+        for (const meta of TIER_POOL_META) {
+            const slots = (Array.isArray(_tierPoolsState[meta.key]) && _tierPoolsState[meta.key].length)
+                ? _tierPoolsState[meta.key]
+                : createDefaultPoolSlots(meta, {});
+            result.tierPools[meta.key] = slots.map((s, idx) => ({
+                id: s.id || `${meta.key}_${idx + 1}`,
+                model: String(s.model || meta.defPrimary).trim(),
+                provider: String(s.provider || getModelProviderAndSpec(s.model).provider),
+                thinkingLevel: String(s.thinkingLevel || meta.defExtend),
+                weight: Math.max(0, Number(s.weight) || 0),
+                enabled: s.enabled !== false
+            }));
+            const enabledOrdered = [...result.tierPools[meta.key].filter(s => s.enabled !== false)]
+                .sort((a, b) => (b.weight || 0) - (a.weight || 0));
+            const first = enabledOrdered[0] || result.tierPools[meta.key][0];
+            const second = enabledOrdered[1] || result.tierPools[meta.key][1] || first;
+            result[meta.legacyPrimaryKey] = first?.model || meta.defPrimary;
+            result[meta.legacyExtendKey] = first?.thinkingLevel || meta.defExtend;
+            result[meta.legacyFallbackKey] = second?.model || meta.defFallback;
+            result[meta.legacyFallbackExtendKey] = second?.thinkingLevel || meta.defFallbackExtend;
+        }
+        return result;
     }
 
     export async function saveAiModelConfig(isManual = false) {
@@ -753,6 +1007,7 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
     }
 
     const DEFAULT_ROUTER_MODEL_CREDITS = {
+        'gemini-helium': { xhigh: 40, high: 30, medium: 20, low: 15, minimal: 10 },
         'gemini-4-hydrogen': { xhigh: 40, high: 30, medium: 20, low: 15 },
         'gemini-3.8-flash': { high: 30, medium: 20, low: 15 },
         'gemini-3.6-flash': { high: 25, medium: 15, low: 10, minimal: 8 },
@@ -760,7 +1015,11 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
         'gemini-3.1-flash-lite': { high: 12, medium: 8, low: 5, minimal: 3 },
         'deepseek-ai/deepseek-v4.1-flash-1017': { xhigh: 20, high: 15, low: 8, minimal: 5 },
         'zai-org/glm-5.3-flash': { xhigh: 15, high: 10, low: 5 },
-        ...Object.fromEntries(BUILTIN_INTELLAVUS_MODELS.map(m => [m.id, m.defaultCredits]))
+        ...Object.fromEntries(BUILTIN_INTELLAVUS_MODELS.map(m => [m.id, m.defaultCredits])),
+        ...Object.fromEntries(BUILTIN_GROQ_MODELS.map(m => [m.id, m.defaultCredits])),
+        ...Object.fromEntries(BUILTIN_OPENROUTER_MODELS.map(m => [m.id, m.defaultCredits])),
+        ...Object.fromEntries(BUILTIN_BEEKNOEE_MODELS.map(m => [m.id, m.defaultCredits])),
+        ...Object.fromEntries(BUILTIN_IFM_MODELS.map(m => [m.id, m.defaultCredits]))
     };
 
     const ROUTER_TIER_WEIGHT = {
@@ -772,9 +1031,14 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
     };
 
     const ROUTER_REASON_LABELS = {
-        choice_accepted: 'Decision 1 chọn dứt khoát (đạt ngưỡng)',
-        low_confidence_direct_choice: 'Tin cậy dưới ngưỡng — vẫn giữ lựa chọn #1',
-        low_confidence_keep_profile: 'Tin cậy dưới ngưỡng — lùi về mức Tiêu chuẩn',
+        choice_accepted: 'Decision 2 chọn dứt khoát (đạt ngưỡng)',
+        decision2_balanced_upgrade_hard: 'Decision 2 hiệu chỉnh nâng bậc (bài suy luận/code khó khi xác suất phân vân)',
+        decision2_balanced_downgrade_trivial: 'Decision 2 hiệu chỉnh hạ bậc (câu cực dễ khi xác suất phân vân)',
+        decision2_accuracy_upgrade: 'Decision 2 chế độ Accuracy nâng bậc để đảm bảo độ chính xác',
+        decision2_accuracy_ambiguous_upgrade: 'Decision 2 Accuracy nâng bậc khi có tín hiệu suy luận sâu',
+        decision2_cost_saver_downgrade: 'Decision 2 Cost-Saver lùi bậc tiết kiệm Credits cho câu dễ',
+        low_confidence_direct_choice: 'Tin cậy/Entropy chưa đạt ngưỡng — vẫn giữ lựa chọn #1',
+        low_confidence_keep_profile: 'Tin cậy/Entropy thấp — lùi về mức Tiêu chuẩn',
         invalid_choice_fallback: 'Lựa chọn ngoài danh sách — về Tiêu chuẩn',
         no_candidates: 'Không có ứng viên hợp lệ'
     };
@@ -783,7 +1047,7 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
         insufficient_candidates: 'Ít hơn 2 cấu hình khác nhau (hoặc thiếu Credits)',
         no_api_keys: 'Chưa có API Key khả dụng',
         timeout: 'Quá thời gian chờ (Timeout)',
-        reserve_exhausted: 'Hết lượt gọi Decision 1 trong phút/ngày',
+        reserve_exhausted: 'Hết lượt gọi Decision 2 trong phút/ngày',
         fail_open: 'Lỗi gọi Router — tự chạy mức Tiêu chuẩn'
     };
 
@@ -845,6 +1109,13 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
         };
 
         const matrix = {
+            'gemini-helium': {
+                xhigh: readInputOrFallback('modelCredit_he_xhigh', saved['gemini-helium']?.xhigh ?? 40),
+                high: readInputOrFallback('modelCredit_he_high', saved['gemini-helium']?.high ?? 30),
+                medium: readInputOrFallback('modelCredit_he_medium', saved['gemini-helium']?.medium ?? 20),
+                low: readInputOrFallback('modelCredit_he_low', saved['gemini-helium']?.low ?? 15),
+                minimal: readInputOrFallback('modelCredit_he_minimal', saved['gemini-helium']?.minimal ?? 10)
+            },
             'gemini-4-hydrogen': {
                 xhigh: readInputOrFallback('modelCredit_4h_xhigh', saved['gemini-4-hydrogen']?.xhigh ?? 40),
                 high: readInputOrFallback('modelCredit_4h_high', saved['gemini-4-hydrogen']?.high ?? 30),
@@ -887,16 +1158,25 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
             }
         };
 
-        for (const im of BUILTIN_INTELLAVUS_MODELS) {
-            const cId = im.id.replace(/[^a-zA-Z0-9_-]/g, '_');
-            const levels = {};
-            for (const lvl of im.thinkingLevels) {
-                levels[lvl] = readInputOrFallback(
-                    `modelCredit_int_${cId}_${lvl}`,
-                    saved[im.id]?.[lvl] ?? im.defaultCredits?.[lvl] ?? 10
-                );
+        const extraProviders = [
+            ['int', BUILTIN_INTELLAVUS_MODELS],
+            ['groq', BUILTIN_GROQ_MODELS],
+            ['or', BUILTIN_OPENROUTER_MODELS],
+            ['bee', BUILTIN_BEEKNOEE_MODELS],
+            ['ifm', BUILTIN_IFM_MODELS]
+        ];
+        for (const [prefix, list] of extraProviders) {
+            for (const m of list) {
+                const cId = m.id.replace(/[^a-zA-Z0-9_-]/g, '_');
+                const levels = {};
+                for (const lvl of m.thinkingLevels) {
+                    levels[lvl] = readInputOrFallback(
+                        `modelCredit_${prefix}_${cId}_${lvl}`,
+                        saved[m.id]?.[lvl] ?? m.defaultCredits?.[lvl] ?? 10
+                    );
+                }
+                matrix[m.id] = levels;
             }
-            matrix[im.id] = levels;
         }
 
         for (const rawM of getCustomModelsState()) {
@@ -927,36 +1207,52 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
     }
 
     function buildLocalTierPreview(isPro, aiModelConfig, matrix) {
-        // Phản chiếu chính xác thứ tự & logic loại trùng trong server/src/lib/decision-router.js
         const tierOrder = isPro
             ? ['proStandard', 'freeAdvanced', 'proAdvanced', 'proReasoning']
             : ['freeStandard', 'freeAdvanced'];
-        const seenPairs = new Map();
+        const seenSignatures = new Map();
         const active = [];
         const duplicates = [];
 
         for (const tierKey of tierOrder) {
-            const model = aiModelConfig[tierKey];
-            const thinking = aiModelConfig[`${tierKey}Extend`] || 'low';
-            if (!model) continue;
-            const cost = computeLocalModelCreditCost(model, thinking, tierKey, matrix);
-            const pairKey = `${model.toLowerCase()}::${thinking}`;
-            if (seenPairs.has(pairKey)) {
+            const poolList = Array.isArray(aiModelConfig?.tierPools?.[tierKey])
+                ? aiModelConfig.tierPools[tierKey].filter(s => s && s.enabled !== false && s.model)
+                : [];
+            const fallbackEntry = aiModelConfig?.[tierKey]
+                ? [{ model: aiModelConfig[tierKey], thinkingLevel: aiModelConfig[`${tierKey}Extend`] || 'low', weight: 100 }]
+                : [];
+            const entries = poolList.length ? poolList : fallbackEntry;
+            if (!entries.length) continue;
+
+            const totalW = entries.reduce((acc, s) => acc + Math.max(0, Number(s.weight) || 0), 0);
+            const normalized = entries.map(s => {
+                const w = totalW > 0 ? (Math.max(0, Number(s.weight) || 0) / totalW) : (1 / entries.length);
+                const c = computeLocalModelCreditCost(s.model, s.thinkingLevel, tierKey, matrix);
+                return { model: s.model, thinking: s.thinkingLevel || 'low', pct: Math.round(w * 1000) / 10, weight: w, cost: c };
+            });
+
+            const avgCost = Math.max(1, Math.round(normalized.reduce((acc, x) => acc + x.cost * x.weight, 0)));
+            const signature = normalized
+                .map(x => `${String(x.model).toLowerCase()}::${x.thinking}:${Math.round(x.pct)}`)
+                .sort()
+                .join('|');
+            if (seenSignatures.has(signature)) {
                 duplicates.push({
                     tierKey,
-                    mergedWith: seenPairs.get(pairKey),
-                    model,
-                    thinking
+                    mergedWith: seenSignatures.get(signature),
+                    model: normalized[0]?.model || '',
+                    thinking: normalized[0]?.thinking || 'low'
                 });
                 continue;
             }
-            seenPairs.set(pairKey, tierKey);
+            seenSignatures.set(signature, tierKey);
             active.push({
                 tierKey,
                 rank: ROUTER_TIER_WEIGHT[tierKey] ?? 0,
-                model,
-                thinking,
-                cost
+                model: normalized[0]?.model || '',
+                thinking: normalized[0]?.thinking || 'low',
+                cost: avgCost,
+                entries: normalized
             });
         }
 
@@ -965,15 +1261,19 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
     }
 
     function renderTierPoolColumn({ title, accentColor, isPro, pool, highlight }) {
-        const badges = pool.active.map((c, idx) => `
+        const badges = pool.active.map((c, idx) => {
+            const entriesHtml = (c.entries && c.entries.length > 1)
+                ? c.entries.map(e => `${escapeHtml(getModelProviderAndSpec(e.model).spec?.label || e.model)} (${e.thinking}, <b>${e.pct}%</b>)`).join(' · ')
+                : `${escapeHtml(getModelProviderAndSpec(c.model).spec?.label || c.model)} (${escapeHtml(c.thinking)})`;
+            return `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);">
                 <div style="display:flex; flex-direction:column; gap:1px;">
-                    <span style="font-size:11.5px; font-weight:700; color:${accentColor};">${idx + 1}. ${escapeHtml(formatRouterTierLabel(c.tierKey, isPro))}</span>
-                    <span style="font-size:10.5px; font-family:'JetBrains Mono',monospace; color:#cbd5e1;">${escapeHtml(c.model)} (${escapeHtml(c.thinking)})</span>
+                    <span style="font-size:11.5px; font-weight:700; color:${accentColor};">${idx + 1}. ${escapeHtml(formatRouterTierLabel(c.tierKey, isPro))} <span style="font-size:10px; color:#94a3b8; font-weight:500;">(${c.entries?.length || 1} model pool)</span></span>
+                    <span style="font-size:10.5px; font-family:'JetBrains Mono',monospace; color:#cbd5e1;">${entriesHtml}</span>
                 </div>
-                <span style="font-size:11px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#facc15; white-space:nowrap;">${c.cost} cr</span>
-            </div>
-        `).join('');
+                <span style="font-size:11px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#facc15; white-space:nowrap;">~${c.cost} cr</span>
+            </div>`;
+        }).join('');
 
         let noticeHtml = '';
         if (pool.active.length < 2) {
@@ -1102,6 +1402,13 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
             uncEl.value = cfg.uncertainStrategy === 'keep_profile' ? 'keep_profile' : 'direct_choice';
         }
 
+        const calEl = document.getElementById('autoRouterCalibrationSelect');
+        if (calEl && document.activeElement !== calEl) {
+            calEl.value = ['balanced', 'strict_choice', 'accuracy_first', 'cost_saver'].includes(cfg.calibrationMode)
+                ? cfg.calibrationMode
+                : 'balanced';
+        }
+
         const proxyEl = document.getElementById('autoRouterProxyToggle');
         if (proxyEl) proxyEl.checked = cfg.allowGatewayProxy !== false;
 
@@ -1123,6 +1430,7 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
             confidenceThreshold: Number.isFinite(confVal) ? Math.round(Math.min(0.98, Math.max(0.30, confVal)) * 100) / 100 : 0.72,
             timeoutMs: Number.isFinite(timeoutVal) ? Math.min(5000, Math.max(400, timeoutVal)) : 1800,
             uncertainStrategy: document.getElementById('autoRouterUncertainSelect')?.value || 'direct_choice',
+            calibrationMode: document.getElementById('autoRouterCalibrationSelect')?.value || 'balanced',
             allowGatewayProxy: document.getElementById('autoRouterProxyToggle')?.checked === true,
             allowMathGeometryHint: document.getElementById('autoRouterGeoHintToggle')?.checked !== false
         };
@@ -1146,7 +1454,7 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
                 setAutoRouterDirty(true);
                 return;
             }
-            const reason = window.prompt('Gửi yêu cầu đổi cấu hình Auto-Router Decision 1 cho Admin duyệt:\nLý do thay đổi (không bắt buộc):', '') ?? null;
+            const reason = window.prompt('Gửi yêu cầu đổi cấu hình Auto-Router Decision 2 cho Admin duyệt:\nLý do thay đổi (không bắt buộc):', '') ?? null;
             if (reason === null) return;
             try {
                 if (status) { status.textContent = '⏳ Đang gửi yêu cầu phê duyệt...'; status.style.color = 'var(--text-muted)'; }
@@ -1154,11 +1462,11 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
                     method: 'POST',
                     body: JSON.stringify({
                         action: 'saveAutoRouterConfig',
-                        sourceLabel: 'Cập nhật cấu hình Auto-Router Decision 1',
+                        sourceLabel: 'Cập nhật cấu hình Auto-Router Decision 2',
                         note: reason.trim(),
                         payload: {
                             autoRouterConfig: config,
-                            sourceLabel: 'Cập nhật cấu hình Auto-Router Decision 1',
+                            sourceLabel: 'Cập nhật cấu hình Auto-Router Decision 2',
                             note: reason.trim()
                         }
                     })
@@ -1253,7 +1561,7 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
 
         if (!resultEl) return;
         resultEl.style.display = 'block';
-        resultEl.innerHTML = '<span style="color:#a78bfa;">⏳ Đang gọi Gemini Decision 1 với cấu hình hiện tại...</span>';
+        resultEl.innerHTML = '<span style="color:#a78bfa;">⏳ Đang gọi Gemini Decision 2 với cấu hình hiện tại...</span>';
 
         try {
             const images = [];
@@ -1306,9 +1614,13 @@ export function mapConfigThinkingToLevel(rawVal, defaultLevel = 'low') {
 
             const signals = [];
             if (typeof res.rubricScore === 'number') signals.push(`Độ khó: ${res.rubricScore.toFixed(2)}/3`);
+            if (typeof res.rubricConfidence === 'number') signals.push(`Ổn định Rubric: ${Math.round(res.rubricConfidence * 100)}%`);
+            if (typeof res.decisionEntropy === 'number') signals.push(`Entropy: ${res.decisionEntropy.toFixed(2)}`);
             if (typeof res.trivialScore === 'number') signals.push(`Dễ/Trực tiếp: ${Math.round(res.trivialScore * 100)}%`);
             if (typeof res.multiScore === 'number') signals.push(`Nhiều ý/Dài: ${Math.round(res.multiScore * 100)}%`);
             if (typeof res.deepScore === 'number') signals.push(`Suy luận sâu: ${Math.round(res.deepScore * 100)}%`);
+            if (typeof res.codeScore === 'number') signals.push(`Lập trình/Code: ${Math.round(res.codeScore * 100)}%`);
+            if (typeof res.precisionScore === 'number') signals.push(`Đa bước/Tính toán: ${Math.round(res.precisionScore * 100)}%`);
             if (typeof res.visualScore === 'number') signals.push(`Ảnh phức tạp: ${Math.round(res.visualScore * 100)}%`);
 
             const candidateBindings = candidatesList.length
