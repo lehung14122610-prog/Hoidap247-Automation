@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "family": "graph",
+  "window": [
+    -5,
+    6,
+    -3,
+    5
+  ],
+  "grid": true,
+  "objects": [
+    {
+      "type": "inequality",
+      "id": "R",
+      "constraints": [
+        {
+          "a": 1,
+          "b": 0,
+          "op": ">",
+          "c": -2
+        },
+        {
+          "a": 1,
+          "b": 0,
+          "op": "<=",
+          "c": 3
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "op": ">=",
+          "c": -1
+        },
+        {
+          "a": 1,
+          "b": 2,
+          "op": "<",
+          "c": 5
+        }
+      ]
+    },
+    {
+      "id": "O",
+      "type": "point",
+      "xy": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "P",
+      "type": "point",
+      "xy": [
+        3,
+        0
+      ]
+    },
+    {
+      "id": "Q",
+      "type": "point",
+      "xy": [
+        1,
+        2
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "type": "in_region",
+      "args": [
+        "O",
+        "R"
+      ]
+    },
+    {
+      "type": "in_region",
+      "args": [
+        "P",
+        "R"
+      ]
+    },
+    {
+      "type": "outside_region",
+      "args": [
+        "Q",
+        "R"
+      ]
+    }
+  ]
+}

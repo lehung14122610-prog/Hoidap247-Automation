@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "family": "space",
+  "mode": "measured",
+  "template": {
+    "kind": "cone",
+    "radius": 3,
+    "height": 6
+  },
+  "objects": [
+    {
+      "id": "axis",
+      "type": "segment",
+      "args": [
+        "O",
+        "S"
+      ],
+      "aux": true
+    },
+    {
+      "id": "A",
+      "type": "point",
+      "xyz": [
+        -1.2,
+        0,
+        3.6
+      ]
+    },
+    {
+      "id": "B",
+      "type": "point",
+      "xyz": [
+        2,
+        0,
+        2
+      ]
+    },
+    {
+      "id": "C",
+      "type": "point",
+      "xyz": [
+        0,
+        1.5,
+        3
+      ]
+    },
+    {
+      "id": "cut",
+      "type": "plane",
+      "args": [
+        "A",
+        "B",
+        "C"
+      ],
+      "hidden": true
+    },
+    {
+      "id": "slice",
+      "type": "section",
+      "args": [
+        "solid",
+        "cut"
+      ]
+    },
+    {
+      "id": "I",
+      "type": "center",
+      "args": [
+        "slice"
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "type": "area",
+      "args": [
+        "slice"
+      ],
+      "value": 8.706236948324245
+    },
+    {
+      "type": "midpoint",
+      "args": [
+        "I",
+        "A",
+        "B"
+      ]
+    },
+    {
+      "type": "on_plane",
+      "args": [
+        "I",
+        "cut"
+      ]
+    }
+  ]
+}

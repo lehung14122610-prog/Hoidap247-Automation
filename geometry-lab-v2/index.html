@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Geometry Lab · Dựng hình với GeoGebra</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap row">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" width="37" height="37" aria-hidden="true">
+          <rect width="40" height="40" rx="11" fill="currentColor"/>
+          <path d="M9 29 19 8 32 29Z M19 8V29 M16 29V26H19" fill="none" stroke="white" stroke-width="1.9" stroke-linejoin="round"/>
+          <circle cx="19" cy="8" r="2.7" fill="#ffca77"/>
+          <circle cx="9" cy="29" r="2.3" fill="#ffca77"/>
+          <circle cx="32" cy="29" r="2.3" fill="#ffca77"/>
+        </svg>
+        <span>Geometry Lab</span><span class="tag">v2</span>
+      </div>
+      <nav aria-label="Tài liệu">
+        <button id="showGuide" class="plain">Hướng dẫn</button>
+        <button id="showPrompt" class="outline">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>
+          Prompt cho AI
+        </button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <h1>Dựng hình với GeoGebra</h1>
+      <p>Chọn một mẫu hoặc dán JSON, kiểm tra hình rồi duyệt bản xuất.</p>
+    </section>
+
+    <div class="workspace">
+      <section class="panel inputPanel" aria-labelledby="specTitle">
+        <div class="row">
+          <h2 id="specTitle">Mô tả hình</h2>
+          <button id="openFile" class="plain small">Mở JSON</button>
+          <input type="file" id="fileInput" accept=".json,application/json" hidden>
+        </div>
+        <label for="family" class="fieldLabel">Nhóm hình và prompt</label>
+        <select id="family"></select>
+        <label for="example" class="fieldLabel">Bài mẫu</label>
+        <select id="example"></select>
+        <p id="exampleText" class="exampleText"></p>
+        <div class="row codeHeader">
+          <label for="source" class="fieldLabel">Dữ liệu JSON</label>
+          <div class="tools">
+            <button class="plain small" id="format">Căn dòng</button>
+            <button class="plain small" id="reset">Nạp lại mẫu</button>
+          </div>
+        </div>
+        <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="feedback" rows="15"></textarea>
+        <div class="row codeFooter">
+          <button id="saveJson" class="plain small">Lưu JSON</button>
+          <span id="counter" class="small"></span>
+        </div>
+        <button id="render" class="primary" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 19 7-14 9 14Z M11 5v14"/><circle cx="11" cy="5" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="19" r="2"/></svg>
+          <span>Dựng bằng GeoGebra</span>
+        </button>
+        <p class="privacy">Bản nháp chạy trên máy. Chỉ khi bấm dựng hình, trình duyệt mới tải GeoGebra từ máy chủ chính thức.</p>
+      </section>
+
+      <section class="panel previewPanel" aria-labelledby="previewTitle">
+        <div class="row">
+          <h2 id="previewTitle">Xem trước</h2>
+          <div class="tools">
+            <button class="plain small" id="zoom" hidden>Xem ảnh gốc</button>
+            <span id="engine" class="badge">Bản nháp</span>
+          </div>
+        </div>
+        <div class="sheet">
+          <canvas id="draft" role="img" aria-label="Bản nháp hình học cục bộ"></canvas>
+          <img id="result" alt="Ảnh PNG thực tế từ GeoGebra" hidden>
+          <div id="empty" hidden>Kiểm tra dữ liệu bên trái để dựng hình.</div>
+          <div id="loading" hidden>
+            <span class="spinner"></span>
+            <span>Đang dựng bằng GeoGebra…</span>
+            <button id="cancel" class="plain small">Hủy</button>
+          </div>
+        </div>
+        <div class="row meta">
+          <span id="mode"></span>
+          <span id="stats"></span>
+        </div>
+        <div id="feedback" role="status" aria-live="polite"></div>
+        <ul id="warnings" hidden></ul>
+        <details id="checks" hidden>
+          <summary>Xem các điều kiện đã kiểm tra</summary>
+          <ul id="checkList"></ul>
+          <p>Chỉ đối chiếu các quan hệ trong dữ liệu. Hãy kiểm tra lại xem có thiếu giả thiết của đề hay không.</p>
+        </details>
+        <div class="settings">
+          <label>Khung hình
+            <select id="frameSize">
+              <option value="900x600">Ngang · 900 × 600</option>
+              <option value="720x720">Vuông · 720 × 720</option>
+              <option value="600x900">Dọc · 600 × 900</option>
+            </select>
+          </label>
+          <label>Độ phân giải PNG
+            <select id="scale">
+              <option value="2" selected>2×</option>
+              <option value="1">1×</option>
+            </select>
+          </label>
+        </div>
+        <div class="approval">
+          <label for="review"><input id="review" type="checkbox" disabled> Tôi đã kiểm tra hình, nhãn và ký hiệu.</label>
+          <div class="downloads">
+            <button class="outline" id="png" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+              Tải PNG
+            </button>
+            <button class="outline" id="ggb" disabled>Tải .ggb</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <a href="./COVERAGE.md" target="_blank" rel="noopener">Phạm vi hỗ trợ</a>
+      <a href="./schema.json" download="geometry-lab.schema.json">Tải JSON Schema</a>
+    </footer>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="row"><h2 id="guideTitle">Cách dùng</h2><button class="plain close">Đóng</button></div>
+    <ol>
+      <li>Chọn nhóm để xem các bài và prompt tương ứng. Khi dán JSON, bộ dựng đọc loại hình từ dữ liệu.</li>
+      <li>Chọn bài mẫu, mở tệp JSON hoặc dán dữ liệu vào ô <b>Dữ liệu JSON</b>. Bản nháp thay đổi theo nội dung.</li>
+      <li>Nếu dùng AI, mở <b>Prompt cho AI</b>, sao chép hướng dẫn và đưa đề bài cho mô hình bạn chọn. Dán lại phần JSON. Ứng dụng không gọi AI.</li>
+      <li>Kiểm tra dữ kiện. <b>Minh họa</b> có thể dùng kích thước mặc định. <b>Theo số đo</b> yêu cầu khai báo đủ kích thước của mẫu. Cả hai chỉ kiểm tra dữ liệu đã nhập.</li>
+      <li>Chọn khung, bấm <b>Dựng bằng GeoGebra</b>. Khi thấy bản xuất, đối chiếu với đề, duyệt rồi tải PNG hoặc tệp .ggb. Sửa dữ liệu sẽ hủy bản duyệt.</li>
+    </ol>
+    <h3>Quy ước</h3>
+    <p>Đỉnh thứ nhất là đỉnh vuông hoặc đỉnh cân. Trong tam giác ABC, <code>edge_1</code> là AB, <code>edge_2</code> là BC và <code>edge_3</code> là CA. Góc BAC viết <code>["B","A","C"]</code>.</p>
+    <p>Giao điểm đôi cần chỉ rõ phía hoặc chọn <code>other</code> kèm <code>except</code> để loại điểm đã biết. Khi thiếu dữ kiện, hãy sửa đề trước khi dựng.</p>
+    <p>Với đồ thị, viết dấu nhân rõ ràng như <code>2*x</code>. Nhập <code>window</code> theo thứ tự xmin, xmax, ymin, ymax. Kiểm tra lại miền xác định. Với hệ bậc nhất, chọn bài <strong>Hệ có biên mở và đóng</strong> để xem cách nhập hệ số.</p>
+    <p>Với hình 3D, nhập điểm bằng <code>xyz</code>. Dùng <code>camera</code> để đổi hướng nhìn. Nét khuất và các mặt trong suốt hiện trong ảnh GeoGebra sau khi dựng. Cần trình duyệt hỗ trợ WebGL.</p>
+    <a href="./README.md" target="_blank" rel="noopener">Xem tài liệu chi tiết</a>
+  </dialog>
+  <dialog id="prompt" aria-labelledby="promptTitle">
+    <div class="row"><h2 id="promptTitle">Prompt cho AI</h2><button class="plain close">Đóng</button></div>
+    <p>Dùng phần này làm hướng dẫn hệ thống. Đưa đề toán vào tin nhắn riêng. Bạn tự chọn công cụ AI và dữ liệu muốn chia sẻ.</p>
+    <label for="promptType" class="fieldLabel">Phiên bản hướng dẫn</label>
+    <select id="promptType">
+      <option value="full">Đầy đủ · nhóm đang chọn</option>
+      <option value="mini">Rút gọn · kèm bài mẫu đang chọn</option>
+      <option value="system">Tổng quát · tự chọn loại hình</option>
+      <option value="route">Giúp chọn nhóm theo đề bài</option>
+    </select>
+    <p><button id="downloadSubset" class="plain small">Tải schema của mẫu</button> Chỉ gồm loại dữ liệu dùng trong bài mẫu đang chọn. Khi cần kết hợp phép dựng khác, dùng schema đầy đủ ở cuối trang.</p>
+    <textarea id="promptText" readonly spellcheck="false" aria-label="Nội dung prompt" rows="16"></textarea>
+    <div class="row">
+      <button class="plain" id="downloadPrompt">Tải prompt</button>
+      <button class="primary" id="copyPrompt">Sao chép</button>
+    </div>
+    <div id="copyStatus" role="status"></div>
+  </dialog>
+  <dialog id="inspector" aria-labelledby="inspectionTitle">
+    <div class="row"><h2 id="inspectionTitle">Ảnh gốc</h2><button class="plain close">Đóng</button></div>
+    <p>Cuộn để kiểm tra từng nhãn và ký hiệu ở độ phân giải xuất.</p>
+    <div class="original" tabindex="0"><img alt="Hình GeoGebra ở kích thước gốc" id="original"></div>
+  </dialog>
+  <dialog id="replace" aria-labelledby="replaceTitle">
+    <h2 id="replaceTitle">Thay dữ liệu đang sửa?</h2>
+    <p>Chọn giữ lại để lưu JSON trước khi đổi mẫu.</p>
+    <form method="dialog" class="row">
+      <button class="outline" value="cancel">Giữ lại</button>
+      <button class="primary" value="replace">Thay dữ liệu</button>
+    </form>
+  </dialog>
+</body>
+</html>

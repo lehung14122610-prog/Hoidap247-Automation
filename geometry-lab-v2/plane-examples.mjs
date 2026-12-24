@@ -1,0 +1,95 @@
+// Readable fixtures are exported as plain JSON by the editor.
+const pt = (id, x, y, hidden = false) => ({ id, type: "point", xy: [x, y], ...(hidden && { hidden }) });
+const op = (id, type, args, extra = {}) => ({ id, type, args: args.split(" "), ...extra });
+const check = (type, args, extra = {}) => ({ type, args: args.split(" "), ...extra });
+const aux = { aux: true };
+function example(title, prompt, template, objects = [], assertions = [], marks) {
+  return { title, prompt, spec: {
+    version: 1, family: "geometry", mode: "measured", ...(template && { template }),
+    ...(objects.length && { objects }), ...(assertions.length && { assertions }), ...(marks && { marks }),
+  } };
+}
+
+export const advanced = [
+  example("Hai tiếp tuyến từ một điểm",
+    "Từ P(5,0) kẻ hai tiếp tuyến PA, PB tới đường tròn tâm O(0,0) bán kính 3. A ở trên B. Vẽ dây tiếp điểm.",
+    null, [
+      pt("O", 0, 0), pt("P", 5, 0), op("c", "circle", "O", { radius: 3 }),
+      op("A", "contact", "P c", { choice: "upper" }), op("B", "contact", "P c", { choice: "lower" }),
+      op("PA", "segment", "P A"), op("PB", "segment", "P B"), op("OA", "segment", "O A", aux),
+      op("OB", "segment", "O B", aux), op("AB", "chord", "A B c"),
+    ], [check("tangent", "PA c"), check("tangent", "PB c")],
+    [check("right_angle", "O A P"), check("right_angle", "O B P"), check("equal_length", "P A P B")]),
+  example("Đường tròn nội tiếp và ngoại tiếp",
+    "Cho AB = 6, BC = 8, CA = 7. Vẽ đường tròn nội tiếp tâm I và ngoại tiếp tâm O.",
+    { kind: "triangle_sss", sides: [6, 8, 7] }, [
+      op("I", "incenter", "A B C"), op("O", "circumcenter", "A B C"),
+      op("inc", "incircle", "A B C"), op("out", "circumcircle", "A B C"),
+    ], [check("tangent", "edge_2 inc"), check("on_circle", "B out")]),
+  example("Trực tâm và đường trung trực",
+    "Cho tam giác ABC có BC = 7, góc B = 55°, góc C = 45°. Dựng trực tâm H, hai đường cao và trung trực BC.",
+    { kind: "triangle_asa", base: 7, angleB: 55, angleC: 45 }, [
+      op("H", "orthocenter", "A B C"), op("D", "foot", "A edge_2"), op("E", "foot", "B edge_3"),
+      op("AD", "segment", "A D"), op("BE", "segment", "B E"), op("d", "perp_bisector", "B C", aux),
+    ], [check("on_segment", "H AD"), check("on_segment", "H BE"), check("perpendicular", "d edge_2")],
+    [check("right_angle", "A D C"), check("right_angle", "B E C")]),
+  example("Hai cạnh và góc xen giữa",
+    "Dựng tam giác ABC có AB = 6, AC = 4, góc BAC bằng 60°. Ghi số đo tại A.",
+    { kind: "triangle_sas", ab: 6, ac: 4, degrees: 60 }, [], [], [check("angle", "B A C", { value: 60 })]),
+  example("Hai góc bằng nhau",
+    "Cho tam giác ABC có ba cạnh AB = 6, BC = 8, CA = 7. Phân giác trong của A cắt BC tại D. Đánh dấu hai góc bằng nhau.",
+    { kind: "triangle_sss", sides: [6, 8, 7] }, [
+      op("r", "angle_bisector", "B A C", { hidden: true }), op("D", "intersection", "r edge_2"),
+      op("AD", "segment", "A D"),
+    ], [], [check("equal_angle", "B A D D A C")]),
+  example("Tam giác vuông cân", "Tam giác ABC vuông cân tại A, AB = 5.",
+    { kind: "right_isosceles_triangle", side: 5 }),
+  example("Hình thoi", "Hình thoi ABCD cạnh 4, góc DAB = 65°. Vẽ hai đường chéo.",
+    { kind: "rhombus", side: 4, degrees: 65 }, [op("AC", "segment", "A C", aux), op("BD", "segment", "B D", aux)],
+    [check("perpendicular", "AC BD")]),
+  example("Hình diều", "Hình diều có BD = 6. A và C cách BD lần lượt 2 và 5 về hai phía.",
+    { kind: "kite", width: 6, above: 2, below: 5 }, [op("AC", "segment", "A C", aux)]),
+  example("Hình thang cân", "Hình thang cân ABCD có AB = 7, CD = 3 và chiều cao 4.",
+    { kind: "isosceles_trapezoid", base: 7, top: 3, height: 4 }),
+  example("Hình thang vuông", "Hình thang vuông có AB = 8, CD = 5, AD = 4 và AD vuông góc AB.",
+    { kind: "right_trapezoid", base: 8, top: 5, height: 4 }),
+  example("Đa giác đều", "Lục giác đều ABCDEF cạnh 3, nối các đỉnh cách nhau một đỉnh để tạo tam giác ACE.",
+    { kind: "regular_polygon", count: 6, side: 3 }, [op("inner", "polygon", "A C E", { fill: 0.15 })]),
+  example("Đa giác lõm", "Tô đa giác ABCDE theo thứ tự A(0,0), B(6,0), C(6,4), D(3,2), E(0,4).",
+    null, [pt("A", 0, 0), pt("B", 6, 0), pt("C", 6, 4), pt("D", 3, 2), pt("E", 0, 4),
+      op("shape", "polygon", "A B C D E", { fill: 0.2 })], [check("area", "shape", { value: 18 })]),
+  example("Dây cung và hình quạt",
+    "Trên đường tròn bán kính OA = 4, lấy B ở góc 110° ngược chiều kim đồng hồ từ OA. Tô quạt nhỏ và kẻ AB.",
+    { kind: "circle", radius: 4 }, [
+      op("B", "point_on_circle", "circle_base", { degrees: 110 }),
+      op("fan", "sector", "O A B", { direction: "minor", fill: 0.23 }),
+      op("AB", "chord", "A B circle_base", aux), op("outer", "arc", "O A B", { direction: "major" }),
+    ], [check("angle", "A O B", { value: 110 })]),
+  example("Tiếp tuyến và đường đối cực",
+    "Cho đường tròn tâm O, OA = 3. Lấy P trên tia OA với OP = 6. Kẻ tiếp tuyến tại A và đường đối cực của P.",
+    { kind: "circle", radius: 3 }, [
+      op("P", "dilate", "A O", { factor: 2 }), op("t", "tangent", "A circle_base"),
+      op("d", "polar", "P circle_base", aux),
+    ], [check("parallel", "d t"), check("tangent", "t circle_base")]),
+  example("Đối xứng trục và tâm",
+    "Phản chiếu điểm A(2,3) qua đường thẳng Ox để được B. Lấy C đối xứng A qua gốc O và nối A, B, C.",
+    null, [pt("O", 0, 0), pt("A", 2, 3), pt("U", 1, 0, true), op("xAxis", "line", "O U", aux),
+      op("B", "reflect_line", "A xAxis"), op("C", "reflect_point", "A O"), op("path", "polyline", "A B C A")],
+    [check("midpoint", "O A C")]),
+  example("Tịnh tiến, quay và vị tự",
+    "Với O(0,0), A(3,0), quay A quanh O góc 90° được B. Tịnh tiến A theo véc-tơ OB được C. Vị tự C tâm O tỉ số 1/2 được M.",
+    null, [pt("O", 0, 0), pt("A", 3, 0), op("B", "rotate", "A O", { degrees: 90 }),
+      op("C", "translate", "A O B"), op("M", "dilate", "C O", { factor: 0.5 }),
+      op("v", "vector", "O B"), op("path", "polyline", "B C A O"), op("d", "segment", "O C", aux)],
+    [check("midpoint", "M O C")]),
+  example("Ghi độ dài ba cạnh",
+    "Tam giác ABC vuông tại A, AB = 4 cm, AC = 3 cm, BC = 5 cm. Ghi độ dài lên từng cạnh.",
+    { kind: "right_triangle", base: 4, height: 3 }, [], [],
+    [check("right_angle", "B A C"), check("length", "A B", { value: 4, unit: "cm" }),
+      check("length", "A C", { value: 3, unit: "cm" }), check("length", "B C", { value: 5, unit: "cm" })]),
+  example("Dấu song song và số đo",
+    "Hình bình hành ABCD có AB = 6,5 cm, BC = 5 cm, cao 4 cm và đáy trên lệch phải 3 cm. Ghi AB, BC và đánh dấu từng cặp song song.",
+    { kind: "parallelogram", base: 6.5, height: 4, offset: 3 }, [], [],
+    [check("parallel", "edge_1 edge_3", { group: 1 }), check("parallel", "edge_2 edge_4", { group: 2 }),
+      check("length", "A B", { value: 6.5, unit: "cm" }), check("length", "B C", { value: 5, unit: "cm" })]),
+];

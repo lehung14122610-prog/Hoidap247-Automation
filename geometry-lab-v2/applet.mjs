@@ -1,0 +1,67 @@
+import { renderPlan } from "./commands.mjs";
+import { constructionFile, fitView, fitSpace } from "./export.mjs";
+
+const editor = "http://127.0.0.1:" + (Number(location.port) - 1);
+
+function start(width, height, space) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://www.geogebra.org/apps/deployggb.js";
+    script.crossOrigin = "anonymous";
+    script.referrerPolicy = "no-referrer";
+    script.onerror = () => reject(new Error("Không tải được thư viện GeoGebra. Hãy kiểm tra kết nối."));
+    script.onload = () => {
+      try {
+        const applet = new window.GGBApplet({
+          id: "geometryLab", appName: "classic", perspective: space ? "T" : "G", width, height,
+          language: "en", borderColor: "#ffffff", transparentGraphics: false,
+          enableRightClick: false, enableLabelDrags: false, enableShiftDragZoom: false,
+          showMenuBar: false, showToolBar: false, showAlgebraInput: false,
+          showZoomButtons: false, showFullscreenButton: false, showResetIcon: false,
+          showStartTooltip: false, showAnimationButton: false, allowStyleBar: false,
+          enableFileFeatures: false, enableUndoRedo: false, errorDialogsActive: false,
+          enable3d: space, enableCAS: false, appletOnLoad: resolve,
+        }, true);
+        applet.inject("drawing");
+      } catch {
+        reject(new Error("Không thể khởi động GeoGebra Classic."));
+      }
+    };
+    document.head.append(script);
+  });
+}
+
+async function receive(event) {
+  if (event.source !== parent || event.origin !== editor || event.ports.length !== 1) return;
+  window.removeEventListener("message", receive);
+  const channel = event.ports[0];
+  try {
+    const { plan, scale } = event.data;
+    const { w, h } = plan.view;
+    if (![1, 2].includes(scale) || ![w, h].every(n => Number.isInteger(n) && n >= 320 && n <= 2048)) {
+      throw new Error("Kích thước xuất không hợp lệ.");
+    }
+    const space = plan.family === "space";
+    if (space && !document.createElement("canvas").getContext("webgl")) {
+      throw new Error("GeoGebra 3D cần WebGL. Hãy bật tăng tốc đồ họa hoặc dùng trình duyệt hỗ trợ.");
+    }
+    const api = await start(space ? w * scale + 2 : w, space ? h * scale + 2 : h, space);
+    await renderPlan(api, plan, { pixelRatio: scale });
+    let png;
+    if (space) png = await fitSpace(api, plan.view, scale);
+    else {
+      await fitView(api, plan.view);
+      png = api.getPNGBase64(scale, false, undefined);
+    }
+    let ggb = null;
+    try { ggb = await constructionFile(api); }
+    catch { /* PNG stays available when this runtime cannot export a project. */ }
+    channel.postMessage({ png, ggb, version: String(api.getVersion?.() ?? "") });
+  } catch (error) {
+    channel.postMessage({ error: error?.message || "GeoGebra không thể kết xuất hình này." });
+  } finally {
+    channel.close();
+  }
+}
+
+if (parent !== window) window.addEventListener("message", receive);

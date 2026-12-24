@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "family": "graph",
+  "window": [
+    -4,
+    4,
+    -3,
+    7
+  ],
+  "objects": [
+    {"id":"f","type":"piecewise","pieces":[{"expr":"x+1","interval":[-3,0],"leftClosed":true,"rightClosed":false},{"expr":"x^2+2","interval":[0,2],"leftClosed":true,"rightClosed":true}]},
+    {"id":"A","type":"point_at","args":["f"],"x":0}
+  ],
+  "assertions": [
+    {"type":"on_graph","args":["A","f"]}
+  ]
+}

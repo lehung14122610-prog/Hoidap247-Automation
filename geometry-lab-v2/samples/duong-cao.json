@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "mode": "illustration",
+  "template": {
+    "kind": "triangle"
+  },
+  "objects": [
+    {
+      "id": "H",
+      "type": "foot",
+      "args": [
+        "A",
+        "edge_2"
+      ]
+    },
+    {
+      "id": "M",
+      "type": "midpoint",
+      "args": [
+        "B",
+        "C"
+      ]
+    },
+    {
+      "id": "AH",
+      "type": "segment",
+      "args": [
+        "A",
+        "H"
+      ],
+      "aux": true
+    },
+    {
+      "id": "AM",
+      "type": "segment",
+      "args": [
+        "A",
+        "M"
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "type": "midpoint",
+      "args": [
+        "M",
+        "B",
+        "C"
+      ]
+    },
+    {
+      "type": "perpendicular",
+      "args": [
+        "AH",
+        "edge_2"
+      ]
+    }
+  ],
+  "marks": [
+    {
+      "type": "right_angle",
+      "args": [
+        "A",
+        "H",
+        "B"
+      ]
+    },
+    {
+      "type": "equal_length",
+      "args": [
+        "B",
+        "M",
+        "M",
+        "C"
+      ]
+    }
+  ]
+}

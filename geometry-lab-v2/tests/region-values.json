@@ -1,0 +1,5 @@
+{
+  "17": [[0, 0, true], [4, 0, true], [0, 4, true], [2, 2, true], [2, 1, true], [-1, 1, false], [3, 2, false]],
+  "18": [[1, 1, false], [0, -1, false], [2, 0, true], [0, 0, false], [1, 0.99, true], [1, 1.01, false]],
+  "19": [[-2, 0, false], [-1.99, 0, true], [3, 0, true], [3.01, 0, false], [0, -1, true], [0, -1.01, false], [1, 2, false], [1, 1.99, true]]
+}

@@ -1,0 +1,89 @@
+// Run with node serve.mjs [port]. No package installation or external server.
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+
+const host = "127.0.0.1";
+const editorFiles = [
+  "index.html", "style.css", "app.mjs", "draft.mjs", "examples.mjs", "geometry.mjs",
+  "commands.mjs", "contract.mjs", "construction.mjs", "layout.mjs", "export.mjs", "euclid.mjs", "plane.mjs",
+  "dependencies.mjs", "space-templates.mjs", "space-math.mjs", "space-model.mjs", "space-layout.mjs",
+  "space-examples.mjs", "SPACE_PROMPT.md", "SPACE_MINI.md",
+  "graph.mjs", "region.mjs", "conic.mjs", "analysis.mjs", "expression.mjs", "graph-examples.mjs", "GRAPH_PROMPT.md", "GRAPH_MINI.md",
+  "catalog.mjs", "prompt-schema.mjs", "BASIC_PROMPT.md", "plane-examples.mjs", "PLANE_PROMPT.md", "PLANE_MINI.md", "ROUTER.md", "COVERAGE.md",
+  "schema.json", "SYSTEM_PROMPT.md", "MINI_PROMPT.md", "README.md",
+];
+const appletFiles = ["applet.html", "applet.mjs", "commands.mjs", "contract.mjs", "export.mjs", "expression.mjs"];
+const types = {
+  mjs: "text/javascript", html: "text/html", css: "text/css", json: "application/json", md: "text/plain",
+};
+
+export async function start(port = 4173) {
+  if (!Number.isInteger(port) || port < 1024 || port > 65534) throw Error("Chọn cổng 1024–65534.");
+  const editorOrigin = "http://" + host + ":" + port;
+  const frameOrigin = "http://" + host + ":" + (port + 1);
+  const common = "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; ";
+  const editorPolicy = common + "script-src 'self'; style-src 'self'; img-src 'self' blob: data:; " +
+    "connect-src 'self'; frame-ancestors 'none'; frame-src " + frameOrigin;
+  // GeoGebra's compiled web runtime injects scripts and styles into its own document.
+  // This separate origin gets no access to the editor DOM or its raw input.
+  const cdn = "https://www.geogebra.org/apps/";
+  const framePolicy = common + "frame-ancestors " + editorOrigin + "; " +
+    "script-src 'self' 'unsafe-inline' " + cdn + "; " +
+    "style-src 'self' 'unsafe-inline' " + cdn + "; " +
+    "connect-src " + cdn + "; img-src 'self' data: blob: " + cdn + "; " +
+    "font-src data: " + cdn + "; worker-src 'self' blob:; frame-src 'self' blob:;";
+
+  function server(number, files, policy) {
+    return http.createServer(async (req, res) => {
+      const name = req.url === "/" ? files[0] : req.url.slice(1);
+      res.setHeader("Content-Security-Policy", policy);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Permissions-Policy", "geolocation=(), camera=(), microphone=()");
+      if (req.headers.host !== host + ":" + number || !["GET", "HEAD"].includes(req.method) ||
+          !files.includes(name)) {
+        res.writeHead(404).end();
+        return;
+      }
+      try {
+        const bytes = await readFile(new URL(name, import.meta.url));
+        res.writeHead(200, { "Content-Type": types[name.split(".").pop()] + "; charset=utf-8" });
+        res.end(req.method === "HEAD" ? undefined : bytes);
+      } catch {
+        res.writeHead(500).end("Thiếu tệp trong thư mục Geometry Lab.");
+      }
+    });
+  }
+  const both = [server(port, editorFiles, editorPolicy), server(port + 1, appletFiles, framePolicy)];
+  function close() {
+    for (const s of both) {
+      s.close();
+      s.closeAllConnections();
+    }
+  }
+  try {
+    for (const [i, s] of both.entries()) {
+      await new Promise((resolve, reject) => {
+        s.once("error", reject);
+        s.listen(port + i, host, resolve);
+      });
+    }
+  } catch (error) {
+    close();
+    throw error;
+  }
+  return { editorOrigin, frameOrigin, close };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const { editorOrigin } = await start(Number(process.argv[2] ?? 4173));
+    console.log("Mở " + editorOrigin + "/ để vẽ hình. Dừng bằng Ctrl+C.");
+  } catch (error) {
+    console.error(error.code === "EADDRINUSE"
+      ? "Một trong hai cổng đang bận. Chọn cặp khác, ví dụ node serve.mjs 5173." : error.message);
+    process.exitCode = 1;
+  }
+}
