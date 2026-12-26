@@ -11,7 +11,7 @@
 | `78e2589` | Yêu cầu cờ xác minh email đúng kiểu khi cấp Super Admin theo email. Cần thử trên staging trước khi nâng cấp Worker. [Hai kiểm thử quyền](integration/geolab/evidence/78e2589-roles.txt) |
 | Kiểm tra độc lập | [Node, schema, build, workerd và trình duyệt](integration/geolab/evidence/78e2589-checks.txt). 276 ca đạt và 1 ca thiếu tệp `popup.js`. Chromium có sandbox dừng khi tạo socket AF_UNIX trước khi nạp tiện ích. |
 
-Đang chạy toàn bộ bộ xuất trên mã mới. Các tệp lịch sử `610d0ad` và `f05eacd` không được cộng vào số liệu của ứng viên.
+**Kết quả cuối.** Đã duyệt và xuất 94 PNG, tải 94 GGB và mở lại 94 GGB bằng applet GeoGebra Classic 5.4.936.0 trong một lệnh tách sáu hồ sơ. [15 cơ bản](integration/geolab/evidence/78e2589-basic.txt), [18 nâng cao](integration/geolab/evidence/78e2589-advanced.txt), [24 đồ thị](integration/geolab/evidence/78e2589-graph.txt), [25 không gian](integration/geolab/evidence/78e2589-space.txt), [12 ngoài mẫu và một hình quản trị riêng](integration/geolab/evidence/78e2589-extra.txt). Hồ sơ mô phỏng lỗi chạy sau các bài thật. Đã hoàn tất 94 bài mà không phải tăng thời hạn hay chạy lại trên mã ứng viên. Các tệp lịch sử `610d0ad` và `f05eacd` không được cộng vào số liệu của ứng viên.
 
 ## Mốc đầu đợt 4 · `610d0ad`
 

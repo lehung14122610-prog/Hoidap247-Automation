@@ -1,0 +1,64 @@
+GeoLab manual release candidate · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88
+Tree: 82164a4799e4b88235d5cff4cf98e0569495aeb6
+
+Chromium Headless Shell 156.0.8078.79. GeoGebra Classic 5.4.936.0 from offline cache.
+HTTP mirror of --geolab-only, isolated profile per phase. Not an MV3 installation test.
+One invocation. This is the extra phase. Temporary paths omitted.
+Verified 12 PNG/GGB pairs and reopened 12 projects in a new GeoGebra applet. Plus a separate staff square.
+
+$ python3 integration/geolab/browser_test.py --browser "$SHELL_BIN" --cache "$GGB_CACHE" --mirror --group all --site --extra --faults --esbuild "$ESBUILD" --evidence "$NEW_EVIDENCE_DIR"
+PROFILE extra site
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS unseen export midpoint-5-12-13 5.4.936.0 (1800, 1200) 3.39s
+PASS unseen export two-branches 5.4.936.0 (720, 720) 3.14s
+PASS unseen export octagon-square 5.4.936.0 (600, 900) 2.55s
+PASS unseen export sector-tangents 5.4.936.0 (1800, 1200) 2.41s
+PASS unseen export absolute-crossings 5.4.936.0 (720, 720) 2.54s
+PASS unseen export half-circle-parabola 5.4.936.0 (600, 900) 2.42s
+PASS unseen export figure-eight 5.4.936.0 (1800, 1200) 2.74s
+PASS native edge label clear of tick strip 42 837
+PASS unseen export edge-label 5.4.936.0 (600, 900) 3.79s
+PASS unseen export box-cross-section 5.4.936.0 (600, 900) 6.81s
+PASS unseen export pentagonal-pyramid 5.4.936.0 (1800, 1200) 7.64s
+PASS unseen export sphere-oblique-plane 5.4.936.0 (720, 720) 6.80s
+PASS unseen export cone-quarter-axis 5.4.936.0 (600, 900) 5.01s
+PASS native reopen midpoint-5-12-13 19 objects
+PASS native reopen two-branches 19 objects
+PASS native reopen octagon-square 33 objects
+PASS native reopen sector-tangents 16 objects
+PASS native reopen absolute-crossings 8 objects
+PASS native reopen half-circle-parabola 10 objects
+PASS native reopen figure-eight 3 objects
+PASS native reopen edge-label 3 objects
+PASS native reopen box-cross-section 56 objects
+PASS native reopen pentagonal-pyramid 49 objects
+PASS native reopen sphere-oblique-plane 7 objects
+PASS native reopen cone-quarter-axis 11 objects
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS 1 .ggb files re-opened with all objects defined and equal scales
+PASS staff fixture → validated square → manual approval → PNG/GGB
+PASS no external access, cache hits 225
+
+Additional comparison with Pillow, same names from fresh runs at 610d0ad and 78e2589.
+Checked dimensions and decoded RGBA bytes. Each final ZIP passed testzip and contained
+a geogebra.xml root. Hashes identify these files only; GGB metadata may vary by run.
+PNG filename; dimensions; PNG SHA-256; GGB SHA-256; identical decoded PNG versus the clean 610d0ad rerun
+absolute-crossings.png; 720x720; bfee337b5ce9a09514ff4e6f72d73091bb3f9b95a51d951bb120d52961d9e37a; 45e7b5d904c772a409eb2938b6df81437fd058ced75b993dcd523e28672bd425; True
+box-cross-section.png; 600x900; 1d85921f5262e63bd08a8dfc4ef8bc2b9620d7d6b77b7092fab3bda1ab50d338; e27d6ac439be8a35a6f823ce85378bc81126fed58ee92fd2141b68a52fea3c42; True
+cone-quarter-axis.png; 600x900; 52874713e8edc6269d17c460d9c19d641977a278f7995dd92fd2f059071dd4b7; 0e014869725abda6007b1a049cd2acc9acb6a51abbabb7c08bbd0837c35529f0; True
+edge-label.png; 600x900; faf2f512aa5228f41118f31105dcfe0f45ded680335ec27fcd109882e1729534; 3f94e4db2b501566154f1edd2140ff04b29a060e32c779771e69e161d9ab6c00; True
+figure-eight.png; 1800x1200; a56751f1427554775e29ff9d496bab05ee9739770d13fa4d99974fa3791884ee; 12c874e1f6588191106867f7868c8faa1ec5b9c7d4b0c05fde012680f31a07a2; True
+half-circle-parabola.png; 600x900; 01f34c36f0461d5d72fd759a0d487a7449ff41fce1f3d12cb010f316dc2f6f4a; 5e1e295470a69ba6753485f193b5d64e05936b408ce767c699229b739d5d7a13; True
+midpoint-5-12-13.png; 1800x1200; 77866f416d35bb3946b0004684876baeff9b8aa42b4919e99f049a5060bdec12; 7e75c6b8b8bed9e1d7a852a6514ee0cacc3fb7fefc98bf756eb95b0b56a7e8a6; True
+octagon-square.png; 600x900; d8e9bd92887c9d16de7a29847155baa4d0df651f3a9d406c8e0ec33e19b447f8; 674f473669f611c57b4dabb4fb61cf1bc8258aba073e304080ef56793e0db5d0; True
+pentagonal-pyramid.png; 1800x1200; 163f3e2495937f6f6d88da7850144db8bcbb89193b9007d0cbb54d14bc22eecc; fe03ed952fea9d61a0419409b4ac806f07dc671252f520a128b53066add5da0c; True
+sector-tangents.png; 1800x1200; c06d52b82a4da128fb802fb835a44d4f756e4c74082647a428675bd425832817; b22cd38e5789356555d54c92d5a88726a46fed337c6e3f3317102e240ca49e9e; True
+sphere-oblique-plane.png; 720x720; 21b66a7e71f7c3ca1ca78078b212e6b6b585ef5965aadb62382289c13063acb6; aea3d039d858ae4f46b7bc8b409bab1d2a54a74f640b7ebe79b4f39dad038b01; True
+two-branches.png; 720x720; ba3cd4a203f599ed2880f320811ee24552107c8919058fef9993ca5d6f253916; 293ebee5bb8916c6ae6bd2d4b0d6091ed5355a83e31664a4a2ada5fc2dbb151a; True
+Decoded PNG matches across revisions: 12 of 12
