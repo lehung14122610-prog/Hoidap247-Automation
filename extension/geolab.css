@@ -1,0 +1,23 @@
+.geolab-manual {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #43aea1;
+  border-radius: 10px;
+  background: #075d54;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  font: 650 13px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+.geolab-manual:hover { background: #064c45; }
+.geolab-manual:focus-visible { outline: 3px solid #f8ba52; outline-offset: 2px; }
+#extSafetyOverlay .geolab-manual { margin-top: 12px; flex: 0 0 auto; }
+.geolab-staging { width: 288px; margin: 0; background: #f2f7f6; color: #182a37; font: 14px/1.5 system-ui, sans-serif; }
+.geolab-staging main { padding: 20px; }
+.geolab-staging h1 { font-size: 18px; margin: 0; }
+.geolab-staging p { margin: 6px 0 16px; }
