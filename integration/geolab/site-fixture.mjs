@@ -10,7 +10,7 @@ const page = [
     '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>GeoLab · kiểm thử</title>',
     '<script src="/site-demo.mjs" type="module"></script></head><body>',
     '<button id="login">Xác thực giả lập</button><input type="checkbox" id="defer">',
-    '<button id="release" hidden>Hoàn tất kiểm tra giả lập</button><main>',
+    '<button id="logout">Kết thúc phiên thử</button><button id="release" hidden>Hoàn tất kiểm tra giả lập</button><main>',
     '<div id="preserve">Thiết lập bên cạnh</div><div id="manual">',
     '<button id="geoSandboxRunBtn">Cũ</button><button id="geoSandboxLocalBtn">Thử</button>',
     '<textarea id="geoSandboxQuestionInput"></textarea><img id="geoSandboxPreviewImg" alt="">',

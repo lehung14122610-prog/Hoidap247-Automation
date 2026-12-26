@@ -8,8 +8,14 @@ function summaryText(result) {
     const families = { geometry: 'Hình phẳng', graph: 'Đồ thị', space: 'Không gian' };
     const modes = { measured: 'theo số đo', illustration: 'minh họa' };
     const fields = ['points', 'checks', 'marks', 'warnings', 'assumptions'];
-    if (result?.ok !== true || result.version !== 1 || !Object.hasOwn(families, result.family) ||
-        !Object.hasOwn(modes, result.mode) ||
+    // Accept exactly the non-executable summary produced by the manual route.
+    // Object.hasOwn alone would coerce ["geometry"] to a valid property key.
+    if (result?.ok !== true || result.version !== 1 ||
+        typeof result.family !== 'string' || !Object.hasOwn(families, result.family) ||
+        typeof result.mode !== 'string' || !Object.hasOwn(modes, result.mode) ||
+        !Array.isArray(result.frame) || result.frame.length !== 2 ||
+        result.frame[0] !== 900 || result.frame[1] !== 600 ||
+        Object.keys(result).length !== fields.length + 5 ||
         !fields.every(k => Number.isSafeInteger(result[k]) && result[k] >= 0)) {
         throw Error('Bản kiểm tra không hợp lệ.');
     }
@@ -105,7 +111,11 @@ export function mountManualGeoLab() {
             const summary = await adminV2(endpoint, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw, signal: job.signal,
             });
-            if (job !== active || source.value !== raw || !window.AdminLegacy?.isAuthenticated) return;
+            if (job !== active || source.value !== raw) return;
+            if (!window.AdminLegacy?.isAuthenticated) {
+                result.textContent = 'Vui lòng đăng nhập lại.';
+                return;
+            }
             result.textContent = summaryText(summary);
             verified = raw;
             download.disabled = false;

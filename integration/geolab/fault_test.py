@@ -173,3 +173,79 @@ def verify_faults(open_page, routes, frame):
     page.close()
     print("PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB",
           flush=True)
+
+
+def site_faults(page, verify, sample):
+    """Exercise the manual panel against local responses, without any credentials."""
+    check = page.locator("#geoManualCheck")
+    save = page.locator("#geoManualDownload")
+    status = page.locator("#geoManualResult")
+    page.locator("#geoManualSource").fill(sample)
+    page.clock.install()
+    page.locator("#defer").check()
+    check.click()
+    expect(page.locator("#release")).to_be_visible()
+    page.clock.fast_forward(16000)
+    expect(status).to_contain_text("Hết thời gian kiểm tra")
+    expect(save).to_be_disabled()
+    expect(check).to_be_enabled()
+    page.locator("#release").click()
+    expect(page.locator("#release")).to_be_hidden()
+    expect(status).to_contain_text("Hết thời gian kiểm tra")
+    expect(save).to_be_disabled()
+    print("PASS staff 15 s timeout discards late results", flush=True)
+
+    check.click()
+    expect(page.locator("#release")).to_be_visible()
+    page.locator("#logout").click()
+    page.locator("#release").click()
+    expect(page.locator("#release")).to_be_hidden()
+    expect(check).to_be_enabled()
+    expect(save).to_be_disabled()
+    expect(status).to_contain_text("đăng nhập lại")
+    check.click()
+    expect(status).to_contain_text("đăng nhập lại")
+    page.locator("#login").click()
+    page.locator("#defer").uncheck()
+
+    valid = {"ok": True, "version": 1, "mode": "measured", "family": "geometry", "frame": [900, 600],
+             "points": 4, "marks": 3, "checks": 0, "assumptions": 0, "warnings": 0}
+    invalid = "Không kiểm tra được"
+    literal = "<img src=x onerror=alert(3)>"
+    for code, data, expected in [
+        (0, None, invalid), (401, {}, "quyền"), (403, {}, "quyền"), (413, {}, "40.000"),
+        (422, {"error": literal}, "dữ kiện"), (500, {"error": literal}, invalid),
+        (200, {"ok": True, "family": literal}, invalid),
+        (200, {**valid, "family": ["geometry"]}, invalid),
+        (200, {**valid, "mode": ["measured"]}, invalid),
+        (200, {**valid, "commands": [literal]}, invalid),
+        (200, {**valid, "points": -1}, invalid),
+        (200, {**valid, "frame": [1, 1]}, invalid),
+    ]:
+        seen = []
+
+        def response(route):
+            request = route.request
+            assert request.method == "POST" and request.post_data == sample
+            seen.append(request.url)
+            if code:
+                route.fulfill(status=code, json=data)
+            else:
+                route.abort("internetdisconnected")
+
+        page.route(verify, response)
+        check.click()
+        expect(check).to_be_enabled()
+        assert seen == [verify], (code, seen)
+        expect(status).to_contain_text(expected)
+        expect(save).to_be_disabled()
+        expect(page.locator("#geoManualResult *")).to_have_count(0)
+        assert literal not in status.inner_text()
+        page.unroute(verify, response)
+    check.click()
+    expect(status).to_contain_text("4 điểm")
+    expect(save).to_be_enabled()
+    page.locator("#logout").click()
+    save.click()
+    expect(save).to_be_disabled()
+    print("PASS staff logout, offline, 401/403/413/422/500 and malformed 200, successful retry", flush=True)

@@ -157,7 +157,7 @@ def run(args, work):
                 verify_extra(context, open_editor(context, base), suite, ROOT, FRAME, folder)
             if args.site:
                 from site_test import verify_site
-                verify_site(context, work, ROOT, suite, origin, args.group != "draft" or args.extra)
+                verify_site(context, work, ROOT, suite, origin, args.group != "draft" or args.extra, args.faults)
             assert not routes.denied, routes.denied
             assert not errors, errors
             print("PASS no external access, cache hits", len(routes.assets), flush=True)

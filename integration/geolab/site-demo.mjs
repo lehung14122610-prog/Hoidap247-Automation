@@ -21,6 +21,7 @@ window.AdminLegacy = Object.freeze({
         return data;
     },
 });
+document.getElementById('logout').addEventListener('click', () => { authenticated = false; });
 document.getElementById('login').addEventListener('click', () => {
     authenticated = true;
     window.dispatchEvent(new Event('admin:authenticated'));

@@ -6,7 +6,7 @@ SITE = "http://127.0.0.1:4175/"
 VERIFY = SITE + "api/v2/admin/geometry/validate"
 
 
-def verify_site(context, work, root, suite, origin, render):
+def verify_site(context, work, root, suite, origin, render, faults=False):
     process = subprocess.Popen(["node", "integration/geolab/site-fixture.mjs"], cwd=root,
                                stdout=subprocess.PIPE, text=True)
     try:
@@ -104,6 +104,9 @@ def verify_site(context, work, root, suite, origin, render):
             suite.test_reopen(editor, origin, work, 1)
             print("PASS staff fixture → validated square → manual approval → PNG/GGB", flush=True)
         editor.close()
+        if faults:
+            from fault_test import site_faults
+            site_faults(page, VERIFY, sample)
         page.close()
     finally:
         process.terminate()
