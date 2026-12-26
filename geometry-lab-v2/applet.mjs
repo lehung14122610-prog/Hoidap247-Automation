@@ -34,6 +34,15 @@ async function receive(event) {
   if (!acceptsHello(event, parent, Number(location.port))) return;
   window.removeEventListener("message", receive);
   const channel = event.ports[0];
+  let api;
+  // The editor may close the frame while a render is still in flight.
+  // Release Classic explicitly instead of waiting for browser collection.
+  function release() {
+    const active = api;
+    api = null;
+    try { active?.remove?.(); } catch { /* Frame teardown still closes the channel. */ }
+  }
+  window.addEventListener("pagehide", release, { once: true });
   try {
     // No diagram data is transferred until both endpoints agree on the protocol.
     const request = await new Promise((resolve, reject) => {
@@ -48,10 +57,13 @@ async function receive(event) {
     const { space } = validateRenderRequest(request);
     const { plan, scale } = request;
     const { w, h } = plan.view;
-    if (space && !document.createElement("canvas").getContext("webgl")) {
-      throw new Error("GeoGebra 3D cần WebGL. Hãy bật tăng tốc đồ họa hoặc dùng trình duyệt hỗ trợ.");
+    if (space) {
+      const probe = document.createElement("canvas").getContext("webgl");
+      if (!probe) throw new Error("GeoGebra 3D cần WebGL. Hãy bật tăng tốc đồ họa hoặc dùng trình duyệt hỗ trợ.");
+      // This is the tiny preflight canvas only, never the actual 3D view.
+      probe.getExtension("WEBGL_lose_context")?.loseContext();
     }
-    const api = await start(space ? w * scale + 2 : w, space ? h * scale + 2 : h, space);
+    api = await start(space ? w * scale + 2 : w, space ? h * scale + 2 : h, space);
     await renderPlan(api, plan, { pixelRatio: scale });
     let png;
     if (space) png = await fitSpace(api, plan.view, scale);
@@ -66,6 +78,8 @@ async function receive(event) {
   } catch (error) {
     channel.postMessage({ error: error?.message || "GeoGebra không thể kết xuất hình này." });
   } finally {
+    window.removeEventListener("pagehide", release);
+    release();
     channel.close();
   }
 }

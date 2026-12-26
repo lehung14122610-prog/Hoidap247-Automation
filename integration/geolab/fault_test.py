@@ -120,6 +120,21 @@ def verify_faults(open_page, routes, frame):
     assert attempts == [LOADER]
     page.locator("#family").select_option("basic")
     print("PASS offline CDN and missing WebGL leave the draft editable, nothing exported", flush=True)
+    page.unroute(LOADER)
+    # An incomplete test API makes renderPlan fail after the applet started.
+    # Even on this path the applet has to be explicitly released once.
+    stub = """window.GGBApplet = class {
+        constructor(options) { this.options = options; }
+        inject() { this.options.appletOnLoad({remove() {console.info('fixture released');}}); }
+    };"""
+    page.route(LOADER, lambda r: r.fulfill(content_type="text/javascript", body=stub,
+                                         headers={"access-control-allow-origin": "*"}))
+    with page.expect_console_message(predicate=lambda m: m.text == "fixture released", timeout=9000):
+        render.click()
+    expect(feedback).to_contain_text("Thiếu API")
+    locked(page)
+    page.unroute(LOADER)
+    print("PASS incomplete applet API is released after a render failure", flush=True)
 
     # Advance only the test browser's clock after a real MessageChannel exchange.
     page.clock.install()
