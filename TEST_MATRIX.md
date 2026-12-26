@@ -12,10 +12,17 @@ Lệnh `--group all --site --extra --faults` mở các hồ sơ Chromium Headles
 | [Nâng cao](integration/geolab/evidence/78e2589-advanced.txt) | 18/18 | 18/18 | Bao gồm nhãn 3, 4, 5 cm và 6,5 cm |
 | [Đồ thị](integration/geolab/evidence/78e2589-graph.txt) | 24/24 | 24/24 | 47 kiểm tra giá trị và miền xác định, 21 kiểm tra miền nghiệm, 18 kiểm tra tham số, các đầu mút mở |
 | [Không gian](integration/geolab/evidence/78e2589-space.txt) | 25/25 | 25/25 | XYZ, hình chiếu, diện tích hai elip, nhãn, mặt của hai khối đa diện |
-| Ngoài mẫu | Đang thử | Đang thử | [12 bài](integration/geolab/cases.mjs) gồm 4 phẳng, 4 đồ thị và 4 không gian |
-| Quản trị | Đang thử | Đang thử | Hình vuông 900 × 600, tính riêng |
+| [Ngoài mẫu](integration/geolab/evidence/78e2589-extra.txt) | 12/12 | 12/12 | [12 bài](integration/geolab/cases.mjs) gồm 4 phẳng, 4 đồ thị và 4 không gian. Kiểm vị trí nhãn so với dải số trên trục. |
+| **Tổng bài độc lập** | **94/94** | **94/94** | Một lệnh, sáu hồ sơ độc lập, không chạy lại nhóm nào trên mã ứng viên |
+| [Quản trị](integration/geolab/evidence/78e2589-extra.txt) | 1/1 | 1/1 | Hình vuông 900 × 600, tính riêng |
 
 Mỗi bài phải dựng qua editor, xem trước, đánh dấu duyệt và tải cả hai tệp bằng nút trong UI. Pillow kiểm định dạng, kích thước, độ đục và vùng có nét vẽ của PNG. Bộ kiểm duyệt cấu trúc ZIP, CRC, đối tượng và tọa độ trong GGB. Đối chiếu định nghĩa của applet trước khi cho tải. Sau đó nạp lại GGB bằng `setBase64` vào applet mới cho từng nhóm, kiểm tra sự tồn tại, trạng thái xác định và khả năng vẽ lại. Kết quả này không chứng minh mọi bài tùy ý đều đúng giả thiết hoặc không chồng nhãn.
+
+Đối chiếu lại 12 PNG ngoài mẫu với lần chạy sạch của `610d0ad` bằng Pillow cho kết quả trùng khớp từng điểm ảnh sau giải mã RGBA. Kiểm tra trực quan ba ảnh `edge-label`, `two-branches`, `box-cross-section` cho thấy nhãn dài nằm trên dải số, hai giao điểm phân biệt và mặt cắt có nét khuất. [Nhật ký](integration/geolab/evidence/78e2589-extra.txt) có dấu kiểm từng tệp. Bài `sphere-oblique-plane` đã hoàn tất phần xuất trong 6,80 giây trên ứng viên, dưới giới hạn 120 giây.
+
+## Thử lỗi trong hồ sơ riêng
+
+[Nhật ký thử lỗi](integration/geolab/evidence/78e2589-faults.txt) không cộng thêm bài vào 94 bản dựng. Kiểm tra dữ liệu hiển thị dưới dạng văn bản, giao thức sai, mất CDN và WebGL, API applet thiếu, hủy thao tác và hết hạn. Ảnh trống, sai kích thước hoặc sai định dạng không mở tải. GGB cũ có cùng tên điểm nhưng chiều cao khác, hoặc giữ nguyên giao điểm khi đổi công thức, đều bị từ chối. PNG hợp lệ vẫn cần người dùng duyệt. Thử trang quản trị với mất phiên, lỗi mạng, phản hồi muộn sau hạn 15 giây, mã HTTP 401/403/413/422/429/500, phản hồi 200 sai cấu trúc và thử lại.
 
 ## Thành phần và giới hạn
 

@@ -10,9 +10,16 @@
 | Node.js 24.24.0 | 276 đạt trong 277 ca. Một ca dừng vì máy thử không có `extension/popup.js`. Chạy riêng 276 ca còn lại đạt toàn bộ. Thử bổ sung xác nhận đúng hai liên kết HTML được thay, manifest giữ nguyên và ID sai bị chặn. Còn thiếu kiểm tra JS thanh bên trên checkout đầy đủ. |
 | Schema | Cả 82 mẫu gốc và 12 bài mới đạt trên schema đầy đủ và rút gọn. 32 đầu vào viết tay được phân loại theo lỗi cú pháp, cấu trúc và ngữ nghĩa. Chưa đo mô hình AI thật. |
 | Gói thử và Worker | `--geolab-only` tạo hai lần được 47 tệp giống nhau từng byte, trong đó 44 tệp thuộc editor. esbuild 0.25.5 sinh Worker thử 185.029 byte và giao diện 21.965 byte. workerd 2026-12-23 đạt 94 bản dựng, 32 đầu vào giả lập và các kiểm tra quyền, origin, hạn mức. [Nhật ký](integration/geolab/evidence/78e2589-checks.txt) |
-| Ảnh và GGB | Đã xuất 82/82 cặp tệp và mở lại đủ 82 GGB trong [danh mục](TEST_MATRIX.md). Đang thử 12 bài ngoài mẫu và kiểm tra lỗi trong hồ sơ riêng. |
+| Ảnh và GGB | **94/94 bài** qua xuất PNG, GGB, mở lại và kiểm tra đối tượng trong GeoGebra Classic 5.4.936.0 thật. Không có lần chạy lại trên ứng viên. [Ma trận và log từng nhóm](TEST_MATRIX.md). |
 | Cài đặt MV3 | [Chromium đầy đủ](integration/geolab/evidence/78e2589-checks.txt) không thể tạo socket AF_UNIX trong môi trường thử. Chưa xác nhận cài đặt và quyền mở iframe loopback trong MV3. |
 | Phân quyền | [2/2 ca chính sách](integration/geolab/evidence/78e2589-roles.txt) đạt với danh tính giả. Chưa đăng nhập Firebase. |
+
+## Đường đi đã xác minh
+
+- Popup của gói riêng mở editor trên bản sao HTTP loopback. Chọn mẫu hoặc nhập JSON, dựng, duyệt rồi tải. GGB được mở bằng GeoGebra mới. Thay dữ liệu hoặc kích thước sẽ hủy duyệt.
+- [Trang quản trị thử](integration/geolab/evidence/78e2589-extra.txt) dùng DOM tối thiểu và Worker đóng gói chạy trong Node. Không tự gửi khi mở. Sau khi kiểm tra, người dùng tải JSON, mở trong editor và duyệt. Hình vuông 900 × 600 xuất PNG/GGB và mở lại thành công, tính riêng ngoài 94 bài. `workerd test` chạy độc lập.
+- [Thử lỗi](integration/geolab/evidence/78e2589-faults.txt) bao gồm tệp cũ có cùng giao điểm nhưng khác công thức, ảnh trắng, mất mạng, hết hạn, thông điệp sai và hủy tác vụ. Đợt đầu trên `610d0ad` từng quá hạn với mặt cầu. Ở `78e2589`, bài đó xuất trong 6,80 giây ở hồ sơ riêng, giữ thời hạn 120 giây. 12 ảnh ngoài mẫu giống từng điểm ảnh với lượt chạy sạch trước khi sửa.
+- Bộ thử chỉ dùng dữ liệu giả và tài nguyên GeoGebra từ bộ đệm cục bộ. Không truy cập Hoidap247, không thực thi luồng tự động gửi bài, trả lời hay bỏ phiếu.
 
 ## Các điều kiện còn thiếu trước phát hành
 
