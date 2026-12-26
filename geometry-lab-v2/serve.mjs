@@ -2,23 +2,25 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
+import { allowedEditors } from "./origins.mjs";
 
 const host = "127.0.0.1";
-const editorFiles = [
-  "index.html", "style.css", "app.mjs", "manual.mjs", "draft.mjs", "examples.mjs", "geometry.mjs",
+export const editorFiles = Object.freeze([
+  "index.html", "origins.mjs",
+  "style.css", "app.mjs", "manual.mjs", "draft.mjs", "examples.mjs", "geometry.mjs",
   "commands.mjs", "contract.mjs", "construction.mjs", "layout.mjs", "export.mjs", "euclid.mjs", "plane.mjs",
   "dependencies.mjs", "space-templates.mjs", "space-math.mjs", "space-model.mjs", "space-layout.mjs",
   "space-examples.mjs", "SPACE_PROMPT.md", "SPACE_MINI.md",
   "graph.mjs", "region.mjs", "conic.mjs", "analysis.mjs", "expression.mjs", "graph-examples.mjs", "GRAPH_PROMPT.md", "GRAPH_MINI.md",
   "catalog.mjs", "prompt-schema.mjs", "BASIC_PROMPT.md", "plane-examples.mjs", "PLANE_PROMPT.md", "PLANE_MINI.md", "ROUTER.md", "COVERAGE.md",
   "schema.json", "SYSTEM_PROMPT.md", "MINI_PROMPT.md", "README.md",
-];
-const appletFiles = ["applet.html", "applet.mjs", "commands.mjs", "contract.mjs", "export.mjs", "expression.mjs"];
+]);
+const appletFiles = ["applet.html", "applet.mjs", "origins.mjs", "commands.mjs", "contract.mjs", "export.mjs", "expression.mjs"];
 const types = {
   mjs: "text/javascript", html: "text/html", css: "text/css", json: "application/json", md: "text/plain",
 };
 
-export async function start(port = 4173) {
+export function createLocalServers(port = 4173) {
   if (!Number.isInteger(port) || port < 1024 || port > 65534) throw Error("Chọn cổng 1024–65534.");
   const editorOrigin = "http://" + host + ":" + port;
   const frameOrigin = "http://" + host + ":" + (port + 1);
@@ -28,7 +30,7 @@ export async function start(port = 4173) {
   // GeoGebra's compiled web runtime injects scripts and styles into its own document.
   // This separate origin gets no access to the editor DOM or its raw input.
   const cdn = "https://www.geogebra.org/apps/";
-  const framePolicy = common + "frame-ancestors " + editorOrigin + "; " +
+  const framePolicy = common + "frame-ancestors " + allowedEditors(port + 1).join(" ") + "; " +
     "script-src 'self' 'unsafe-inline' " + cdn + "; " +
     "style-src 'self' 'unsafe-inline' " + cdn + "; " +
     "connect-src " + cdn + "; img-src 'self' data: blob: " + cdn + "; " +
@@ -56,7 +58,16 @@ export async function start(port = 4173) {
       }
     });
   }
-  const both = [server(port, editorFiles, editorPolicy), server(port + 1, appletFiles, framePolicy)];
+  return {
+    editorOrigin, frameOrigin,
+    editor: server(port, editorFiles, editorPolicy),
+    renderer: server(port + 1, appletFiles, framePolicy),
+  };
+}
+
+export async function start(port = 4173) {
+  const { editorOrigin, frameOrigin, editor, renderer } = createLocalServers(port);
+  const both = [editor, renderer];
   function close() {
     for (const s of both) {
       s.close();

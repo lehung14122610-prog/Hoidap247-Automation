@@ -1,7 +1,6 @@
-import { renderPlan } from "./commands.mjs";
+import { renderPlan, validateRenderPlan } from "./commands.mjs";
 import { constructionFile, fitView, fitSpace } from "./export.mjs";
-
-const editor = "http://127.0.0.1:" + (Number(location.port) - 1);
+import { protocol, acceptsHello } from "./origins.mjs";
 
 function start(width, height, space) {
   return new Promise((resolve, reject) => {
@@ -32,16 +31,25 @@ function start(width, height, space) {
 }
 
 async function receive(event) {
-  if (event.source !== parent || event.origin !== editor || event.ports.length !== 1) return;
+  if (!acceptsHello(event, parent, Number(location.port))) return;
   window.removeEventListener("message", receive);
   const channel = event.ports[0];
   try {
-    const { plan, scale } = event.data;
+    // No diagram data is transferred until both endpoints agree on the protocol.
+    const { plan, scale } = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Thiếu bản dựng.")), 5000);
+      channel.onmessage = ({ data }) => {
+        clearTimeout(timer);
+        channel.onmessage = null;
+        resolve(data);
+      };
+      channel.postMessage({ ready: protocol });
+    });
     const { w, h } = plan.view;
     if (![1, 2].includes(scale) || ![w, h].every(n => Number.isInteger(n) && n >= 320 && n <= 2048)) {
       throw new Error("Kích thước xuất không hợp lệ.");
     }
-    const space = plan.family === "space";
+    const { space } = validateRenderPlan(plan, scale);
     if (space && !document.createElement("canvas").getContext("webgl")) {
       throw new Error("GeoGebra 3D cần WebGL. Hãy bật tăng tốc đồ họa hoặc dùng trình duyệt hỗ trợ.");
     }

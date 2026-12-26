@@ -242,7 +242,10 @@ async function createObject(api, item, command, ratio) {
   return api.asyncEvalCommand ? api.asyncEvalCommand(command) : api.evalCommand(command);
 }
 
-export async function renderPlan(api, plan, { pixelRatio = 1 } = {}) {
+// Shared by the compiler, the frame before it loads GeoGebra, and the final
+// renderer. No caller-supplied string is ever used as an executable command.
+export function validateRenderPlan(plan, pixelRatio = 1) {
+  safe(plan && ["geometry", "graph", "space"].includes(plan.family));
   const { items, view, axes } = plan;
   safe(Array.isArray(items) && items.length > 0 && items.length <= 1100);
   // Validate the entire message again at the applet boundary before touching its state.
@@ -250,13 +253,20 @@ export async function renderPlan(api, plan, { pixelRatio = 1 } = {}) {
   // 2D scales the entire PNG internally. 3D draws into a larger physical canvas.
   safe(pixelRatio === 1 || pixelRatio === 2);
   const ratio = space ? pixelRatio : 1;
-  safe(items.every(item => (item.space === true) === space));
+  safe(new Set(Array.from(items, item => item?.id)).size === items.length);
+  safe(Array.from(items).every(item => item && (item.space === true) === space));
   safe(typeof axes === "boolean" && view && Number.isFinite(view.scale) && view.scale > 0 &&
     [view.xmin, view.xmax, view.ymin, view.ymax].every(Number.isFinite) &&
     view.xmin < view.xmax && view.ymin < view.ymax);
   const cameraCommand = space && viewCommand(view.camera);
   if (space) coord(view.center, true);
   const commands = items.map(toCommand);
+  return { commands, space, cameraCommand, ratio };
+}
+
+export async function renderPlan(api, plan, { pixelRatio = 1 } = {}) {
+  const { commands, space, cameraCommand, ratio } = validateRenderPlan(plan, pixelRatio);
+  const { items, view, axes } = plan;
   const methods = ["newConstruction", "exists", "isDefined", "getXcoord", "getYcoord",
     "setVisible", "setLabelVisible", "setColor", "setFixed", "setPointSize",
     "setLineThickness", "setCoordSystem", "setAxesVisible", "setGridVisible"];

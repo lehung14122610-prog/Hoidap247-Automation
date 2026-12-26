@@ -1,4 +1,5 @@
 import { parseSpec, forApplet } from "./geometry.mjs";
+import { protocol, rendererOrigin } from "./origins.mjs";
 import { prepareManual } from "./manual.mjs";
 import { decodeFile } from "./export.mjs";
 import { formatSpec } from "./examples.mjs";
@@ -10,7 +11,8 @@ const $ = id => document.getElementById(id);
 const source = $("source"), example = $("example"), review = $("review"), family = $("family");
 let group = "basic", examples = catalog[group].samples;
 let selection = 0, saved = "", plan = null, job = null, files = null, scheduled;
-const frameOrigin = "http://127.0.0.1:" + (Number(location.port) + 1);
+const frameOrigin = rendererOrigin(location);
+$("localRenderer").hidden = location.protocol !== "chrome-extension:";
 
 function message(text, kind = "success") {
   $("feedback").textContent = text;
@@ -135,10 +137,14 @@ function requestImage(current, scale, signal) {
     frame.setAttribute("aria-hidden", "true");
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
     frame.referrerPolicy = "no-referrer";
+    let connected = false;
+    const handshake = setTimeout(() => finish(new Error(
+      "Không thấy bộ kết xuất cục bộ. Chạy node geometry-lab-v2/serve.mjs rồi thử lại.")), 5000);
     const timer = setTimeout(() => finish(new Error(
       "GeoGebra chưa phản hồi. Kiểm tra kết nối rồi thử lại. Bản nháp vẫn có thể chỉnh sửa.")), 120000);
     const cancel = () => finish(new Error("Đã hủy dựng hình."));
     function finish(error, payload) {
+      clearTimeout(handshake);
       clearTimeout(timer);
       signal.removeEventListener("abort", cancel);
       port1.close();
@@ -148,11 +154,18 @@ function requestImage(current, scale, signal) {
     }
     signal.addEventListener("abort", cancel, { once: true });
     port1.onmessage = event => {
+      if (!connected) {
+        if (event.data?.ready !== protocol) return finish(new Error("Bộ kết xuất không tương thích."));
+        clearTimeout(handshake);
+        connected = true;
+        port1.postMessage({ plan: forApplet(current), scale });
+        return;
+      }
       if (event.data?.error) finish(new Error(event.data.error));
       else finish(null, event.data);
     };
     frame.addEventListener("load", () => {
-      frame.contentWindow.postMessage({ plan: forApplet(current), scale }, frameOrigin, [port2]);
+      frame.contentWindow.postMessage({ hello: protocol }, frameOrigin, [port2]);
     }, { once: true });
     document.body.append(frame);
   });
