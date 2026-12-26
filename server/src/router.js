@@ -12,6 +12,7 @@
 import { HttpError, configureHttp, jsonResponse, preflight, Reply } from './lib/http.js';
 import { authenticate, requireLevel } from './auth-service.js';
 import { flushMetrics } from './metrics-coordinator.js';
+import { validateManualGeometry } from './lib/geolab-manual.js';
 import { handleAiLabRun, handleDrawGeometry, handleSolve } from './ai-gateway.js';
 import { downloadRelease, latestReleaseInfo } from './lib/release-service.js';
 import * as user from './user-service.js';
@@ -38,6 +39,10 @@ route('GET', '/api/v2/feedback/recent', 'public', user.recentFeedback);
 route('GET', '/api/v2/config/extension', 'optional', user.configExtension);
 route('GET', '/api/v2/events', 'public', admin.streamEvents); // xác thực bằng vé (ticket) ngắn hạn
 route('GET', '/api/v2/ai/models', 'contributor', user.listStaffModels);
+route('POST', '/api/v2/admin/geometry/validate', 'contributor', async ({ request }) => {
+    const { status, body } = await validateManualGeometry(request);
+    return new Reply(body, status, { 'Cache-Control': 'no-store' });
+});
 route('POST', '/api/v2/internal/firestore-event', 'hmac', admin.firestoreEvent);
 
 // --------------------------------------------------------------------------- Người dùng

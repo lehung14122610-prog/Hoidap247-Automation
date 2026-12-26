@@ -1,4 +1,5 @@
-import { parseSpec, compile, forApplet } from "./geometry.mjs";
+import { parseSpec, forApplet } from "./geometry.mjs";
+import { prepareManual } from "./manual.mjs";
 import { decodeFile } from "./export.mjs";
 import { formatSpec } from "./examples.mjs";
 import { catalog } from "./catalog.mjs";
@@ -65,7 +66,7 @@ function refresh() {
   $("counter").textContent = source.value.length.toLocaleString("vi-VN") + " ký tự";
   updateSize();
   try {
-    plan = compile(parseSpec(source.value), options());
+    plan = prepareManual(source.value, options());
     draft($("draft"), plan);
     $("draft").hidden = false;
     $("empty").hidden = true;

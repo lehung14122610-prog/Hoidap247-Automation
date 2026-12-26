@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 const host = "127.0.0.1";
 const editorFiles = [
-  "index.html", "style.css", "app.mjs", "draft.mjs", "examples.mjs", "geometry.mjs",
+  "index.html", "style.css", "app.mjs", "manual.mjs", "draft.mjs", "examples.mjs", "geometry.mjs",
   "commands.mjs", "contract.mjs", "construction.mjs", "layout.mjs", "export.mjs", "euclid.mjs", "plane.mjs",
   "dependencies.mjs", "space-templates.mjs", "space-math.mjs", "space-model.mjs", "space-layout.mjs",
   "space-examples.mjs", "SPACE_PROMPT.md", "SPACE_MINI.md",
