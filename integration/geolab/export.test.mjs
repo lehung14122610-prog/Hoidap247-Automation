@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 import { prepareManual } from '../../geometry-lab-v2/manual.mjs';
-import { checkedFile, decodeFile } from '../../geometry-lab-v2/export.mjs';
+import { definitionStamp } from '../../geometry-lab-v2/file-checks.mjs';
+import { checkedFile, checkedPreviewProject, decodeFile } from '../../geometry-lab-v2/export.mjs';
 
 const samples = new URL('../../geometry-lab-v2/samples/', import.meta.url);
 const read = path => readFileSync(new URL(path, samples));
@@ -114,4 +115,33 @@ test('Validate homogeneous coordinates in 2D and 3D before offering a native fil
     for (const fields of ['x="0" y="-1" z="4" w="0"', 'x="0" y="-1" z="NaN" w="1"',
         'x="0" y="-1" z="4"', 'x="" y="-1" z="4" w="1"']) await reject(data('point3d', fields), space);
     await reject(data('point', 'x="0" y="1" z="1"'), plan([1, 1]));
+});
+
+test('A changed formula or command with the same point IDs must not reuse an older project', async () => {
+    const xml = '<geogebra><construction><expression label="f2" exp="f2(x) = x + 2"/>' +
+        '<element type="function" label="f2"/><element type="point" label="P1">' +
+        '<coords x="0" y="0" z="1"/></element><command name="Circle">' +
+        '<input a0="P1" a1="4"/><output a0="G3"/></command>' +
+        '<element type="conic" label="G3"/></construction></geogebra>';
+    const raw = archive([['geogebra.xml', xml]]);
+    const items = [{ id: 'f2', type: 'function' }, { id: 'P1', type: 'point', expected: [0, 0] },
+        { id: 'G3', type: 'circle' }];
+    const live = await definitionStamp(xml);
+    assert.match(live, /^[a-f0-9]{64}$/);
+    await checkedPreviewProject(raw, items, live);
+    for (const stamp of [null, undefined, [live], '', 'bad', await definitionStamp(xml.replace('x + 2', 'x + 3')),
+        await definitionStamp(xml.replace('a1="4"', 'a1="5"')), await definitionStamp(xml.replace('conic', 'line'))]) {
+        await assert.rejects(checkedPreviewProject(raw, items, stamp), { code: 'EXPORT' });
+    }
+    for (const input of [null, 'x', '<construction></construction>', '<construction><element/>']) {
+        await assert.rejects(definitionStamp(input), { code: 'EXPORT' });
+    }
+});
+
+test('Native shape fingerprints ignore unrelated UI and view metadata', async () => {
+    const xml = '<geogebra><gui/><construction title="t"><element type="point" label="P1"/>' +
+        '</construction></geogebra>';
+    const stamp = await definitionStamp(xml);
+    assert.equal(stamp, await definitionStamp(xml.replace('<gui/>', '<gui><input show="true"/></gui>')));
+    assert.equal(stamp, await definitionStamp(xml.replace('title="t"', 'title="new"')));
 });

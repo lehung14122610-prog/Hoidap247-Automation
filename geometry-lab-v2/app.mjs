@@ -1,7 +1,7 @@
 import { parseSpec, forApplet } from "./geometry.mjs";
 import { protocol, rendererOrigin } from "./origins.mjs";
 import { prepareManual } from "./manual.mjs";
-import { checkedFile } from "./export.mjs";
+import { checkedFile, checkedPreviewProject } from "./export.mjs";
 import { formatSpec } from "./examples.mjs";
 import { catalog } from "./catalog.mjs";
 import { sampleSchema } from "./prompt-schema.mjs";
@@ -216,7 +216,7 @@ async function render() {
     requireInk(image, current.family);
     let ggb;
     try {
-      const project = await checkedFile(result.ggb, "ggb", undefined, current.items);
+      const project = await checkedPreviewProject(result.ggb, current.items, result.stamp);
       ggb = new Blob([project], { type: "application/vnd.geogebra.file" });
     } catch {
       if (control.signal.aborted) return;

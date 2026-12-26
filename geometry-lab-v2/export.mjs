@@ -21,11 +21,17 @@ export function decodeFile(raw, kind, expected) {
 }
 
 // The UI uses this stricter check before creating any downloadable object.
-export async function checkedFile(raw, kind, expected, items = []) {
+export async function checkedFile(raw, kind, expected, items = [], stamp) {
   const bytes = decodeFile(raw, kind, expected);
   if (kind === "png") checkPngChunks(bytes);
-  else await checkProject(bytes, items);
+  else await checkProject(bytes, items, stamp);
   return bytes;
+}
+
+// A browser export must always carry the live applet's definition stamp.
+// The standalone archive tests also inspect older files without an applet.
+export function checkedPreviewProject(raw, items, stamp) {
+  return checkedFile(raw, "ggb", undefined, items, stamp ?? null);
 }
 
 export function constructionFile(api, timeoutMs = 12000) {

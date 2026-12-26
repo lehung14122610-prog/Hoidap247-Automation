@@ -1,5 +1,6 @@
 import { renderPlan, validateRenderRequest } from "./commands.mjs";
 import { constructionFile, fitView, fitSpace } from "./export.mjs";
+import { definitionStamp } from "./file-checks.mjs";
 import { protocol, acceptsHello } from "./origins.mjs";
 
 function start(width, height, space) {
@@ -71,10 +72,12 @@ async function receive(event) {
       await fitView(api, plan.view);
       png = api.getPNGBase64(scale, false, undefined);
     }
-    let ggb = null;
-    try { ggb = await constructionFile(api); }
-    catch { /* PNG stays available when this runtime cannot export a project. */ }
-    channel.postMessage({ png, ggb, version: String(api.getVersion?.() ?? "") });
+    let ggb = null, stamp = null;
+    try {
+      stamp = await definitionStamp(api.getXML());
+      ggb = await constructionFile(api);
+    } catch { /* PNG stays available when the project cannot be verified. */ }
+    channel.postMessage({ png, ggb, stamp, version: String(api.getVersion?.() ?? "") });
   } catch (error) {
     channel.postMessage({ error: error?.message || "GeoGebra không thể kết xuất hình này." });
   } finally {

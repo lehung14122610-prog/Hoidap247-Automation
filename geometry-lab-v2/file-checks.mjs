@@ -148,10 +148,30 @@ function checkPoints(xml, text, items) {
   valid(seen.size === expected.size);
 }
 
+// Compare the definitions in getXML() immediately before export with those
+// in the resulting archive. A curve or radius can change without moving a
+// single point. The two documents come from the same GeoGebra serializer.
+// Keep XML and expressions inside the frame, send only this consistency
+// check. It does not authenticate a compromised renderer or certify imports.
+export async function definitionStamp(text) {
+  valid(typeof text === "string" && text.length <= expandedLimit);
+  const start = /<construction\b[^<>]*>/.exec(text);
+  const end = text.indexOf("</construction>");
+  valid(start && end > start.index + start[0].length);
+  const body = text.slice(start.index + start[0].length, end);
+  // Exclude volatile header, UI and view metadata. Include command operands,
+  // outputs, object types and IDs as well as explicit function expressions.
+  const tags = body.match(/<(?:expression|command|input|output|element)\b[^<>]*>/g);
+  valid(tags?.length > 0);
+  const data = new TextEncoder().encode(JSON.stringify(tags));
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
+  return Array.from(hash, x => x.toString(16).padStart(2, "0")).join("");
+}
+
 // Never insert XML in the editor DOM. GeoGebra emits an empty initialization
 // stub by default. Scripted worksheets and arbitrary attached files are outside
 // the scope of drawings created from this DSL.
-export async function checkProject(bytes, items) {
+export async function checkProject(bytes, items, stamp) {
   try {
     const entries = archiveEntries(bytes);
     for (const [name, entry] of entries) {
@@ -174,6 +194,10 @@ export async function checkProject(bytes, items) {
           : new Set(Array.from(text.matchAll(/<element\b[^>]*\blabel="([^"]+)"/g), m => m[1]));
         valid(labels.size > 0 && items.every(item => labels.has(item.id)));
         checkPoints(xml, text, items);
+        if (stamp !== undefined) {
+          valid(typeof stamp === "string" && /^[a-f0-9]{64}$/.test(stamp));
+          valid(stamp === await definitionStamp(text));
+        }
       }
     }
   } catch {

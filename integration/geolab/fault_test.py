@@ -2,6 +2,7 @@
 import json
 from base64 import b64encode
 from pathlib import Path
+from zipfile import ZipFile
 
 from playwright.sync_api import expect
 
@@ -69,14 +70,25 @@ window.addEventListener("message", event => {
 
 
 def fake_renderer(page, url, mode):
-    assert mode in {"stall", "message", "bad-png", "size", "blank", "protocol", "partial", "reference"}
+    assert mode in {"stall", "message", "bad-png", "size", "blank", "protocol", "partial", "reference", "curve", "stale-curve"}
     page.unroute(url)
     response = REPLY.replace("REPLY_MODE", mode)
-    if mode == "reference":
-        # A real bundled GGB with known coordinates. No source text goes into the fixture script.
-        path = HERE.parents[1] / "geometry-lab-v2/samples/duong-cao.ggb"
+    if mode in {"reference", "curve", "stale-curve"}:
+        # Actual bundled archives with a separate snapshot of the live definitions.
+        name = "duong-cao" if mode == "reference" else "mien-to"
+        path = HERE.parents[1] / "geometry-lab-v2/samples" / (name + ".ggb")
         encoded = b64encode(path.read_bytes()).decode("ascii")
-        response = response.replace('ggb:"YWJj"', 'ggb:"' + encoded + '"')
+        with ZipFile(path) as archive:
+            snapshot = archive.read("geogebra.xml").decode("utf-8")
+        if mode == "stale-curve":
+            assert snapshot.count("f3(x) = x^(2)") == 1
+            snapshot = snapshot.replace("f3(x) = x^(2)", "f3(x) = x^(2) / 2 + 2")
+        stamp = page.evaluate("""async text => {
+            const checks = await import('./file-checks.mjs');
+            return checks.definitionStamp(text);
+        }""", snapshot)
+        assert len(stamp) == 64 and all(c in "0123456789abcdef" for c in stamp)
+        response = response.replace('ggb:"YWJj"', 'ggb:"' + encoded + '",stamp:"' + stamp + '"')
     page.route(url, lambda route: route.fulfill(content_type="text/html", body=response))
 
 
@@ -209,6 +221,24 @@ def verify_faults(open_page, routes, frame):
             expect(page.locator("#warnings")).to_contain_text("Không xác minh được tệp .ggb")
     assert not downloaded and len(routes.assets) == previous
     print("PASS matching native GGB accepted, same IDs with changed height rejected", flush=True)
+    graph = json.loads((HERE.parents[1] / "geometry-lab-v2/samples/mien-to.json").read_text(encoding="utf-8"))
+    for stale in (False, True):
+        if stale:
+            # Both parabolas meet y=4 at exactly (-2,4) and (2,4).
+            graph["objects"][0]["expr"] = "x^2/2+2"
+        fake_renderer(page, url, "stale-curve" if stale else "curve")
+        page.locator("#source").fill(json.dumps(graph))
+        expect(render).to_be_enabled()
+        render.click()
+        expect(page.locator("#review")).to_be_enabled()
+        expect(page.locator("#ggb")).to_be_disabled()
+        page.locator("#review").check()
+        expect(page.locator("#png")).to_be_enabled()
+        assert page.locator("#ggb").is_enabled() == (not stale)
+        if stale:
+            expect(page.locator("#warnings")).to_contain_text("Không xác minh được tệp .ggb")
+    assert not downloaded and len(routes.assets) == previous
+    print("PASS native curve snapshot matches, changed formula with identical points disables GGB", flush=True)
     page.close()
     print("PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB",
           flush=True)
