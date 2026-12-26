@@ -10,8 +10,8 @@
 | Node.js 24.24.0 | 274 đạt trong 275 ca. Một ca dừng vì máy thử không có `extension/popup.js`. Chạy riêng 274 ca còn lại đạt toàn bộ. Thử bổ sung xác nhận đúng hai liên kết HTML được thay, manifest giữ nguyên và ID sai bị chặn. Còn thiếu kiểm tra JS thanh bên trên checkout đầy đủ. |
 | Schema | Cả 82 mẫu gốc và 12 bài mới đạt trên schema đầy đủ và rút gọn. 32 đầu vào viết tay được phân loại theo lỗi cú pháp, cấu trúc và ngữ nghĩa. Chưa đo mô hình AI thật. |
 | Gói thử và Worker | `--geolab-only` sinh popup, manifest MV3 và 44 tệp editor. esbuild 0.25.5 sinh Worker thử 185.029 byte và giao diện 21.965 byte. workerd 2026-12-23 đạt 94 bản dựng, 32 đầu vào giả lập và các kiểm tra quyền, origin, hạn mức. [Nhật ký](integration/geolab/evidence/610d0ad-checks.txt) |
-| Ảnh và GGB | Đang kiểm tra theo nhóm trên ứng viên. Kết quả từ `f05eacd` chỉ giữ làm lịch sử. |
-| Cài đặt MV3 | Cần xác nhận trình duyệt cài gói thực sự và mở được iframe kết xuất ở loopback. |
+| Ảnh và GGB | 94/94 qua xuất PNG và GGB, mở lại đủ 94 GGB. Trang quản trị thử qua thêm 1 hình vuông riêng. [Bằng chứng và lần quá hạn](CHECKPOINT.md). Còn phải kiểm tra khi đổi biểu thức nhưng giữ các giao điểm. |
+| Cài đặt MV3 | [Chromium đầy đủ](integration/geolab/evidence/610d0ad-environment.txt) không thể tạo socket AF_UNIX trong môi trường thử. Chưa xác nhận cài đặt và quyền mở iframe loopback trong MV3. |
 
 ## Cách thử không dùng môi trường thật
 

@@ -4,7 +4,9 @@ Nhánh `integration/geolab-release` trong `lehung14122610-prog/Hoidap247-Automat
 
 - [Kiểm tra ban đầu](integration/geolab/evidence/610d0ad-checks.txt) tại `baf24d6` ghi build riêng, hai schema, workerd cục bộ và 274 ca Node đạt. Một ca khác cần `extension/popup.js` bị thiếu trên máy thử.
 - [Không gian](integration/geolab/evidence/610d0ad-space.txt) đã xuất 25 PNG, tải 25 GGB và mở lại đủ 25 GGB bằng GeoGebra Classic 5.4.936.0. Kiểm tra đối tượng, XYZ và khung 3D. Bài 13 đạt ở 1800 × 1200 trong lần chạy đầu của nhóm. Không gặp quá hạn.
-- Đang thử các nhóm còn lại bằng hồ sơ mới cho từng nhóm. **Chưa cho phép phát hành**. Kết quả các đợt trước chỉ là dữ liệu lịch sử.
+- Đủ **94/94** bài trên `610d0ad` sau một lần chạy lại. [15 cơ bản](integration/geolab/evidence/610d0ad-basic.txt), [18 nâng cao](integration/geolab/evidence/610d0ad-advanced.txt), [24 đồ thị](integration/geolab/evidence/610d0ad-graph.txt), 25 không gian và [12 bài ngoài mẫu](integration/geolab/evidence/610d0ad-extra-clean.txt). Một hình vuông riêng từ quản trị cũng được duyệt, xuất và mở lại.
+- [Lượt đầu](integration/geolab/evidence/610d0ad-extra-first.txt) dừng vì quá 120 giây ở bài 11 ngoài mẫu. [Đo thực tế](integration/geolab/evidence/610d0ad-environment.txt) cho thấy đồng hồ giả của Playwright còn ảnh hưởng cả tab mới. Chạy lại từ đầu trong hồ sơ sạch không bật mô phỏng thời gian, giữ nguyên giới hạn và kích thước. Bản sửa bộ thử sẽ tách hai bước.
+- Chưa cho phép phát hành. Chromium đầy đủ dừng khi tạo socket trước lúc nạp MV3. Phiên bản này còn có thể chấp nhận GGB của đồ thị cũ có cùng tên và tọa độ điểm. Đang thử đối chiếu định nghĩa từ bản đang mở.
 
 ## Đợt 3 ngày 26/12/2026
 
