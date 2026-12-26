@@ -154,7 +154,7 @@ Chọn **Đồ thị và conic** hoặc dán dữ liệu sau.
 }
 ```
 
-- `window` là vùng nhìn mong muốn [xmin, xmax, ymin, ymax], mở rộng một chiều để hai trục cùng tỉ lệ. Mặc định là [-6,6,-4,4]. Bật lưới bằng `grid:true`, ẩn trục bằng `axes:false`. Điểm muốn hiện phải nằm trong khung.
+- `window` là vùng nhìn mong muốn [xmin, xmax, ymin, ymax], mở rộng để hai trục cùng tỉ lệ. Khi tâm điểm sát mép, GeoLab chừa thêm lề hai phía để giữ trọn dấu chấm và nhãn. Mặc định là [-6,6,-4,4]. Bật lưới bằng `grid:true`, ẩn trục bằng `axes:false`. Điểm muốn hiện phải nằm trong khung.
 - `domain` giới hạn đồ thị trên đoạn đóng, `interval` dùng cho một nghiệm hoặc một miền tô. Tối đa 8 hàm và đường tham số tổng cộng mỗi hình. Dùng x, pi, dấu nhân *, lũy thừa nguyên khác 0 từ −12 đến 12, sqrt, abs, sin, cos, tan, exp, ln. Góc trong biểu thức tính bằng radian. Xem [quy ước và ví dụ](GRAPH_PROMPT.md).
 - `expression.mjs` tách biểu thức thành cây cú pháp có giới hạn số nút và độ sâu. Chỉ cây đã kiểm tra đi qua kênh tới applet. Trình dựng kiểm tra lại cây, phát hàm gốc của GeoGebra và lệnh [If](https://geogebra.github.io/docs/manual/en/commands/If/) khi cần giới hạn.
 - `analysis.mjs` kiểm tra khoảng xác định và phép tính đạo hàm trên khoảng. Hiệu hai đa thức tới bậc hai được xét nghiệm trực tiếp. Trường hợp khác cần xác nhận được tính liên tục, dấu đạo hàm và điều kiện hai đầu trước khi chia đôi khoảng. Miền `shade` cần hai hàm liên tục theo đúng thứ tự trên đoạn, sử dụng [IntegralBetween](https://geogebra.github.io/docs/manual/en/commands/IntegralBetween/). Không suy diễn diện tích từ hình. Cận khoảng số thực có thể từ chối cả trường hợp đúng nếu chưa đủ cơ sở.

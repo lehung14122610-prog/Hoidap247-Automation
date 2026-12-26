@@ -1,4 +1,4 @@
-import { requireThat, lengthText } from "./contract.mjs";
+import { requireThat, lengthText, labelMetrics } from "./contract.mjs";
 import { arcShape } from "./plane.mjs";
 import { graphPaths } from "./graph.mjs";
 import { regionView } from "./region.mjs";
@@ -12,9 +12,19 @@ function bounds(scene, width, height) {
     "DIMENSIONS", "Khung hình", "Chiều rộng và chiều cao phải là số nguyên từ 320 đến 2048 px.");
   if (scene.window) {
     const [x0, x1, y0, y1] = scene.window;
-    const scale = Math.min(width / (x1 - x0), height / (y1 - y0));
-    const dx = width / scale / 2, dy = height / scale / 2;
+    const fit = Math.min(width / (x1 - x0), height / (y1 - y0));
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    // Validate the original window first. A point on its border needs room
+    // for its dot, and GeoGebra moves numbered ticks inward near an edge.
+    let inset = 0;
+    for (const o of scene.objects) if (o.p && !o.hidden) {
+      const margin = Math.min(width / 2 - Math.abs(o.p[0] - cx) * fit,
+        height / 2 - Math.abs(o.p[1] - cy) * fit);
+      requireThat(margin >= -1e-7, "VIEW", o.id, "Điểm ngoài khung. Hãy mở rộng window hoặc ẩn điểm phụ.");
+      if (margin < 7) inset = scene.axes ? 42 : 10;
+    }
+    const scale = fit * (1 - 2 * inset / Math.min(width, height));
+    const dx = width / scale / 2, dy = height / scale / 2;
     return { xmin: cx - dx, xmax: cx + dx, ymin: cy - dy, ymax: cy + dy, w: width, h: height, scale };
   }
   const anchors = [];
@@ -201,7 +211,8 @@ export function placeLabels(scene, view, shapes, warnings, lengths = [], coordin
     const [x, y] = pixels(view, [0, 0]);
     // GeoGebra chooses its own tick spacing. Leave space on the numbered
     // side of each axis rather than guessing which ticks it will select.
-    ticks.push([x - 37, 0, x, view.h], [0, y, view.w, y + 23]);
+    if (x >= 0 && x <= view.w) ticks.push([x - 37, 0, x < 37 ? x + 37 : x, view.h]);
+    if (y >= 0 && y <= view.h) ticks.push([0, y > view.h - 26 ? y - 26 : y, view.w, y + 26]);
   }
   const reserved = shapes.filter(s => s.measure).map(({ measure }) => {
     const [x, y] = pixels(view, measure.at), width = String(measure.value).length * 5.5 + 8;
@@ -243,30 +254,46 @@ export function placeLabels(scene, view, shapes, warnings, lengths = [], coordin
     const { id, p } = points[i];
     const close = points.slice(0, i).find(q => distance(p, q.p) < 9);
     if (close) warnings.add("Hai điểm " + id + " và " + close.id + " ở sát hoặc trùng nhau.");
-    const halfW = 4 + [...id].reduce((n, c) => n + (/[MW]/.test(c) ? 9 : /[A-Z]/.test(c) ? 7.3 : 5.5), 0);
-    const halfH = 12;
+    const { halfW, halfH } = labelMetrics(id, view.w);
     const toward = Math.atan2(p[1] - view.h / 2, p[0] - view.w / 2);
     let best = null;
+    function consider(cx, cy, angle, radius) {
+      const rect = [cx - halfW, cy - halfH, cx + halfW, cy + halfH];
+      const margin = expand(rect, 5);
+      if (margin[0] < 0 || margin[1] < 0 || margin[2] > view.w || margin[3] > view.h) return;
+      const blocked = labels.some(l => overlap(margin, l.rect)) || points.some(q => contains(margin, q.p)) ||
+        reserved.some(r => overlap(margin, r));
+      const touches = ink.some(o => hit(o, expand(rect, 3)));
+      const score = radius + 9 * (1 - Math.cos(angle - toward)) +
+        (touches ? 180 : 0) + (blocked ? 2000 : 0) + (ticks.some(r => overlap(expand(rect, 3), r)) ? 90 : 0);
+      if (!best || score < best.score) {
+        best = { id, at: world(view, [cx, cy]), rect, score, blocked, clipped: false, touches, radius };
+      }
+    }
     for (const radius of [23, 29, 38, 51, 68, 88, 114]) {
       for (let k = 0; k < 24; k++) {
         const angle = k * Math.PI / 12;
-        const cx = p[0] + Math.cos(angle) * radius, cy = p[1] + Math.sin(angle) * radius;
-        const rect = [cx - halfW, cy - halfH, cx + halfW, cy + halfH];
-        const margin = expand(rect, 5);
-        const clipped = margin[0] < 0 || margin[1] < 0 || margin[2] > view.w || margin[3] > view.h;
-        const blocked = labels.some(l => overlap(margin, l.rect)) || points.some(q => contains(margin, q.p)) ||
-          reserved.some(r => overlap(margin, r));
-        const touches = ink.some(o => hit(o, expand(rect, 3)));
-        const score = radius + 9 * (1 - Math.cos(angle - toward)) +
-          (touches ? 180 : 0) + (blocked ? 2000 : 0) + (clipped ? 10000 : 0) +
-          (ticks.some(r => overlap(rect, r)) ? 65 : 0);
-        if (!best || score < best.score) {
-          best = { id, at: world(view, [cx, cy]), rect, score, blocked, clipped, touches, radius };
+        consider(p[0] + Math.cos(angle) * radius, p[1] + Math.sin(angle) * radius, angle, radius);
+      }
+      if (best && best.score < radius + 6) break;
+    }
+    // A long identifier can be wider than the entire radial search at a
+    // corner. Anchor its nearest edge inside the frame, without moving the
+    // point or changing the graph's explicit coordinate window.
+    if (!best || best.blocked || best.touches || best.radius >= 68 || ticks.some(r => overlap(expand(best.rect, 3), r))) {
+      const bound = (v, half, span) => Math.max(half + 6, Math.min(span - half - 6, v));
+      for (const dy of [0, -23, 23, -38, 38, -44, 44, -55, 55, -78, 78, -102, 102]) {
+        for (const dx of [0, -halfW - 11, halfW + 11, -halfW - 21, halfW + 21, -halfW - 27, halfW + 27, -halfW - 45, halfW + 45, -48, 48]) {
+          const x = bound(p[0] + dx, halfW, view.w);
+          const y = bound(p[1] + dy, halfH, view.h);
+          consider(x, y, Math.atan2(y - p[1], x - p[0]), Math.hypot(x - p[0], y - p[1]));
         }
       }
-      if (best.score < radius + 6) break;
     }
-    if (best.blocked || best.clipped || best.touches || best.radius >= 68) {
+    requireThat(best, "VIEW", id, "Nhãn không vừa khung. Hãy rút ngắn tên hoặc tăng kích thước khung.");
+    const [l, t, r, b] = best.rect;
+    const gap = Math.hypot(Math.max(l - p[0], p[0] - r, 0), Math.max(t - p[1], p[1] - b, 0));
+    if (best.blocked || best.touches || gap >= 52 || ticks.some(r => overlap(expand(best.rect, 3), r))) {
       warnings.add("Kiểm tra vị trí nhãn " + id + ". Có thể cần ẩn bớt điểm phụ hoặc đổi khung hình.");
     }
     labels.push(best);
@@ -275,7 +302,7 @@ export function placeLabels(scene, view, shapes, warnings, lengths = [], coordin
   // nearby offset clear of ticks, other curves, point labels and the frame.
   const plots = shapes.filter(s => s.type === "function" || s.type === "piecewise" || s.type === "parametric");
   if (plots.length > 1) for (const plot of plots) {
-    const w = plot.id.length * 6.5 + 6;
+    const w = Math.max(12.5, labelMetrics(plot.id, view.w).halfW);
     let best;
     for (const path of plot.paths) {
       const stride = Math.max(1, Math.ceil(path.length / 50));
@@ -311,13 +338,6 @@ export function layout(scene, { width = 900, height = 600 } = {}) {
       o.paths = graphPaths(o, view);
       const rect = [view.xmin, view.ymin, view.xmax, view.ymax];
       requireThat(hit(o, rect), "DOMAIN", o.id, "Không thấy đồ thị trong khung. Kiểm tra biểu thức và window.");
-    }
-  }
-  if (scene.window) {
-    for (const o of scene.objects) if (o.p && !o.hidden) {
-      const [x, y] = pixels(view, o.p);
-      requireThat(x >= 0 && x <= view.w && y >= 0 && y <= view.h, "VIEW", o.id,
-        "Điểm ngoài khung. Hãy mở rộng window hoặc ẩn điểm phụ.");
     }
   }
   shapes.push(...markStrokes(scene, view, warnings));

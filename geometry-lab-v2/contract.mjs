@@ -124,6 +124,14 @@ export function lengthText(value, unit) {
   return String(value).replace(".", ",") + (unit ? " " + unit : "");
 }
 
+// The input has no font option. Derive the same conservative type metrics
+// for the planner, Canvas draft and native text on very narrow frames.
+export function labelMetrics(id, width) {
+  const half = [...id].reduce((n, c) => n + (/[MW]/.test(c) ? 9 : /[A-Z]/.test(c) ? 7.3 : 5.5), 0);
+  const font = (half + 4) * 2 > width * 0.75 ? 16 : 20;
+  return { halfW: 4 + half * font / 20, halfH: Math.ceil(12 * font / 20), font };
+}
+
 export function checkLengths(marks) {
   const segments = new Set(), units = new Set();
   for (const mark of marks) if (mark.type === "length") {

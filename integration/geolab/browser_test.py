@@ -57,6 +57,12 @@ class OfflineRoutes:
 def open_editor(context, base):
     popup = context.new_page()
     popup.goto(base + "popup.html", timeout=15000)
+    if base.startswith("chrome-extension://"):
+        identity = popup.evaluate("""async () => ({
+            id: chrome.runtime.id, installed: chrome.runtime.getManifest().manifest_version,
+            popup: await chrome.action.getPopup({})
+        })""")
+        assert identity == {"id": urlsplit(base).hostname, "installed": 3, "popup": base + "popup.html"}
     link = popup.locator("#manualGeometryDrawBtn")
     expect(link).to_have_attribute("href", "geolab/index.html")
     with context.expect_page(timeout=10000) as opened:
@@ -140,9 +146,15 @@ def run(args, work):
                 suite.test_reopen(page, origin, path, count, group)
                 page.close()
                 assert routes.assets and not routes.denied, routes.denied
+            if args.extra:
+                from extra_test import verify_extra
+                folder = args.evidence.resolve() if args.evidence else work / "extra"
+                if folder.is_relative_to(ROOT) or folder.exists():
+                    raise ValueError("Choose a fresh evidence directory outside the checkout")
+                verify_extra(context, open_editor(context, base), suite, ROOT, FRAME, folder)
             if args.site:
                 from site_test import verify_site
-                verify_site(context, work, ROOT, suite, origin, args.group != "draft")
+                verify_site(context, work, ROOT, suite, origin, args.group != "draft" or args.extra)
             assert not routes.denied, routes.denied
             assert not errors, errors
             print("PASS no external access, cache hits", len(routes.assets), flush=True)
@@ -154,11 +166,15 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--browser", required=True, type=Path, help="Path to a local Chromium binary")
     cli.add_argument("--mirror", action="store_true", help="HTTP fixture for headless-shell, not an MV3 test")
+    cli.add_argument("--extra", action="store_true", help="Render 12 drawings outside the catalog")
+    cli.add_argument("--evidence", type=Path, help="New external directory for --extra fixture PNG and GGB files only")
     cli.add_argument("--site", action="store_true", help="Also exercise the synthetic staff panel and Worker")
     cli.add_argument("--cache", type=Path, help="Offline URL-hash cache of licensed GeoGebra app assets")
     cli.add_argument("--group", choices=["draft", "all", *GROUPS], default="draft")
     args = cli.parse_args()
-    if args.group != "draft" and not args.cache:
+    if args.evidence and not args.extra:
+        cli.error("--evidence requires --extra")
+    if (args.group != "draft" or args.extra) and not args.cache:
         cli.error("Export tests require an existing --cache. No network fallback.")
     with TemporaryDirectory(prefix="geolab-run-") as temp:
         run(args, Path(temp))

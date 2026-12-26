@@ -1,6 +1,6 @@
 // Deliberately small output alphabet. Neither JSON object IDs nor untrusted
 // command strings are ever used as GeoGebra variable names.
-import { requireThat, lengthText } from "./contract.mjs";
+import { requireThat, lengthText, labelMetrics } from "./contract.mjs";
 import { formula, parameterFormula, plotColors, valueAt, piecewiseValue } from "./expression.mjs";
 
 function safe(ok) {
@@ -335,7 +335,10 @@ export async function renderPlan(api, plan, { pixelRatio = 1 } = {}) {
         api.setPointSize(id, (item.endpoint ? 5 : 3) * ratio);
         if(item.endpoint)api.setPointStyle(id,item.open?2:0);
       }
-      else if (type === "text") api.setFont?.(id, 20 * ratio, false, true, true);
+      else if (type === "text") {
+        const size = item.label === undefined ? 20 : labelMetrics(item.label, view.w).font;
+        api.setFont?.(id, size * ratio, false, true, true);
+      }
       else {
         api.setLineThickness(id, ratio * (item.aux ? 2 : item.mark || space ? 3 : 4));
         if (item.aux) api.setLineStyle?.(id, 1);

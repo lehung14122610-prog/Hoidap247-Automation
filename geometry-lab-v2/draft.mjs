@@ -1,4 +1,4 @@
-import { lengthText } from "./contract.mjs";
+import { labelMetrics, lengthText } from "./contract.mjs";
 
 // Describe only predicates the solver actually verified. Do not infer new givens.
 export function describeChecks(plan) {
@@ -146,9 +146,11 @@ export function draft(canvas, plan) {
   ctx.textAlign = "center";
   for (const label of plan.labels) {
     ctx.fillStyle = label.color === undefined ? ink : "rgb(" + plotColors[label.color].join(",") + ")";
+    ctx.font = 'italic ' + labelMetrics(label.id, v.w).font + 'px "Times New Roman", serif';
     ctx.fillText(label.id, ...px(label.at));
   }
   ctx.fillStyle = ink;
+  ctx.font = 'italic 21px "Times New Roman", serif';
   for (const label of plan.lengths) ctx.fillText(lengthText(label.distance, label.unit), ...px(label.at));
   for (const s of plan.shapes) if (s.measure) ctx.fillText(s.measure.value + "°", ...px(s.measure.at));
 }
