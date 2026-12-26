@@ -135,6 +135,9 @@ def run(args, work):
             missing_frame(page)
             assert not routes.assets and not routes.denied
             page.close()
+            if args.faults:
+                from fault_test import verify_faults
+                verify_faults(lambda: open_editor(context, base), routes, FRAME)
             groups = GROUPS if args.group == "all" else ([] if args.group == "draft" else [args.group])
             for group in groups:
                 page = open_editor(context, base)
@@ -166,6 +169,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--browser", required=True, type=Path, help="Path to a local Chromium binary")
     cli.add_argument("--mirror", action="store_true", help="HTTP fixture for headless-shell, not an MV3 test")
+    cli.add_argument("--faults", action="store_true", help="Simulate offline CDN, deadlines and invalid renderer replies")
     cli.add_argument("--extra", action="store_true", help="Render 12 drawings outside the catalog")
     cli.add_argument("--evidence", type=Path, help="New external directory for --extra fixture PNG and GGB files only")
     cli.add_argument("--site", action="store_true", help="Also exercise the synthetic staff panel and Worker")

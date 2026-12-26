@@ -171,6 +171,28 @@ function requestImage(current, scale, signal) {
   });
 }
 
+// Dimension and checksum checks cannot detect an empty canvas. Composite
+// against the white preview so transparent or nearly invisible pixels do
+// not count. A single visible point is sufficient for a minimal diagram.
+function requireInk(image, family) {
+  const buffer = document.createElement("canvas");
+  buffer.width = image.naturalWidth;
+  buffer.height = image.naturalHeight;
+  const ctx = buffer.getContext("2d", { alpha: false });
+  if (!ctx) throw new Error("Không thể kiểm tra ảnh PNG.");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, buffer.width, buffer.height);
+  ctx.drawImage(image, 0, 0);
+  const data = ctx.getImageData(0, 0, buffer.width, buffer.height).data;
+  let ink = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (Math.min(data[i], data[i + 1], data[i + 2]) < 235 && ++ink >= 12) return;
+  }
+  throw new Error(family === "space"
+    ? "GeoGebra 3D trả ảnh trống. Kiểm tra WebGL và thử lại."
+    : "GeoGebra trả ảnh trống. Kiểm tra khung nhìn và thử lại.");
+}
+
 async function render() {
   refresh();
   if (!plan) return;
@@ -191,20 +213,7 @@ async function render() {
     image.src = url;
     await image.decode();
     if (control.signal.aborted) return;
-    // Detect an unpainted WebGL canvas independently of PNG metadata.
-    if (current.family === "space") {
-      const buffer = document.createElement("canvas");
-      buffer.width = image.naturalWidth;
-      buffer.height = image.naturalHeight;
-      const ctx = buffer.getContext("2d");
-      ctx.drawImage(image, 0, 0);
-      const data = ctx.getImageData(0, 0, buffer.width, buffer.height).data;
-      let ink = 0;
-      for (let i = 0; i < data.length && ink < 12; i += 4) {
-        if (data[i + 3] && Math.min(data[i], data[i + 1], data[i + 2]) < 235) ink++;
-      }
-      if (ink < 12) throw new Error("GeoGebra 3D trả ảnh trống. Kiểm tra WebGL và thử lại.");
-    }
+    requireInk(image, current.family);
     let ggb;
     try {
       const project = await checkedFile(result.ggb, "ggb", undefined, current.items);
