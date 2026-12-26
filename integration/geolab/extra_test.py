@@ -3,6 +3,7 @@ from base64 import b64encode
 import json
 import re
 import subprocess
+from time import monotonic
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -97,6 +98,7 @@ def verify_extra(context, page, suite, root, frame, folder):
         page.locator("#source").fill(json.dumps(fixture["spec"], ensure_ascii=False))
         expect(page.locator("#render")).to_be_enabled()
         expect(page.locator("#review")).to_be_disabled()
+        started = monotonic()
         page.locator("#render").click()
         expect(page.locator("#loading")).to_be_hidden(timeout=125000)
         assert page.locator("#review").is_enabled(), (name, page.locator("#feedback").inner_text())
@@ -115,7 +117,7 @@ def verify_extra(context, page, suite, root, frame, folder):
         if name == "edge-label":
             check_edge_image(png, ggb)
         jobs[space].append((fixture, ggb))
-        print("PASS unseen export", name, version, physical, flush=True)
+        print("PASS unseen export", name, version, physical, f"{monotonic()-started:.2f}s", flush=True)
     page.close()
     for space, batch in jobs.items():
         reopen(context, frame, batch, space)

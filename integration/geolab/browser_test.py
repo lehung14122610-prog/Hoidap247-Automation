@@ -110,6 +110,29 @@ def staging(package):
         process.wait(timeout=10)
 
 
+def phases(options):
+    # Playwright's simulated clock affects the whole browser context, including
+    # future pages and the applet's WebGL animation timers. Keep it out of all
+    # real render runs. A fresh profile also releases each group's GPU contexts.
+    groups = list(GROUPS) if options.group == "all" else (
+        [] if options.group == "draft" else [options.group])
+    jobs = [(group, False) for group in groups]
+    if options.extra:
+        jobs.append(("draft", True))
+    if not jobs and not options.faults:
+        jobs.append(("draft", False))
+
+    def phase(group, extra, site, faults):
+        return argparse.Namespace(**{**vars(options), "group": group, "extra": extra,
+                                     "site": site, "faults": faults,
+                                     "evidence": options.evidence if extra else None})
+
+    for i, (group, extra) in enumerate(jobs):
+        yield phase(group, extra, options.site and i == len(jobs) - 1, False)
+    if options.faults:
+        yield phase("draft", False, options.site, True)
+
+
 def run(args, work):
     package = work / "extension"
     subprocess.run(["node", "extension/build.js", "--geolab-only", str(package)], cwd=ROOT, check=True)
@@ -138,7 +161,7 @@ def run(args, work):
             if args.faults:
                 from fault_test import verify_faults
                 verify_faults(lambda: open_editor(context, base), routes, FRAME)
-            groups = GROUPS if args.group == "all" else ([] if args.group == "draft" else [args.group])
+            groups = [] if args.group == "draft" else [args.group]
             for group in groups:
                 page = open_editor(context, base)
                 path = work / group
@@ -183,5 +206,8 @@ if __name__ == "__main__":
         cli.error("--evidence requires --extra")
     if (args.group != "draft" or args.extra) and not args.cache:
         cli.error("Export tests require an existing --cache. No network fallback.")
-    with TemporaryDirectory(prefix="geolab-run-") as temp:
-        run(args, Path(temp))
+    for job in phases(args):
+        name = "faults" if job.faults else "extra" if job.extra else job.group
+        print("PROFILE", name, "site" if job.site else "editor", flush=True)
+        with TemporaryDirectory(prefix="geolab-run-") as temp:
+            run(job, Path(temp))
