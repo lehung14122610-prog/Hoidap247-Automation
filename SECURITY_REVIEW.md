@@ -25,6 +25,17 @@
 
 Bản build thử chỉ đưa mô-đun thủ công và router vào cây tạm. Các dịch vụ xác thực, tài khoản, báo cáo, lưu trữ và AI dùng stub. `workerd test` chặn kết nối ra ngoài, không mở socket phục vụ. Chỉ dùng esbuild và workerd từ nguồn đã kiểm tra, không phát hành output có vai trò thử. Thử nghiệm xác minh gói thủ công chạy trên runtime Cloudflare cục bộ. Toàn bộ Worker sản xuất, Firebase và các ràng buộc hạ tầng thật chưa được thử.
 
+## Đối chiếu tĩnh ngoài luồng vẽ
+
+Đã kiểm tra có chọn lọc trên `78e2589`. Không gọi API thật, đọc dữ liệu người dùng hay thay đổi dịch vụ bên ngoài.
+
+| Nguồn | Nhận xét và việc cần xác minh |
+| --- | --- |
+| `server/src/lib/http.js` | CORS chung vẫn phản chiếu nhiều origin và có thể trả `Access-Control-Allow-Credentials` trên tuyến khác. Tuyến GeoLab có bộ lọc riêng áp dụng cả lỗi. Cần kiểm kê ứng dụng và cách cấp token trước khi thay chính sách chung. Chưa chứng minh có rò rỉ dữ liệu. |
+| `website/Manage/firestore-rules.txt` | Tệp trong kho cho phép đọc công khai `config/main`, `feedbacks` và `daily_questions` tại dòng 27, 40 và 84. Chỉ để dữ liệu công khai trong các tài liệu đó. Kiểm tra quy tắc thực tế trên emulator với dữ liệu giả trước phát hành. Chưa xác nhận bộ quy tắc đang vận hành. |
+| Phụ thuộc và quyền | 172 mục có URL trong `extension/package-lock.json` dùng HTTPS của npm và có SHA-512. Không mục nào đánh dấu `hasInstallScript`. Manifest đầy đủ có 6 khai báo host, không có `<all_urls>` trong trường đó. Kết quả không chứng nhận các gói an toàn. |
+| Worker | `server/package.json` dùng `wrangler ^3.100.0`, không có `server/package-lock.json` trong cây đã kiểm. `wrangler.toml` và fixture cùng ngày tương thích và cờ Node. Trước build chính thức cần khóa phiên bản, rà phụ thuộc và kiểm tra bindings. Không chạy `npm audit` qua mạng hoặc triển khai. |
+
 ## Điều kiện trước khi dùng ngoài thử nghiệm
 
 - Khi trang quản trị nằm ở origin khác Worker, xác nhận origin HTTPS thật có trong `WEB_ORIGINS`. Có thể cấu hình riêng `GEOLAB_ADMIN_ORIGINS` bằng danh sách origin phân cách bằng dấu phẩy. Giá trị này thay danh sách mặc định, không hỗ trợ wildcard. Dùng Bearer rõ ràng, không dựa vào cookie. Lệnh không kèm Origin vẫn phải được phân quyền.

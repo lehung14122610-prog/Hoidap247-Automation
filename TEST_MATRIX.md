@@ -1,21 +1,34 @@
 # GeoLab v2 · Ma trận kiểm thử
 
-Ngày 26/12/2026, nhánh `integration/geolab-release`. Các bài thử chỉ dùng dữ liệu giả, loopback và bản applet GeoGebra Classic 5.4.936.0 từ bộ đệm thử nghiệm. Không dùng tài khoản, nhà cung cấp AI hay dịch vụ sản xuất. [Checkpoint](CHECKPOINT.md) có danh sách commit và cách mở giao diện.
+**Ngày 27/12/2026 (ICT)** · [Ứng viên 78e2589](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88) · [Nghiệm thu](RELEASE_REPORT.md) · [Bảo mật](SECURITY_REVIEW.md). Mọi số liệu bên dưới áp dụng cho cùng mã ứng viên trừ mục lịch sử. Chỉ dùng định danh giả, loopback và bộ đệm thử nghiệm. Không đăng nhập dịch vụ thật, triển khai hay gọi nhà cung cấp AI.
 
-## Kết quả theo đường đi
+## Kết quả chạy qua giao diện
 
-| Thành phần | Cách thử | Kết quả và giới hạn |
-| --- | --- | --- |
-| Compiler, kế hoạch vẽ và Worker | Node.js 24, `node --test` | 273/273 đạt ở `b7d6576`, gồm 203 ca gốc. Không bỏ qua ca nào. |
-| Schema | `jsonschema.Draft202012Validator` độc lập với JS | 82 mẫu gốc + 12 bài mới hợp lệ theo cả hai schema. Thử thêm phiên bản sai, loại lạ, trường thừa và lẫn yêu cầu bổ sung với bản dựng. |
-| Đầu vào giả lập | [32 tình huống](integration/geolab/weak-inputs.json) | 4 lỗi đọc JSON thô gồm cả khóa trùng và Markdown, 10 sai schema, 18 đúng cấu trúc. Trình biên tập nhận 4 trường hợp, Worker nhận 3 vì chỉ cho JSON thô. Đây là dữ liệu viết tay, chưa đo model thật. |
-| Quyền và lỗi HTTP | `worker.fetch` qua router và handler thật, giả lập `requireLevel` và dịch vụ ngoài | Thiếu phiên 401, thiếu quyền 403, sai phương thức 405. Contributor và admin được kiểm tra. Kiểm tra UTF-8, giới hạn 40.000 ký tự, 400/413/415/422, AST, `no-store` và phản hồi không lặp lại dữ liệu thô. Chưa chạy xác thực Firebase hay Wrangler thật. |
-| Build | `node extension/build.js --geolab-only` | Sinh gói thử có ID riêng, không quyền, không background, không content script, không chứa runtime GeoGebra. Kiểm tra hai liên kết trên bản sao thanh bên. Không chạy quy trình đóng gói sản xuất. |
-| Cài MV3 | Chromium 156.0.8078.79 đầy đủ, hồ sơ thử rỗng | **Bị chặn trước lúc nạp extension** do hệ điều hành từ chối socket AF_UNIX. Headless Shell không nạp được URL `chrome-extension://`. Cần máy hỗ trợ extension để xác nhận `chrome.runtime.id`, `chrome.action.getPopup()` và quyền mở iframe loopback. |
-| Popup và trình biên tập | Headless Shell 156.0.8078.79, Playwright `--mirror` | Từ liên kết popup qua chính tệp đã build trên HTTP loopback. Kiểm tra bản nháp, nhập tệp, hướng dẫn, 5 độ rộng, mất bộ kết xuất, duyệt và hủy duyệt. Không thay thế thử cài MV3. |
-| Danh mục | 15 cơ bản, 18 nâng cao, 24 đồ thị, 25 không gian | Đợt 1 xuất và mở lại 82 GGB. Ở `f05eacd`, đã chạy lại 33 hình phẳng, 24 đồ thị và 25 hình không gian. [Log](integration/geolab/evidence/f05eacd.txt) ghi đầy đủ cả lần quá hạn và lần chạy theo nhóm. |
-| Bài mới | [12 bài](integration/geolab/cases.mjs) gồm 4 hình phẳng, 4 đồ thị, 4 hình 3D | Node kiểm tra 3 khung mỗi bài, tọa độ và va chạm. Trình duyệt xuất 12 PNG + 12 GGB và mở lại trong applet mới. Bài nhãn dài ở gốc trục có kiểm tra vùng chữ trực tiếp trong PNG. |
-| Trang quản trị thử | DOM tối thiểu, `bootstrap.mjs`, `geo-labs.mjs`, `bridge.mjs`, Worker và editor thật | Kiểm tra mở không tự POST, lỗi, phản hồi muộn, tải và mở đúng tệp JSON. Duyệt hình vuông, xuất PNG 900 × 600 và mở lại GGB. Chưa kiểm tra toàn bộ trang quản trị sản xuất. |
+Lệnh `--group all --site --extra --faults` mở các hồ sơ Chromium Headless Shell 156.0.8078.79 tách biệt. Mỗi hồ sơ nạp trang popup và editor từ gói `--geolab-only` qua HTTP loopback. Applet GeoGebra Classic 5.4.936.0 thật chạy trong iframe của máy chủ cục bộ. Các URL tài nguyên chỉ được đáp ứng từ bộ đệm. [Dấu kiểm bộ đệm](integration/geolab/evidence/610d0ad-environment.txt) giữ thông tin 15 tệp dùng cho cả hai lần chạy.
+
+| Nhóm | PNG đã kiểm | GGB đã mở lại | Đối chiếu |
+| --- | ---: | ---: | --- |
+| [Cơ bản](integration/geolab/evidence/78e2589-basic.txt) | 15/15 | 15/15 | Các đối tượng xác định, hai trục cùng tỉ lệ |
+| [Nâng cao](integration/geolab/evidence/78e2589-advanced.txt) | 18/18 | 18/18 | Bao gồm nhãn 3, 4, 5 cm và 6,5 cm |
+| [Đồ thị](integration/geolab/evidence/78e2589-graph.txt) | 24/24 | 24/24 | 47 kiểm tra giá trị và miền xác định, 21 kiểm tra miền nghiệm, 18 kiểm tra tham số, các đầu mút mở |
+| Không gian | Đang thử | Đang thử | Đối tượng, tọa độ XYZ, hình chiếu, mặt và nhãn |
+| Ngoài mẫu | Đang thử | Đang thử | [12 bài](integration/geolab/cases.mjs) gồm 4 phẳng, 4 đồ thị và 4 không gian |
+| Quản trị | Đang thử | Đang thử | Hình vuông 900 × 600, tính riêng |
+
+Mỗi bài phải dựng qua editor, xem trước, đánh dấu duyệt và tải cả hai tệp bằng nút trong UI. Pillow kiểm định dạng, kích thước, độ đục và vùng có nét vẽ của PNG. Bộ kiểm duyệt cấu trúc ZIP, CRC, đối tượng và tọa độ trong GGB. Đối chiếu định nghĩa của applet trước khi cho tải. Sau đó nạp lại GGB bằng `setBase64` vào applet mới cho từng nhóm, kiểm tra sự tồn tại, trạng thái xác định và khả năng vẽ lại. Kết quả này không chứng minh mọi bài tùy ý đều đúng giả thiết hoặc không chồng nhãn.
+
+## Thành phần và giới hạn
+
+| Thành phần | Kết quả của ứng viên |
+| --- | --- |
+| [Node.js 24.24.0](integration/geolab/evidence/78e2589-checks.txt) | **276 ca đạt trong 277 ca**. Một ca dừng tại `integration/geolab/extension.test.mjs:100` do thiếu `extension/popup.js` trong tập tệp được phép khôi phục. Lượt chạy đủ trả mã 1. Lọc đúng một ca đó trước khi đăng ký cho kết quả 276/276. Kiểm tra riêng hai liên kết, manifest, từ chối ID sai đạt. Còn thiếu xác nhận mã JS của thanh bên không gọi trình dựng cũ. |
+| JSON Schema Draft 2020-12 | 82 mẫu + 12 bài hợp lệ theo cả hai schema, kiểm tra độc lập với JS. Thử sai phiên bản, loại lạ, trường thừa và trộn yêu cầu làm rõ với bản dựng. |
+| [32 đầu vào viết tay](integration/geolab/weak-inputs.json) | 4 trường hợp bị chặn khi đọc JSON thô, 10 sai schema, 18 yêu cầu kiểm tra ngữ nghĩa. Editor nhận 4, Worker nhận 3 vì chỉ cho JSON thô. Chưa đo mô hình AI thật. |
+| [Quyền](integration/geolab/evidence/78e2589-roles.txt) | 2/2 kiểm thử vai trò từ phần RBAC của `server/test/core.test.js` chạy riêng trên mô-đun thật và danh tính giả. Chưa chạy toàn bộ các test của máy chủ. |
+| HTTP | Dùng router và handler thật. Thử 401/403/405, JSON UTF-8, giới hạn 40.000 ký tự, 400/413/415/422/429, AST, nguồn truy cập, `no-store` và không trả dữ liệu gốc. `requireLevel` của fixture dùng quyền giả. |
+| [Build riêng](integration/geolab/evidence/78e2589-checks.txt) | Popup, 44 tệp editor, ID thử riêng. Không background, quyền host, content script hoặc thư viện GeoGebra trong gói. Thử nhập tệp, bản nháp, hướng dẫn, năm độ rộng, thiếu renderer và hủy duyệt. |
+| Cài MV3 | **Bị chặn** trên Chromium 156.0.8078.79 đầy đủ. Hồ sơ mới với sandbox bật dừng tại `process_singleton_posix.cc:297` vì hệ điều hành từ chối socket AF_UNIX. Chưa xác nhận `chrome.runtime.id`, `chrome.action.getPopup()`, popup thật hoặc quyền mở iframe loopback. Giữ nguyên bảo vệ Chrome. |
+| Tích hợp quản trị | Dùng DOM tối thiểu với `bootstrap.mjs`, `geo-labs.mjs`, `bridge.mjs`, gói Worker và editor. Chưa mở toàn bộ trang thật, xác thực Firebase hay thử build sản xuất. |
 
 ## Build thử trang quản trị và Worker
 
@@ -25,13 +38,17 @@ Dùng esbuild 0.25.5, workerd 2026-12-23, ngày tương thích 2026-01-01 và c�
 node integration/geolab/bundle-fixture.mjs "$ESBUILD" "$WORKERD"
 ```
 
-Kết quả thực tế ở `1072294` là gói Worker 185.029 byte, UI 21.965 byte. `workerd test` chạy 94 mẫu, 32 đầu vào viết tay, quyền, origin và giới hạn. Gói site dùng một mô-đun JS sau khi đóng gói. CLI từng bị vòng import dẫn đến thoát mã 13, đã tách phần nạp fixture. Playwright kiểm tra trực tiếp các yêu cầu tải mô-đun. Trình duyệt gọi gói Worker trong Node với danh tính giả, bài kiểm tra trực tiếp workerd chạy riêng. Không gọi tài khoản Firebase, tài nguyên Cloudflare hay AI thật.
+Kết quả thực tế ở `78e2589` là gói Worker 185.029 byte, UI 21.965 byte. `workerd test` chạy 94 mẫu, 32 đầu vào viết tay, quyền, origin và giới hạn. Gói site dùng một mô-đun JS sau khi đóng gói. CLI từng bị vòng import dẫn đến thoát mã 13, đã tách phần nạp fixture. Playwright kiểm tra trực tiếp các yêu cầu tải mô-đun. Trình duyệt gọi gói Worker trong Node với danh tính giả, bài kiểm tra trực tiếp workerd chạy riêng. Không gọi tài khoản Firebase, tài nguyên Cloudflare hay AI thật.
 
 ## Chính sách riêng của tuyến kiểm tra
 
 [Kiểm thử HTTP qua Worker](integration/geolab/http-policy.test.mjs) dùng tên miền `.invalid`, không đăng nhập thật. Kiểm tra chính xác nguồn, cổng, phương thức, header, đường dẫn có dấu gạch lặp, CORS trên lỗi và quyền contributor. Mô phỏng hết hạn cửa sổ 60 giây, tài khoản độc lập, bảng đầy, giới hạn khi nhập sai và mã 429. Xem [điều kiện nghiệm thu](SECURITY_REVIEW.md).
 
-## Lỗi đã tái hiện
+## Các lỗi đã tái hiện và mốc lịch sử
+
+- Trên `610d0ad`, lần chạy đầu nhóm ngoài mẫu [dừng ở bài 11](integration/geolab/evidence/610d0ad-extra-first.txt) khi quá 120 giây. [Chạy mới trọn nhóm](integration/geolab/evidence/610d0ad-extra-clean.txt) không bật mô phỏng thời gian cho 12/12. [Thử hai tab trống](integration/geolab/evidence/610d0ad-environment.txt) chứng minh đồng hồ giả tiếp tục tác động đến tab mới trong cùng context. Chưa xác định đây là nguyên nhân duy nhất. `e361577` tách hẳn hồ sơ, không kéo dài thời hạn hay bỏ bài.
+- Tệp cũ có thể giữ đủ ID và tọa độ dù công thức đã đổi. `59ac770` so khớp các thẻ định nghĩa của applet với bản xuất. Hai parabol `x²` và `x²/2 + 2` cùng giao `y = 4` tại `(-2, 4)` và `(2, 4)` là ca hồi quy trong giao diện.
+- `78e2589` yêu cầu đúng giá trị boolean `true` khi xác minh email chủ sở hữu. Cần thử tài khoản thật trong staging trước khi áp dụng rộng.
 
 - Khi thay chiều cao tam giác từ 4 thành 9, danh sách nhãn không đổi. Đã thêm đối chiếu tọa độ từng điểm 2D/3D, kể cả điểm phụ. Thử cả trên 10 tệp GGB gốc và trong giao diện với một tệp tham chiếu cũ.
 
@@ -40,13 +57,13 @@ Kết quả thực tế ở `1072294` là gói Worker 185.029 byte, UI 21.965 by
 
 ## Lặp lại
 
-Dùng Node.js 24, Python 3.12 với Playwright, Pillow, jsonschema. Đặt `CHROMIUM` là đường dẫn tệp thực thi và `GGB_CACHE` là thư mục tài nguyên GeoGebra hợp pháp sẵn có theo định dạng mô tả trong [checkpoint](CHECKPOINT.md). Cần các cổng loopback 4173–4175 trống.
+Dùng Node.js 24, Python 3.12.16 với Playwright 1.62.0, Pillow 13.0.0 và jsonschema 4.26.0. Đặt `CHROMIUM` là đường dẫn tệp thực thi và `GGB_CACHE` là thư mục tài nguyên GeoGebra hợp pháp sẵn có theo định dạng mô tả trong [checkpoint](CHECKPOINT.md). Cần các cổng loopback 4173–4175 trống.
 
 ```sh
 node --test geometry-lab-v2/tests/*.test.mjs server/test/geolab-manual.test.js integration/geolab/*.test.mjs
 python3 geometry-lab-v2/tests/schema_check.py
 python3 integration/geolab/schema_test.py
-python3 integration/geolab/browser_test.py --browser "$CHROMIUM" --mirror --site --extra --faults --group all --cache "$GGB_CACHE"
+python3 integration/geolab/browser_test.py --browser "$CHROMIUM" --cache "$GGB_CACHE" --mirror --group all --site --extra --faults --esbuild "$ESBUILD" --evidence "$NEW_EVIDENCE_DIR"
 ```
 
-Thêm `--esbuild "$ESBUILD"` khi thử cả hai gói staging. Bỏ `--mirror` trên máy hỗ trợ Chromium MV3. Muốn giữ 12 cặp tệp thử mới, thêm `--evidence` với đường dẫn thư mục mới bên ngoài kho. Không tải tài nguyên từ mạng khi thiếu bộ đệm. Không phân phối lại applet hay bộ đệm. Kiểm tra [giấy phép GeoGebra](https://www.geogebra.org/license) trước khi phát hành hoặc sử dụng thương mại.
+Đặt `ESBUILD` và `WORKERD` tới hai tệp thực thi cục bộ phù hợp. Dùng đường dẫn mới ngoài kho cho `NEW_EVIDENCE_DIR` để giữ 12 cặp tệp ngoài mẫu. Trên Chromium đầy đủ hỗ trợ MV3, bỏ `--mirror` và dùng hồ sơ thử riêng. Nếu cần khoanh vùng, chỉ định một nhóm trong `basic`, `advanced`, `graph`, `space`, hoặc `draft --extra`. Không tải tài nguyên từ mạng khi thiếu bộ đệm. Không phân phối lại applet hay bộ đệm. Kiểm tra [giấy phép GeoGebra](https://www.geogebra.org/license) trước khi phát hành hoặc sử dụng thương mại.

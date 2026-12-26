@@ -1,0 +1,48 @@
+GeoLab manual release candidate · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88
+Tree: 82164a4799e4b88235d5cff4cf98e0569495aeb6
+
+Chromium Headless Shell 156.0.8078.79. GeoGebra Classic 5.4.936.0 from offline cache.
+HTTP mirror of --geolab-only, isolated profile per phase. Not an MV3 installation test.
+One invocation. This is the graph phase. Temporary paths omitted.
+Verified 24 PNG/GGB pairs and reopened 24 projects in a new GeoGebra applet.
+
+$ python3 integration/geolab/browser_test.py --browser "$SHELL_BIN" --cache "$GGB_CACHE" --mirror --group all --site --extra --faults --esbuild "$ESBUILD" --evidence "$NEW_EVIDENCE_DIR"
+PROFILE graph editor
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 1 Đường thẳng và hai trục 5.4.936.0 1800x1200
+PASS 2 Parabol và cát tuyến 5.4.936.0 720x720
+PASS 3 Đa thức bậc ba 5.4.936.0 1200x1800
+PASS 4 Phân thức và hai tiệm cận 5.4.936.0 900x600
+PASS 5 Căn bậc hai trên đoạn 5.4.936.0 1440x1440
+PASS 6 Trị tuyệt đối 5.4.936.0 600x900
+PASS 7 Đồ thị sin và cos 5.4.936.0 1800x1200
+PASS 8 Hàm tang 5.4.936.0 720x720
+PASS 9 Hàm mũ và logarit 5.4.936.0 1200x1800
+PASS 10 Miền giữa hai đồ thị 5.4.936.0 900x600
+PASS 11 Tiếp tuyến với đồ thị 5.4.936.0 1440x1440
+PASS 12 Elip và hai tiêu điểm 5.4.936.0 600x900
+PASS 13 Hypebol và giao điểm 5.4.936.0 1800x1200
+PASS 14 Parabol theo tiêu điểm 5.4.936.0 720x720
+PASS 15 Elip nghiêng 5.4.936.0 1200x1800
+PASS 16 Đường tròn trên hệ trục 5.4.936.0 900x600
+PASS 17 Miền tam giác đóng 5.4.936.0 1440x1440
+PASS 18 Nửa mặt phẳng biên mở 5.4.936.0 600x900
+PASS 19 Hệ có biên mở và đóng 5.4.936.0 1800x1200
+PASS 20 Elip tham số 5.4.936.0 720x720
+PASS 21 Đường cycloid 5.4.936.0 1200x1800
+PASS 22 Đường cực hoa thị 5.4.936.0 900x600
+PASS 23 Hàm từng đoạn có bước nhảy 5.4.936.0 1440x1440
+PASS 24 Hàm từng đoạn có khoảng trống 5.4.936.0 600x900
+PASS stale approval discarded after size or data changes
+PASS explicit open endpoints on piecewise graph 23
+PASS explicit open endpoints on piecewise graph 24
+PASS 18 independent parametric coordinate probes on reopened curves
+PASS 21 inside, outside and boundary probes on reopened inequalities
+PASS 47 numeric and domain probes on reopened functions
+PASS 24 .ggb files re-opened with all objects defined and equal scales
+PASS no external access, cache hits 351
