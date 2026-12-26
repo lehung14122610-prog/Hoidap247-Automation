@@ -1,4 +1,22 @@
-# GeoLab v2 · Bàn giao đợt 1 ngày 26/12/2026
+# GeoLab v2 · Bàn giao đợt 2 ngày 26/12/2026
+
+Nhánh thử nghiệm `integration/geolab-release`. Hướng dẫn chạy ở [phần thử nhanh](#thử-nhanh-trong-hồ-sơ-riêng) và [ma trận kiểm thử](TEST_MATRIX.md). Bản này chỉ thay đường dựng hình thủ công. Chưa triển khai, chưa nhập vào `main`.
+
+## Tiến độ đợt 2
+
+| Commit | Kết quả |
+| --- | --- |
+| `653e06a1909a2a75f78c684c0a65c27e7aaa742f` | Lưu kết quả kiểm thử đợt 1 sau khi so khớp 6 commit đầu với GitHub. |
+| `01fb23224044ae6569a3310990f8e429308bf4ab` | Kiểm tra CRC, kích thước, cấu trúc PNG và tệp GGB gốc. Lỗi GGB vẫn cho duyệt PNG hợp lệ. |
+| `33f6bbb52ac4a3b91386cbb9fbbfb401bdf6a5a2` | Sửa vị trí nhãn ở mép khung và số trên trục, thêm 12 bài ngoài danh mục, thử xuất và mở lại tệp thật. |
+| `f96d2161f5f9e019b2661160c37e635a154a6815` | Kiểm tra 32 đầu vào viết tay qua trình biên tập, Worker và bộ kiểm JSON Schema độc lập. |
+
+Đến mốc này, 263/263 kiểm thử Node đạt. Đã đối chiếu schema đầy đủ và rút gọn cho 82 mẫu gốc và 12 bài mới. Trên Chromium đầy đủ 156.0.8078.79, hệ điều hành từ chối tạo socket AF_UNIX khi khởi động hồ sơ mới (`process_singleton_posix.cc:297`, `Operation not permitted`). Chưa xác nhận cài đặt MV3 unpacked. Chromium Headless Shell chạy được các tệp đã đóng gói từ HTTP loopback.
+
+Tiếp theo cần thử ảnh trống và mất mạng, kiểm tra chính sách tách nguồn và chạy lại toàn bộ bộ thử trong cùng một lần. Kết quả của đợt 1 bên dưới là mốc lịch sử.
+
+## Mốc đợt 1
+
 
 **Nhánh** `integration/geolab-release` trong `lehung14122610-prog/Hoidap247-Automation`. Điểm xuất phát là `geometry-lab-v2` tại `149fc17ccdf3dd8929039dd0e76defae12838c2b`. Khi tạo nhánh, bản gốc có 92 tệp GeoLab, 82 mẫu và 203 kiểm thử Node đạt. Không thấy commit mới của Antigravity trên hai nhánh gốc. `main` ở `61913837b426127a09ca913eac454a8332c9c7ec`.
 
