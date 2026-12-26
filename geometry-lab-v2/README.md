@@ -28,6 +28,22 @@ Mở [Geometry Lab trên máy](http://127.0.0.1:4173/). Không cần cài gói n
 4. Bấm **Xem ảnh gốc** để kiểm tra nhãn và ký hiệu. Đối chiếu với đề, đánh dấu đã kiểm tra rồi tải PNG hoặc `.ggb`. Sửa JSON, đổi khung hay độ phân giải sẽ hủy lượt duyệt. Khi mất mạng, vẫn có thể sửa bản nháp và lưu JSON.
 5. Giữ JSON để chỉnh sửa sau này. Tệp `.ggb` lưu một bản dựng với điểm cố định, các cạnh và nhãn, không bảo toàn toàn bộ quan hệ khi kéo thả.
 
+## Mở từ tiện ích hoặc trang quản trị
+
+Bản thử nghiệm MV3 dành riêng cho dựng hình. Từ **gốc kho mã**, dùng Node.js 24 và một đường dẫn đầu ra mới bên ngoài kho. Ví dụ dưới đây dùng thư mục cùng cấp với kho mã.
+
+```sh
+node extension/build.js --geolab-only ../geolab-manual
+node geometry-lab-v2/serve.mjs
+```
+
+1. Trong một hồ sơ Chrome thử nghiệm, mở `chrome://extensions`, bật **Developer mode**, chọn **Load unpacked** và chọn thư mục `geolab-manual`. Không cài tệp ZIP của tiện ích đầy đủ.
+2. Bấm biểu tượng thử nghiệm rồi chọn **GeoLab v2 · Dựng hình thủ công**. Bản thử có ID riêng, chỉ chứa trình biên tập và không cần quyền truy cập trang web. Trong bản đầy đủ, liên kết này nằm ở thanh bên. Mã nguồn thanh bên chưa đóng gói mở bản web trên cổng 4173.
+3. Trình biên tập đã đóng gói có thể kiểm tra bản nháp khi chưa chạy máy chủ. Để xuất bằng GeoGebra, giữ máy chủ cục bộ đang chạy ở cổng mặc định 4173 và 4174. Chỉ dùng bộ kết xuất do bạn vừa khởi chạy. Nếu cổng bị chiếm, dừng lại và kiểm tra tiến trình. Khi Chrome không cho mở khung cục bộ, chọn **Lưu JSON**, mở bản web do chính bạn khởi chạy và chọn **Mở JSON**. Không hạ chính sách bảo mật của trình duyệt.
+4. Trong bảng quản trị, người có quyền cộng tác viên trở lên có thể mở GeoLab hoặc bấm **Kiểm tra JSON**. Chỉ thao tác kiểm tra mới gửi nội dung ô nhập đến Worker qua phiên đăng nhập hiện có. Máy chủ trả số liệu kiểm tra. Khi hợp lệ, chọn **Tải JSON đã kiểm tra** rồi mở tệp đó trong GeoLab. Trang mở GeoLab không kèm thông tin đăng nhập hay nội dung đề trong URL.
+
+**Giấy phép.** Bản tích hợp phục vụ thử nghiệm giáo dục phi thương mại. Gói MV3 không chứa thư viện GeoGebra. Việc sử dụng ứng dụng nhúng vẫn tuân theo [giấy phép GeoGebra](https://www.geogebra.org/license). Cần xác nhận giấy phép phù hợp với GeoGebra trước khi dùng thương mại, kể cả trong gói dịch vụ trả phí. Chưa phê duyệt phát hành công khai hoặc đưa lên cửa hàng tiện ích.
+
 ## Các tệp đã xuất
 
 Mỗi bộ đi từ JSON qua trình duyệt tới GeoGebra. Nhấn liên kết PNG để xem ngay, hoặc tải tệp GGB và mở trong GeoGebra Classic. Thay đổi dữ kiện bằng cách mở JSON trong GeoLab.
@@ -244,8 +260,8 @@ Một giao điểm thì bỏ `choice` hoặc dùng `unique`. Hai nghiệm phải
 
 1. `contract.mjs` phân tích JSON, phát hiện khóa trùng và kiểm tra trường theo từng biến thể. `schema.json` được xuất từ cùng định nghĩa.
 2. `dependencies.mjs` giải quyết tham chiếu dùng chung. `construction.mjs`, `plane.mjs`, `graph.mjs`, `conic.mjs` và `space-model.mjs` kiểm tra dữ kiện trong từng hệ tọa độ. `space-math.mjs` tính hình 3D trước khi `space-layout.mjs` chiếu lên khung. `layout.mjs` giữ cùng tỉ lệ hai trục, thử nhiều vị trí nhãn và tính vạch ký hiệu.
-3. `geometry.mjs` tạo kế hoạch. `prompt-schema.mjs` tách các phép dựng trong bài mẫu thành schema gọn trước khi người học tải về. `commands.mjs` ghép lệnh GeoGebra từ loại đối tượng được hỗ trợ, tọa độ số và tên đã kiểm tra. Không nhận câu lệnh do mô hình viết. `draft.mjs` dựng bản nháp và mô tả điều kiện đã kiểm tra.
-4. `serve.mjs` chỉ lắng nghe tại 127.0.0.1 trên hai cổng liền nhau. Trang biên tập và applet có origin riêng. `app.mjs` chuyển các đối tượng đã biên dịch, nhãn, khung và hệ số xuất tới `applet.mjs` bằng MessageChannel. Nội dung đề, JSON thô và prompt không được gửi qua kênh này.
+3. `manual.mjs` dùng chung cho giao diện và tuyến kiểm tra của Worker. Nó đối chiếu kế hoạch do `geometry.mjs` tạo với dữ liệu đã loại bỏ chuỗi lệnh. `prompt-schema.mjs` tách các phép dựng trong bài mẫu thành schema gọn trước khi người học tải về. `commands.mjs` ghép lệnh GeoGebra từ loại đối tượng được hỗ trợ, tọa độ số và tên đã kiểm tra. Không nhận câu lệnh do mô hình viết. `draft.mjs` dựng bản nháp và mô tả điều kiện đã kiểm tra.
+4. `serve.mjs` chỉ lắng nghe tại 127.0.0.1 trên hai cổng liền nhau. Trang biên tập và applet có origin riêng. `origins.mjs` kiểm tra cửa sổ cha, nguồn gửi và giao thức bắt tay. Cổng 4174 chấp nhận thêm hai ID tiện ích cố định. Các cổng khác chỉ chấp nhận trình biên tập web đi kèm. `app.mjs` chuyển các đối tượng đã biên dịch, nhãn, khung và hệ số xuất tới `applet.mjs` bằng MessageChannel. Nội dung đề, JSON thô và prompt không được gửi qua kênh này.
 5. Applet dùng thư viện từ `https://www.geogebra.org/apps/` khi người dùng yêu cầu. Máy chủ GeoGebra nhận yêu cầu tải tài nguyên như khi truy cập web. Ứng dụng không có chức năng gửi bài, tải hình lên dịch vụ, ghi nhật ký nội dung hoặc gọi API mô hình. Trong phiên kiểm thử chỉ quan sát các yêu cầu GET tới tài nguyên GeoGebra. Cần tin cậy mã từ nhà cung cấp thư viện này.
 6. `export.mjs` đo lại vùng đồ họa thật để bù viền applet, kiểm tra tỉ lệ, kích thước và định dạng trước khi mở khóa duyệt. Nếu GeoGebra lỗi, bản nháp không được dùng thay PNG.
 
