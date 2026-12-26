@@ -64,6 +64,8 @@ def open_editor(context, base):
     page = opened.value
     page.set_default_timeout(10000)
     expect(page).to_have_url(base + "geolab/index.html")
+    page.wait_for_load_state("load")
+    expect(page.locator("#example option")).to_have_count(GROUPS["basic"])
     expect(page.locator("#draft")).to_be_visible()
     assert page.evaluate("window.opener === null")
     if base == EDITOR:
@@ -114,6 +116,7 @@ def run(args, work):
         context = pw.chromium.launch_persistent_context(
             str(work / "isolated"), headless=True, executable_path=str(args.browser.resolve()),
             args=switches, accept_downloads=True, service_workers="block",
+            channel=None if args.mirror else "chromium",
             viewport={"width": 1440, "height": 960},
         )
         errors = []
@@ -137,6 +140,10 @@ def run(args, work):
                 suite.test_reopen(page, origin, path, count, group)
                 page.close()
                 assert routes.assets and not routes.denied, routes.denied
+            if args.site:
+                from site_test import verify_site
+                verify_site(context, work, ROOT, suite, origin, args.group != "draft")
+            assert not routes.denied, routes.denied
             assert not errors, errors
             print("PASS no external access, cache hits", len(routes.assets), flush=True)
         finally:
@@ -147,6 +154,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--browser", required=True, type=Path, help="Path to a local Chromium binary")
     cli.add_argument("--mirror", action="store_true", help="HTTP fixture for headless-shell, not an MV3 test")
+    cli.add_argument("--site", action="store_true", help="Also exercise the synthetic staff panel and Worker")
     cli.add_argument("--cache", type=Path, help="Offline URL-hash cache of licensed GeoGebra app assets")
     cli.add_argument("--group", choices=["draft", "all", *GROUPS], default="draft")
     args = cli.parse_args()

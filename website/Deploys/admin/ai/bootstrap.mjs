@@ -131,16 +131,7 @@ import {
     resetGeometrySystemPrompt,
     saveGeometryDrawConfig
 } from './geometry.mjs';
-import {
-    adjustGeoSandboxZoom,
-    copyGeoSandboxCommands,
-    downloadGeoSandboxPng,
-    loadGeoSandboxPreset,
-    rerenderLastSandboxBlueprint,
-    runGeometrySandboxLocalPreview,
-    runGeometrySandboxTest,
-    switchGeoSandboxInspectorTab
-} from './geo-labs.mjs';
+import { mountManualGeoLab } from './geo-labs.mjs';
 import {
     filterDeployMatrixTable,
     filterIntellavusMatrixTable,
@@ -198,6 +189,7 @@ let started = false;
 function start() {
     if (started || !window.AdminLegacy?.isAuthenticated) return;
     started = true;
+    mountManualGeoLab();
     setupRealtimeAiConfig();
     if (window.AdminLegacy.isAdmin()) autoSyncApiKeysToWorkerKV();
 }
@@ -234,7 +226,6 @@ window.AdminAI = Object.freeze({
     addTierPoolModel,
     addCustomGeminiModel,
     addEncryptedApiKey,
-    adjustGeoSandboxZoom,
     applyAutoRouterConfigToUI,
     applyConfigToUI,
     applyGeometryDrawConfigToUI,
@@ -245,7 +236,6 @@ window.AdminAI = Object.freeze({
     clearAiCallsHistory,
     clearGeometryPromptToDefault,
     copyAiLabOutput,
-    copyGeoSandboxCommands,
     copyRevealedApiKey,
     copyRevealedBeeknoeeApiKey,
     copyRevealedDeployApiKey,
@@ -261,7 +251,6 @@ window.AdminAI = Object.freeze({
     deduplicateIntellavusApiKeys,
     deduplicateOpenRouterApiKeys,
     deleteAiLabPreset,
-    downloadGeoSandboxPng,
     editBeeknoeeKeyBudget,
     editDeployKeyBudget,
     editIntellavusKeyBudget,
@@ -281,7 +270,6 @@ window.AdminAI = Object.freeze({
     copyAiCallDetailSection,
     loadAutoRouterTestSample,
     loadDefaultGeometryPrompt,
-    loadGeoSandboxPreset,
     loadAiMetricsRealtime,
     onAiLabImagesSelected,
     onAutoRouterFormChange,
@@ -304,7 +292,6 @@ window.AdminAI = Object.freeze({
     removeTierPoolModel,
     renderAiCallsTableFromCache,
     renderTierPoolsBuilder,
-    rerenderLastSandboxBlueprint,
     resetActiveSubjectPromptToDefault,
     resetAllDeployCooldowns,
     resetAllIntellavusCooldowns,
@@ -330,8 +317,6 @@ window.AdminAI = Object.freeze({
     revealOpenRouterApiKey,
     rewriteTermsWithAi,
     runAiLabExperiment,
-    runGeometrySandboxLocalPreview,
-    runGeometrySandboxTest,
     saveActiveSubjectPrompt,
     saveAiLabPreset,
     saveAiModelConfig,
@@ -343,7 +328,6 @@ window.AdminAI = Object.freeze({
     stopAiLabExperiment,
     stopMetrics: stopAiMetricsPolling,
     switchAiSubTab,
-    switchGeoSandboxInspectorTab,
     switchMetricsProviderFilter,
     switchPromptSubjectTab,
     syncApiKeysToWorkerManually,
