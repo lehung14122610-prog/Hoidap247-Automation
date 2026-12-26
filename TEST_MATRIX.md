@@ -11,7 +11,7 @@ Lệnh `--group all --site --extra --faults` mở các hồ sơ Chromium Headles
 | [Cơ bản](integration/geolab/evidence/78e2589-basic.txt) | 15/15 | 15/15 | Các đối tượng xác định, hai trục cùng tỉ lệ |
 | [Nâng cao](integration/geolab/evidence/78e2589-advanced.txt) | 18/18 | 18/18 | Bao gồm nhãn 3, 4, 5 cm và 6,5 cm |
 | [Đồ thị](integration/geolab/evidence/78e2589-graph.txt) | 24/24 | 24/24 | 47 kiểm tra giá trị và miền xác định, 21 kiểm tra miền nghiệm, 18 kiểm tra tham số, các đầu mút mở |
-| Không gian | Đang thử | Đang thử | Đối tượng, tọa độ XYZ, hình chiếu, mặt và nhãn |
+| [Không gian](integration/geolab/evidence/78e2589-space.txt) | 25/25 | 25/25 | XYZ, hình chiếu, diện tích hai elip, nhãn, mặt của hai khối đa diện |
 | Ngoài mẫu | Đang thử | Đang thử | [12 bài](integration/geolab/cases.mjs) gồm 4 phẳng, 4 đồ thị và 4 không gian |
 | Quản trị | Đang thử | Đang thử | Hình vuông 900 × 600, tính riêng |
 

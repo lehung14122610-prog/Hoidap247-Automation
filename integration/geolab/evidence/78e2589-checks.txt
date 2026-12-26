@@ -42,6 +42,10 @@ Supplemental stageEditor check used temporary copies of manifest.json and popup.
 Compared both href changes, checked every other byte and rejection of an invalid ID.
 Not included in the suite count.
 
+$ node extension/build.js --geolab-only ../geolab-rc2-rebuild
+PASS 2 independent --geolab-only builds, 47 identical files, 43 byte-identical editor sources plus index.html with CSP
+SHA-256 of compact JSON sorted [relative path, lowercase file SHA-256] pairs: 3f68d77c4db9128d55295d1182f2cca16b70cd2d872c55322c80796e3c7bc2f0
+
 $ python3 integration/geolab/schema_test.py && python3 geometry-lab-v2/tests/schema_check.py
 PASS 12 extra constructions under full and compact schemas
 PASS 32 synthetic inputs: 4 parse rejections, 10 schema rejections, 18 require semantic checks

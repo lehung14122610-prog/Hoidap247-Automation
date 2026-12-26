@@ -6,17 +6,23 @@
 
 | Hạng mục | Kết quả của chính ứng viên |
 | --- | --- |
-| Mã nguồn | 135 blob phục vụ kiểm thử được so khớp GitHub. Đây là tập con phục vụ GeoLab. |
+| Mã nguồn | Đối chiếu nội dung 135 tệp dùng để thử GeoLab với GitHub. Các commit sau mã ứng viên chỉ bổ sung báo cáo và bằng chứng. |
 | Node.js 24.24.0 | 276 đạt trong 277 ca. Một ca dừng vì máy thử không có `extension/popup.js`. Chạy riêng 276 ca còn lại đạt toàn bộ. Thử bổ sung xác nhận đúng hai liên kết HTML được thay, manifest giữ nguyên và ID sai bị chặn. Còn thiếu kiểm tra JS thanh bên trên checkout đầy đủ. |
 | Schema | Cả 82 mẫu gốc và 12 bài mới đạt trên schema đầy đủ và rút gọn. 32 đầu vào viết tay được phân loại theo lỗi cú pháp, cấu trúc và ngữ nghĩa. Chưa đo mô hình AI thật. |
-| Gói thử và Worker | `--geolab-only` sinh popup, manifest MV3 và 44 tệp editor. esbuild 0.25.5 sinh Worker thử 185.029 byte và giao diện 21.965 byte. workerd 2026-12-23 đạt 94 bản dựng, 32 đầu vào giả lập và các kiểm tra quyền, origin, hạn mức. [Nhật ký](integration/geolab/evidence/78e2589-checks.txt) |
-| Ảnh và GGB | Đang chạy lại trọn bộ trên ứng viên mới. [Kết quả 94/94 tại mốc trước](CHECKPOINT.md) chỉ dùng để so sánh. |
+| Gói thử và Worker | `--geolab-only` tạo hai lần được 47 tệp giống nhau từng byte, trong đó 44 tệp thuộc editor. esbuild 0.25.5 sinh Worker thử 185.029 byte và giao diện 21.965 byte. workerd 2026-12-23 đạt 94 bản dựng, 32 đầu vào giả lập và các kiểm tra quyền, origin, hạn mức. [Nhật ký](integration/geolab/evidence/78e2589-checks.txt) |
+| Ảnh và GGB | Đã xuất 82/82 cặp tệp và mở lại đủ 82 GGB trong [danh mục](TEST_MATRIX.md). Đang thử 12 bài ngoài mẫu và kiểm tra lỗi trong hồ sơ riêng. |
 | Cài đặt MV3 | [Chromium đầy đủ](integration/geolab/evidence/78e2589-checks.txt) không thể tạo socket AF_UNIX trong môi trường thử. Chưa xác nhận cài đặt và quyền mở iframe loopback trong MV3. |
 | Phân quyền | [2/2 ca chính sách](integration/geolab/evidence/78e2589-roles.txt) đạt với danh tính giả. Chưa đăng nhập Firebase. |
 
+## Các điều kiện còn thiếu trước phát hành
+
+1. **Tiện ích.** Chạy lại đủ 277 ca trên checkout đầy đủ. Dùng bản build riêng, nạp thật trên Chromium hỗ trợ MV3 với sandbox mặc định. Xác minh ID, popup, hai liên kết của thanh bên khi đóng gói đầy đủ, iframe cổng 4174, CSP, hủy duyệt, tải PNG/GGB và mở lại bằng applet mới. Xác nhận bản dựng sản xuất không đưa thư viện từ xa vào ngữ cảnh tiện ích.
+2. **Máy chủ và quản trị.** Dựng gói sản xuất trong môi trường staging tách biệt, kiểm tra bundler truy cập được `geometry-lab-v2` từ gốc kho. Trang đầy đủ phải còn khối trước `geoConfigSaveStatus` với `geoSandboxRunBtn`, `geoSandboxLocalBtn`, `geoSandboxQuestionInput`, `geoSandboxPreviewImg`. Thử bằng tài khoản staging từ cấp người dùng đến quản trị. Khi chưa xác thực, bị cấm hoặc phiên bị thu hồi, không được tải dữ liệu vừa kiểm bằng phiên đó.
+3. **Vận hành.** Kiểm tra HTTPS origin và giới hạn theo tài khoản. Mặc định 60 lượt trong cửa sổ 60 giây trên mỗi isolate sau xác thực. Nếu cần giới hạn trên toàn hệ thống, kiểm tra cấu hình của gateway. Không phát hành khi chưa xác nhận giấy phép GeoGebra, nguồn thư viện và chính sách mã từ xa.
+
 ## Cách thử không dùng môi trường thật
 
-Tại thư mục gốc, dùng Node.js 24. Chỉ định thư mục đầu ra mới, ngoài kho mã. Hai cổng loopback 4173 và 4174 cần trống.
+Tại thư mục gốc của phiên bản đã chọn, dùng Node.js 24. Bản nháp và kiểm tra tại editor chạy cục bộ. Khi dùng ngoài bộ thử, thao tác dựng cần tải applet từ máy chủ chính thức của GeoGebra. Chỉ định thư mục đầu ra mới, ngoài kho mã. Hai cổng loopback 4173 và 4174 cần trống.
 
 ```sh
 node extension/build.js --geolab-only ../geolab-manual
