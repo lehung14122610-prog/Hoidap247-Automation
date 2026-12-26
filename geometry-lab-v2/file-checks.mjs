@@ -1,0 +1,134 @@
+// The renderer returns bytes, never code. Accept only the small, self-contained
+// ZIP profile produced by GeoGebra Classic for GeoLab's own constructions.
+import { requireThat } from "./contract.mjs";
+
+function valid(ok, kind = "ggb") {
+  requireThat(ok, "EXPORT", kind, "Tệp xuất thiếu dữ liệu hoặc không đúng định dạng.");
+}
+
+const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
+  for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+  return value;
+});
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = crcTable[(crc ^ byte) & 255] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+export function checkPngChunks(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let pos = 8, image = false, count = 0;
+  while (pos + 12 <= bytes.length) {
+    const len = view.getUint32(pos), type = view.getUint32(pos + 4);
+    const end = pos + 8 + len;
+    valid(++count <= 16384 && end + 4 <= bytes.length, "png");
+    valid(crc32(bytes.subarray(pos + 4, end)) === view.getUint32(end), "png");
+    if (pos === 8) valid(type === 0x49484452 && len === 13, "png"); // IHDR
+    else valid(type !== 0x49484452, "png");
+    if (type === 0x49444154 && len > 0) image = true; // IDAT
+    if (type === 0x49454e44) { // IEND
+      valid(image && len === 0 && end + 4 === bytes.length, "png");
+      return;
+    }
+    pos = end + 4;
+  }
+  valid(false, "png");
+}
+
+const filenames = new Set([
+  "geogebra.xml", "geogebra_defaults2d.xml", "geogebra_defaults3d.xml", "geogebra_javascript.js",
+]);
+const decoder = new TextDecoder("utf-8", { fatal: true });
+const expandedLimit = 16 * 1024 * 1024;
+
+export function archiveEntries(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u16 = at => v.getUint16(at, true);
+  const u32 = at => v.getUint32(at, true);
+  const footer = bytes.length - 22;
+  valid(footer >= 0 && u32(footer) === 0x06054b50 && u16(footer + 20) === 0);
+  const count = u16(footer + 10), directory = u32(footer + 16);
+  valid(u32(footer + 4) === 0 && u16(footer + 8) === count && count > 0 && count <= filenames.size);
+  valid(directory + u32(footer + 12) === footer);
+  let pos = directory, cursor = 0, total = 0;
+  const entries = new Map();
+  for (let i = 0; i < count; i++) {
+    valid(pos + 46 <= footer && u32(pos) === 0x02014b50);
+    const flags = u16(pos + 8), method = u16(pos + 10), checksum = u32(pos + 16);
+    const packed = u32(pos + 20), size = u32(pos + 24), length = u16(pos + 28);
+    const local = u32(pos + 42);
+    valid((flags & ~0x800) === 0 && (method === 8 || (method === 0 && size === packed)));
+    valid(u16(pos + 30) === 0 && u16(pos + 32) === 0 && u16(pos + 34) === 0);
+    valid(length <= 32 && pos + 46 + length <= footer && local === cursor);
+    const name = String.fromCharCode(...bytes.subarray(pos + 46, pos + 46 + length));
+    valid(filenames.has(name) && !entries.has(name) && (total += size) <= expandedLimit);
+    valid(local + 30 + length + packed <= directory && u32(local) === 0x04034b50);
+    valid(u16(local + 6) === flags && u16(local + 8) === method && u32(local + 14) === checksum &&
+      u32(local + 18) === packed && u32(local + 22) === size &&
+      u16(local + 26) === length && u16(local + 28) === 0);
+    const start = local + 30 + length;
+    valid(String.fromCharCode(...bytes.subarray(local + 30, start)) === name);
+    cursor = start + packed;
+    entries.set(name, { method, size, checksum, body: bytes.subarray(start, cursor) });
+    pos += 46 + length;
+  }
+  valid(pos === footer && cursor === directory && entries.has("geogebra.xml"));
+  return entries;
+}
+
+async function unpack({ method, size, checksum, body }) {
+  let output = body;
+  if (method === 8) {
+    output = new Uint8Array(size);
+    const reader = new Blob([body]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+    let offset = 0;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        valid(offset + value.length <= size);
+        output.set(value, offset);
+        offset += value.length;
+      }
+      valid(offset === size);
+    } finally {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  }
+  valid(crc32(output) === checksum);
+  return decoder.decode(output);
+}
+
+// Never insert XML in the editor DOM. GeoGebra emits an empty initialization
+// stub by default. Scripted worksheets and arbitrary attached files are outside
+// the scope of drawings created from this DSL.
+export async function checkProject(bytes, items) {
+  try {
+    const entries = archiveEntries(bytes);
+    for (const [name, entry] of entries) {
+      const text = await unpack(entry);
+      if (name === "geogebra_javascript.js") {
+        valid(text.trim() === "" || /^\s*function\s+ggbOnInit\s*\(\s*\)\s*\{\s*\}\s*$/.test(text));
+        continue;
+      }
+      valid(!/<!DOCTYPE|<!ENTITY|<([\w.-]+:)?(javascript|ggbscript|script)\b/i.test(text));
+      valid(/<geogebra\b/.test(text) && /<\/geogebra>\s*$/.test(text));
+      let xml;
+      if (typeof DOMParser !== "undefined") {
+        xml = new DOMParser().parseFromString(text, "application/xml");
+        valid(xml.documentElement.localName === "geogebra" && !xml.querySelector("parsererror"));
+      }
+      if (name === "geogebra.xml") {
+        valid(/<construction\b/.test(text));
+        const labels = xml
+          ? new Set(Array.from(xml.querySelectorAll("geogebra > construction > element[label]"), e => e.getAttribute("label")))
+          : new Set(Array.from(text.matchAll(/<element\b[^>]*\blabel="([^"]+)"/g), m => m[1]));
+        valid(labels.size > 0 && items.every(item => labels.has(item.id)));
+      }
+    }
+  } catch {
+    valid(false);
+  }
+}

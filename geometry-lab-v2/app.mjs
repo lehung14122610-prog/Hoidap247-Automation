@@ -1,7 +1,7 @@
 import { parseSpec, forApplet } from "./geometry.mjs";
 import { protocol, rendererOrigin } from "./origins.mjs";
 import { prepareManual } from "./manual.mjs";
-import { decodeFile } from "./export.mjs";
+import { checkedFile } from "./export.mjs";
 import { formatSpec } from "./examples.mjs";
 import { catalog } from "./catalog.mjs";
 import { sampleSchema } from "./prompt-schema.mjs";
@@ -184,7 +184,8 @@ async function render() {
     const result = await requestImage(current, scale, control.signal);
     if (control.signal.aborted) return;
     const size = [width * scale, height * scale];
-    const png = new Blob([decodeFile(result.png, "png", size)], { type: "image/png" });
+    const png = new Blob([await checkedFile(result.png, "png", size)], { type: "image/png" });
+    if (control.signal.aborted) return;
     url = URL.createObjectURL(png);
     const image = $("result");
     image.src = url;
@@ -206,10 +207,13 @@ async function render() {
     }
     let ggb;
     try {
-      ggb = new Blob([decodeFile(result.ggb, "ggb")], { type: "application/vnd.geogebra.file" });
+      const project = await checkedFile(result.ggb, "ggb", undefined, current.items);
+      ggb = new Blob([project], { type: "application/vnd.geogebra.file" });
     } catch {
-      warnings([...current.warnings, "Phiên này chưa tạo được tệp .ggb. Bạn vẫn có thể tải PNG."]);
+      if (control.signal.aborted) return;
+      warnings([...current.warnings, "Không xác minh được tệp .ggb. Bạn vẫn có thể duyệt và tải PNG."]);
     }
+    if (control.signal.aborted) return;
     files = { png, ggb, url };
     url = null;
     image.hidden = false;

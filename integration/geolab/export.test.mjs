@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { crc32 } from 'node:zlib';
+import { prepareManual } from '../../geometry-lab-v2/manual.mjs';
+import { checkedFile, decodeFile } from '../../geometry-lab-v2/export.mjs';
+
+const samples = new URL('../../geometry-lab-v2/samples/', import.meta.url);
+const read = path => readFileSync(new URL(path, samples));
+const bytes = path => read(path).toString('base64');
+const reject = (raw, items = []) => assert.rejects(checkedFile(raw, 'ggb', undefined, items), { code: 'EXPORT' });
+
+// Minimal stored ZIPs let us vary payloads without corrupting their checksums.
+function archive(files) {
+    const local = [], central = [];
+    let offset = 0;
+    for (const [name, content] of files) {
+        const file = Buffer.from(name), body = Buffer.from(content);
+        const header = Buffer.alloc(30), directory = Buffer.alloc(46);
+        header.writeUInt32LE(0x04034b50);
+        header.writeUInt16LE(20, 4);
+        header.writeUInt32LE(crc32(body), 14);
+        header.writeUInt32LE(body.length, 18);
+        header.writeUInt32LE(body.length, 22);
+        header.writeUInt16LE(file.length, 26);
+        directory.writeUInt32LE(0x02014b50);
+        header.copy(directory, 6, 4, 30);
+        directory.writeUInt32LE(offset, 42);
+        local.push(header, file, body);
+        central.push(directory, file);
+        offset += header.length + file.length + body.length;
+    }
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50);
+    end.writeUInt16LE(files.length, 8);
+    end.writeUInt16LE(files.length, 10);
+    end.writeUInt32LE(Buffer.concat(central).length, 12);
+    end.writeUInt32LE(offset, 16);
+    return Buffer.concat([...local, ...central, end]).toString('base64');
+}
+
+test('Every reference PNG has valid chunks and its native GGB contains all planned objects', async () => {
+    const projects = readdirSync(samples).filter(name => name.endsWith('.ggb'));
+    assert.ok(projects.length >= 10);
+    for (const name of projects) {
+        const plan = prepareManual(read(name.replace('.ggb', '.json')).toString('utf8'));
+        await checkedFile(bytes(name), 'ggb', undefined, plan.items);
+        const png = read(name.replace('.ggb', '.png'));
+        const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
+        await checkedFile(png.toString('base64'), 'png', size);
+    }
+});
+
+test('Reject an empty fake archive, inconsistent directory, zip traversal and expansion overflow', async () => {
+    assert.throws(() => decodeFile(btoa('PK\x03\x04geogebra.xmlPK\x05\x06'), 'ggb'), { code: 'EXPORT' });
+    const original = read('duong-cao.ggb');
+    for (const mutate of [
+        b => b.writeUInt16LE(1, 6), // encrypted or inconsistent local entry
+        b => b.writeUInt32LE(0xffffffff, b.length - 6),
+        b => b.writeUInt32LE(0xffffffff, b.readUInt32LE(b.length - 6) + 24),
+        b => b.writeUInt16LE(1, b.length - 14),
+        b => { b[70] ^= 1; },
+    ]) {
+        const damaged = Buffer.from(original);
+        mutate(damaged);
+        await reject(damaged.toString('base64'));
+    }
+    await reject(archive([['../geogebra.xml', 'x']]));
+    await reject(archive([['geogebra.xml', 'x'], ['geogebra.xml', 'x']]));
+});
+
+test('Reject a project from a different diagram, active script and non-GeoLab attachments', async () => {
+    const main = ['geogebra.xml', '<geogebra><construction><element label="P1"/></construction></geogebra>'];
+    const raw = archive([main]);
+    await checkedFile(raw, 'ggb', undefined, [{ id: 'P1' }]);
+    await reject(raw, [{ id: 'P2' }]);
+    await reject(archive([main, ['geogebra_javascript.js', 'function ggbOnInit() { return 1; }']]));
+    await reject(archive([main, ['private.txt', 'unexpected']]));
+    await reject(archive([[main[0], main[1].replace('<construction>', '<construction><ggbscript/>')]]));
+    await reject(archive([[main[0], '<!DOCTYPE geogebra>' + main[1]]]));
+});
+
+test('CRC failure in PNG data disables the actual export path even with correct dimensions', async () => {
+    const png = read('duong-cao.png');
+    const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    png[50] ^= 1;
+    await assert.rejects(checkedFile(png.toString('base64'), 'png', size), { code: 'EXPORT' });
+});

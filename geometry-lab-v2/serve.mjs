@@ -8,14 +8,14 @@ const host = "127.0.0.1";
 export const editorFiles = Object.freeze([
   "index.html", "origins.mjs",
   "style.css", "app.mjs", "manual.mjs", "draft.mjs", "examples.mjs", "geometry.mjs",
-  "commands.mjs", "contract.mjs", "construction.mjs", "layout.mjs", "export.mjs", "euclid.mjs", "plane.mjs",
+  "commands.mjs", "file-checks.mjs", "contract.mjs", "construction.mjs", "layout.mjs", "export.mjs", "euclid.mjs", "plane.mjs",
   "dependencies.mjs", "space-templates.mjs", "space-math.mjs", "space-model.mjs", "space-layout.mjs",
   "space-examples.mjs", "SPACE_PROMPT.md", "SPACE_MINI.md",
   "graph.mjs", "region.mjs", "conic.mjs", "analysis.mjs", "expression.mjs", "graph-examples.mjs", "GRAPH_PROMPT.md", "GRAPH_MINI.md",
   "catalog.mjs", "prompt-schema.mjs", "BASIC_PROMPT.md", "plane-examples.mjs", "PLANE_PROMPT.md", "PLANE_MINI.md", "ROUTER.md", "COVERAGE.md",
   "schema.json", "SYSTEM_PROMPT.md", "MINI_PROMPT.md", "README.md",
 ]);
-const appletFiles = ["applet.html", "applet.mjs", "origins.mjs", "commands.mjs", "contract.mjs", "export.mjs", "expression.mjs"];
+const appletFiles = ["applet.html", "applet.mjs", "origins.mjs", "commands.mjs", "contract.mjs", "export.mjs", "file-checks.mjs", "expression.mjs"];
 const types = {
   mjs: "text/javascript", html: "text/html", css: "text/css", json: "application/json", md: "text/plain",
 };

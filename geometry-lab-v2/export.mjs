@@ -1,4 +1,5 @@
 import { requireThat } from "./contract.mjs";
+import { archiveEntries, checkPngChunks, checkProject } from "./file-checks.mjs";
 
 // Validate bytes, not only the MIME type or extension, before allowing a download.
 export function decodeFile(raw, kind, expected) {
@@ -13,9 +14,17 @@ export function decodeFile(raw, kind, expected) {
     ok(header.getUint32(16) === expected[0] && header.getUint32(20) === expected[1]);
     ok(str.slice(-8, -4) === "IEND");
   } else {
-    ok(kind === "ggb" && str.startsWith("PK\x03\x04") && str.includes("geogebra.xml") &&
-      str.lastIndexOf("PK\x05\x06") >= 0);
+    ok(kind === "ggb");
+    archiveEntries(bytes);
   }
+  return bytes;
+}
+
+// The UI uses this stricter check before creating any downloadable object.
+export async function checkedFile(raw, kind, expected, items = []) {
+  const bytes = decodeFile(raw, kind, expected);
+  if (kind === "png") checkPngChunks(bytes);
+  else await checkProject(bytes, items);
   return bytes;
 }
 
