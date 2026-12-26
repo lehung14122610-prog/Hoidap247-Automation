@@ -1,4 +1,12 @@
-# GeoLab v2 · Đợt 3 ngày 26/12/2026
+# GeoLab v2 · Chốt ứng viên ngày 27/12/2026
+
+Nhánh `integration/geolab-release` trong `lehung14122610-prog/Hoidap247-Automation`. Mã nguồn kiểm tra [`610d0adaec6e886119ad0c2109f6a87b40e4d54e`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/610d0adaec6e886119ad0c2109f6a87b40e4d54e) gồm 21 commit và 51 tệp thay đổi so với `geometry-lab-v2`. [Phiếu nghiệm thu](RELEASE_REPORT.md) · [Ma trận](TEST_MATRIX.md) · [Bảo mật](SECURITY_REVIEW.md) · [Cách mở](#thử-nhanh-trong-hồ-sơ-riêng).
+
+- [Kiểm tra ban đầu](integration/geolab/evidence/610d0ad-checks.txt) tại `baf24d6` ghi build riêng, hai schema, workerd cục bộ và 274 ca Node đạt. Một ca khác cần `extension/popup.js` bị thiếu trên máy thử.
+- [Không gian](integration/geolab/evidence/610d0ad-space.txt) đã xuất 25 PNG, tải 25 GGB và mở lại đủ 25 GGB bằng GeoGebra Classic 5.4.936.0. Kiểm tra đối tượng, XYZ và khung 3D. Bài 13 đạt ở 1800 × 1200 trong lần chạy đầu của nhóm. Không gặp quá hạn.
+- Đang thử các nhóm còn lại bằng hồ sơ mới cho từng nhóm. **Chưa cho phép phát hành**. Kết quả các đợt trước chỉ là dữ liệu lịch sử.
+
+## Đợt 3 ngày 26/12/2026
 
 Nhánh `integration/geolab-release` của `lehung14122610-prog/Hoidap247-Automation`. Mã đầu đợt là `f05eacd7c7cc6ef0a14b1b23692945b9499b0740`, đi trước `geometry-lab-v2` 14 commit và thay đổi 43 tệp. Chưa triển khai. [Ma trận](TEST_MATRIX.md) · [Rà soát bảo mật](SECURITY_REVIEW.md) · [Thử nhanh](#thử-nhanh-trong-hồ-sơ-riêng).
 
