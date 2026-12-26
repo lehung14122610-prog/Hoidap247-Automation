@@ -54,7 +54,7 @@ function identityFromClaims(payload) {
     return {
         uid: payload.sub,
         email: payload.email || '',
-        emailVerified: payload.email_verified !== false,
+        emailVerified: payload.email_verified === true,
         displayName: payload.name || '',
         photoURL: payload.picture || ''
     };
@@ -89,7 +89,7 @@ async function verifyViaLookup(idToken) {
     if (!response.ok) return null;
     const user = (await response.json()).users?.[0];
     if (!user?.localId) return null;
-    return { uid: user.localId, email: user.email || '', emailVerified: user.emailVerified !== false, displayName: user.displayName || '', photoURL: user.photoUrl || '' };
+    return { uid: user.localId, email: user.email || '', emailVerified: user.emailVerified === true, displayName: user.displayName || '', photoURL: user.photoUrl || '' };
 }
 
 export async function verifyFirebaseToken(idToken) {
@@ -111,7 +111,8 @@ export const ROLE_LEVEL = { user: 0, contributor: 1, ctv: 1, admin: 2, superadmi
 export const ASSIGNABLE_ROLES = ['user', 'contributor', 'ctv', 'admin'];
 
 export function getRoleState(identity, profile, adminEmail = ADMIN_EMAIL) {
-    const isSuperAdmin = Boolean(identity?.email) && identity.email === adminEmail && identity.emailVerified !== false;
+    // The email owner must be explicitly verified, including after account lookup.
+    const isSuperAdmin = Boolean(identity?.email) && identity.email === adminEmail && identity.emailVerified === true;
     const role = profile?.role || 'user';
     const isAdmin = isSuperAdmin || role === 'admin';
     const isContributor = role === 'contributor' || role === 'ctv';
