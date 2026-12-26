@@ -10,7 +10,7 @@ const stubs = {
       if (role !== 'contributor' && role !== 'admin') {
         throw Object.assign(Error('fixture denied'), {status: role ? 403 : 401});
       }
-      return {uid: 'fixture', role};
+      return { identity: { uid: req.headers.get('X-Fixture-User') || 'fixture' }, roles: { role } };
     }`,
   './metrics-coordinator.js': 'export class MetricsCoordinator {}; export function flushMetrics() {throw Error("metrics");}',
   './ai-gateway.js': `
@@ -22,7 +22,7 @@ const stubs = {
     export { unavailable as listCollection, unavailable as deleteDocument };`,
   './user-service.js': 'export {};',
   './blog-service.js': 'export {};',
-  './constants.js': 'export const WEB_ORIGINS = [];',
+  './constants.js': 'export const WEB_ORIGINS = ["https://staff.invalid"];',
 };
 const server = new URL('../../server/src/', import.meta.url).href;
 const hooks = registerHooks({
@@ -39,6 +39,7 @@ try {
 } finally {
   hooks.deregister();
 }
+export { worker as fixtureWorker };
 export const path = '/api/v2/admin/geometry/validate';
 export const call = (body, role, method = 'POST') => {
   const headers = { 'Content-Type': 'application/json' };
