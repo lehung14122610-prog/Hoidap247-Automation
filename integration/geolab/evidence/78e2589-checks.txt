@@ -1,0 +1,65 @@
+GeoLab manual release candidate · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88
+Tree: 82164a4799e4b88235d5cff4cf98e0569495aeb6
+
+Node v24.24.0, Python 3.12.16, Playwright 1.62.0, Pillow 13.0.0, jsonschema 4.26.0
+Verified 135 Git blobs by content and checked JS/Python syntax before launching the browser.
+The local workspace is a scoped checkout using synthetic identities and no automated extension scripts.
+Tested the two RBAC tests separately from the core file, see 78e2589-roles.txt.
+
+$ node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+ℹ tests 277
+ℹ suites 0
+ℹ pass 276
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3533.757369
+test at integration/geolab/extension.test.mjs:91:1
+✖ Bộ đóng gói thanh bên chỉ chuyển hai liên kết GeoLab sang trình biên tập nội bộ (11.468268ms)
+ENOENT extension/popup.js at integration/geolab/extension.test.mjs:100
+Exit 1. Approval review excluded restoration of the complete automated popup script.
+One case did not complete. A complete checkout is required to verify the missing source assertion.
+
+$ node --test --test-reporter=spec --test-skip-pattern="Bộ đóng gói thanh bên" integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+ℹ tests 276
+ℹ suites 0
+ℹ pass 276
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4040.248503
+Exit 0. Pattern excluded one case before registration.
+
+$ node extension/build.js --geolab-only ../geolab-rc2
+PASS manual MV3 package action, key, manifest_version, name, version local editor 44 files
+PASS supplemental stageEditor: two HTML links only, exact manifest bytes, invalid ID rejected. No popup.js check.
+Supplemental stageEditor check used temporary copies of manifest.json and popup.html.
+Compared both href changes, checked every other byte and rejection of an invalid ID.
+Not included in the suite count.
+
+$ python3 integration/geolab/schema_test.py && python3 geometry-lab-v2/tests/schema_check.py
+PASS 12 extra constructions under full and compact schemas
+PASS 32 synthetic inputs: 4 parse rejections, 10 schema rejections, 18 require semantic checks
+PASS 82 examples in both full and compact schemas (1077–3933 bytes)
+Exit 0.
+
+$ node integration/geolab/bundle-fixture.mjs "$ESBUILD" "$WORKERD"
+workerd/server/server/run.rs:1394: debug: [ TEST ] manual
+PASS workerd fixture: 94 drawings, 32 synthetic inputs, role, origin and rate checks
+workerd/server/server/run.rs:1401: debug: [ PASS ] manual (355.348474ms)
+PASS staged Worker 185029 bytes, staff site 21965 bytes, square validated
+Exit 0. esbuild 0.25.5 and workerd 2026-12-23.
+Compatibility date 2026-01-01; nodejs_compat; test-only roles; outbound disabled.
+
+Native package launch after final build. Chromium 156.0.8078.79, empty profile,
+Playwright launch_persistent_context, channel chromium, chromium_sandbox=True.
+Requested loading of only the newly built manual extension.
+Chromium full with browser sandbox, empty profile, manual package only
+playwright._impl._errors.TargetClosedError: BrowserType.launch_persistent_context: Target page, context or browser has been closed
+[pid=19][err] [19:19:1227/031851.916326:FATAL:chrome/browser/process_singleton_posix.cc:297] Check failed: . socket() failed: Operation not permitted (1)
+Exit 1. BLOCKED before extension installation or popup. No security bypass.

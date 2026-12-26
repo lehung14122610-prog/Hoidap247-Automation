@@ -1,12 +1,27 @@
-# GeoLab v2 · Chốt ứng viên ngày 27/12/2026
+# GeoLab v2 · Ứng viên ngày 27/12/2026
+
+[Ứng viên `78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88) trên `integration/geolab-release` của `lehung14122610-prog/Hoidap247-Automation`. 29 commit và 62 tệp thay đổi so với `geometry-lab-v2` tại thời điểm chốt mã. Các commit bằng chứng và tài liệu sau đó không thay đổi chương trình.
+
+**GO thử tích hợp nội bộ bằng dữ liệu giả. NO-GO phát hành.** [Phiếu nghiệm thu](RELEASE_REPORT.md) · [Ma trận](TEST_MATRIX.md) · [Bảo mật](SECURITY_REVIEW.md) · [Cách mở](#thử-nhanh-trong-hồ-sơ-riêng).
+
+| Mốc | Phạm vi |
+| --- | --- |
+| `e361577` | Tách các hồ sơ Chromium để mô phỏng đồng hồ không ảnh hưởng các bài WebGL. Giữ giới hạn 120 giây. |
+| `59ac770` | Kiểm tra định nghĩa vừa xuất với GeoGebra đang mở. Tệp cũ có cùng tọa độ nhưng khác biểu thức không được tải. Khi chỉ GGB bị lỗi vẫn có thể duyệt PNG hợp lệ. |
+| `78e2589` | Yêu cầu cờ xác minh email đúng kiểu khi cấp Super Admin theo email. Cần thử trên staging trước khi nâng cấp Worker. [Hai kiểm thử quyền](integration/geolab/evidence/78e2589-roles.txt) |
+| Kiểm tra độc lập | [Node, schema, build, workerd và trình duyệt](integration/geolab/evidence/78e2589-checks.txt). 276 ca đạt và 1 ca thiếu tệp `popup.js`. Chromium có sandbox dừng khi tạo socket AF_UNIX trước khi nạp tiện ích. |
+
+Đang chạy toàn bộ bộ xuất trên mã mới. Các tệp lịch sử `610d0ad` và `f05eacd` không được cộng vào số liệu của ứng viên.
+
+## Mốc đầu đợt 4 · `610d0ad`
 
 Nhánh `integration/geolab-release` trong `lehung14122610-prog/Hoidap247-Automation`. Mã nguồn kiểm tra [`610d0adaec6e886119ad0c2109f6a87b40e4d54e`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/610d0adaec6e886119ad0c2109f6a87b40e4d54e) gồm 21 commit và 51 tệp thay đổi so với `geometry-lab-v2`. [Phiếu nghiệm thu](RELEASE_REPORT.md) · [Ma trận](TEST_MATRIX.md) · [Bảo mật](SECURITY_REVIEW.md) · [Cách mở](#thử-nhanh-trong-hồ-sơ-riêng).
 
 - [Kiểm tra ban đầu](integration/geolab/evidence/610d0ad-checks.txt) tại `baf24d6` ghi build riêng, hai schema, workerd cục bộ và 274 ca Node đạt. Một ca khác cần `extension/popup.js` bị thiếu trên máy thử.
 - [Không gian](integration/geolab/evidence/610d0ad-space.txt) đã xuất 25 PNG, tải 25 GGB và mở lại đủ 25 GGB bằng GeoGebra Classic 5.4.936.0. Kiểm tra đối tượng, XYZ và khung 3D. Bài 13 đạt ở 1800 × 1200 trong lần chạy đầu của nhóm. Không gặp quá hạn.
 - Đủ **94/94** bài trên `610d0ad` sau một lần chạy lại. [15 cơ bản](integration/geolab/evidence/610d0ad-basic.txt), [18 nâng cao](integration/geolab/evidence/610d0ad-advanced.txt), [24 đồ thị](integration/geolab/evidence/610d0ad-graph.txt), 25 không gian và [12 bài ngoài mẫu](integration/geolab/evidence/610d0ad-extra-clean.txt). Một hình vuông riêng từ quản trị cũng được duyệt, xuất và mở lại.
-- [Lượt đầu](integration/geolab/evidence/610d0ad-extra-first.txt) dừng vì quá 120 giây ở bài 11 ngoài mẫu. [Đo thực tế](integration/geolab/evidence/610d0ad-environment.txt) cho thấy đồng hồ giả của Playwright còn ảnh hưởng cả tab mới. Chạy lại từ đầu trong hồ sơ sạch không bật mô phỏng thời gian, giữ nguyên giới hạn và kích thước. Bản sửa bộ thử sẽ tách hai bước.
-- Chưa cho phép phát hành. Chromium đầy đủ dừng khi tạo socket trước lúc nạp MV3. Phiên bản này còn có thể chấp nhận GGB của đồ thị cũ có cùng tên và tọa độ điểm. Đang thử đối chiếu định nghĩa từ bản đang mở.
+- [Lượt đầu](integration/geolab/evidence/610d0ad-extra-first.txt) dừng vì quá 120 giây ở bài 11 ngoài mẫu. [Đo thực tế](integration/geolab/evidence/610d0ad-environment.txt) cho thấy đồng hồ giả của Playwright còn ảnh hưởng cả tab mới. Chạy lại từ đầu trong hồ sơ sạch không bật mô phỏng thời gian, giữ nguyên giới hạn và kích thước. Hai bước đã được tách trong `e361577`.
+- Chưa cho phép phát hành. Chromium đầy đủ dừng khi tạo socket trước lúc nạp MV3. Phiên bản này còn có thể chấp nhận GGB của đồ thị cũ có cùng tên và tọa độ điểm. Đã bổ sung đối chiếu định nghĩa trong `59ac770`.
 
 ## Đợt 3 ngày 26/12/2026
 
