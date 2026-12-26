@@ -1,0 +1,226 @@
+[
+  {
+    "name": "plain",
+    "raw": "{\"version\":1,\"mode\":\"measured\",\"template\":{\"kind\":\"square\",\"side\":7}}",
+    "editor": "OK",
+    "server": "OK",
+    "schema": true
+  },
+  {
+    "name": "illustration-minimal",
+    "raw": "{\"version\":1,\"template\":{\"kind\":\"triangle\"}}",
+    "editor": "OK",
+    "server": "OK",
+    "schema": true
+  },
+  {
+    "name": "reverse-references",
+    "raw": "{\"version\":1,\"objects\":[{\"id\":\"s\",\"type\":\"segment\",\"args\":[\"A\",\"B\"]},{\"type\":\"point\",\"id\":\"B\",\"xy\":[1,3]},{\"type\":\"point\",\"id\":\"A\",\"xy\":[0,0]}]}",
+    "editor": "OK",
+    "server": "OK",
+    "schema": true
+  },
+  {
+    "name": "fenced",
+    "raw": "```json\n{\"version\":1,\"mode\":\"measured\",\"template\":{\"kind\":\"square\",\"side\":7}}\n```",
+    "editor": "OK",
+    "server": "JSON",
+    "schema": null
+  },
+  {
+    "name": "prose",
+    "raw": "Đây là hình: {\"version\":1,\"mode\":\"measured\",\"template\":{\"kind\":\"square\",\"side\":7}}",
+    "editor": "JSON",
+    "server": "JSON",
+    "schema": null
+  },
+  {
+    "name": "trailing-comma",
+    "raw": "{\"version\":1,\"objects\":[],}",
+    "editor": "JSON",
+    "server": "JSON",
+    "schema": null
+  },
+  {
+    "name": "escaped-duplicate",
+    "raw": "{\"version\":1,\"\\u0076ersion\":1,\"template\":{\"kind\":\"square\"}}",
+    "editor": "DUPLICATE_KEY",
+    "server": "DUPLICATE_KEY",
+    "schema": null
+  },
+  {
+    "name": "array-instead-of-spec",
+    "raw": "[{\"version\":1,\"mode\":\"measured\",\"template\":{\"kind\":\"square\",\"side\":7}}]",
+    "editor": "SCHEMA",
+    "server": "JSON",
+    "schema": false
+  },
+  {
+    "name": "version-name",
+    "raw": "{\"version\":\"v2\",\"mode\":\"measured\",\"template\":{\"kind\":\"square\",\"side\":7}}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "cmd-list",
+    "raw": "{\"version\":1,\"commands\":[\"A=(1,2)\"]}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "remote-url",
+    "raw": "{\"version\":1,\"mode\":\"measured\",\"template\":{\"kind\":\"square\",\"side\":7},\"url\":\"https://example.invalid/resource\"}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "html-label",
+    "raw": "{\"version\":1,\"objects\":[{\"type\":\"point\",\"id\":\"<svg onload=alert(1)>\",\"xy\":[2,3]}]}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "prototype-key",
+    "raw": "{\"version\":1,\"template\":{\"kind\":\"square\"},\"__proto__\":{\"x\":true}}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "localized-number",
+    "raw": "{\"version\":1,\"template\":{\"kind\":\"circle\",\"radius\":\"3,5\"}}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "missing-size",
+    "raw": "{\"version\":1,\"mode\":\"measured\",\"template\":{\"kind\":\"rectangle\",\"base\":4}}",
+    "editor": "MISSING_SIZE",
+    "server": "MISSING_SIZE",
+    "schema": true
+  },
+  {
+    "name": "triangle-degenerate",
+    "raw": "{\"version\":1,\"template\":{\"kind\":\"triangle_sss\",\"sides\":[1,2,3]}}",
+    "editor": "DEGENERATE",
+    "server": "DEGENERATE",
+    "schema": true
+  },
+  {
+    "name": "contradiction",
+    "raw": "{\"version\":1,\"mode\":\"measured\",\"template\":{\"kind\":\"square\",\"side\":7},\"assertions\":[{\"type\":\"length\",\"args\":[\"A\",\"B\"],\"value\":8}]}",
+    "editor": "CONTRADICTION",
+    "server": "CONTRADICTION",
+    "schema": true
+  },
+  {
+    "name": "cycle",
+    "raw": "{\"version\":1,\"objects\":[{\"type\":\"point\",\"id\":\"A\",\"xy\":[0,0]},{\"id\":\"M\",\"type\":\"midpoint\",\"args\":[\"A\",\"K\"]},{\"id\":\"K\",\"type\":\"midpoint\",\"args\":[\"A\",\"M\"]}]}",
+    "editor": "CYCLE",
+    "server": "CYCLE",
+    "schema": true
+  },
+  {
+    "name": "missing-ref",
+    "raw": "{\"version\":1,\"objects\":[{\"type\":\"point\",\"id\":\"A\",\"xy\":[0,0]},{\"id\":\"M\",\"type\":\"midpoint\",\"args\":[\"A\",\"B\"]}]}",
+    "editor": "MISSING_REF",
+    "server": "MISSING_REF",
+    "schema": true
+  },
+  {
+    "name": "two-solutions",
+    "raw": "{\"version\":1,\"objects\":[{\"type\":\"point\",\"id\":\"A\",\"xy\":[0,0]},{\"type\":\"point\",\"id\":\"B\",\"xy\":[4,0]},{\"id\":\"a\",\"type\":\"circle\",\"args\":[\"A\"],\"radius\":3},{\"id\":\"b\",\"type\":\"circle\",\"args\":[\"B\"],\"radius\":3},{\"id\":\"T\",\"type\":\"intersection\",\"args\":[\"a\",\"b\"]}]}",
+    "editor": "CHOICE",
+    "server": "CHOICE",
+    "schema": true
+  },
+  {
+    "name": "branch-tied",
+    "raw": "{\"version\":1,\"objects\":[{\"type\":\"point\",\"id\":\"A\",\"xy\":[0,0]},{\"type\":\"point\",\"id\":\"B\",\"xy\":[4,0]},{\"id\":\"a\",\"type\":\"circle\",\"args\":[\"A\"],\"radius\":3},{\"id\":\"b\",\"type\":\"circle\",\"args\":[\"B\"],\"radius\":3},{\"id\":\"T\",\"type\":\"intersection\",\"args\":[\"a\",\"b\"],\"choice\":\"left\"}]}",
+    "editor": "CHOICE",
+    "server": "CHOICE",
+    "schema": true
+  },
+  {
+    "name": "wrong-type",
+    "raw": "{\"version\":1,\"family\":\"graph\",\"objects\":[{\"type\":\"function\",\"id\":\"f\",\"expr\":\"x);Delete(P1)\"}]}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "implicit-product",
+    "raw": "{\"version\":1,\"family\":\"graph\",\"objects\":[{\"type\":\"function\",\"id\":\"f\",\"expr\":\"2x+1\"}]}",
+    "editor": "EXPRESSION",
+    "server": "EXPRESSION",
+    "schema": true
+  },
+  {
+    "name": "root-domain",
+    "raw": "{\"version\":1,\"family\":\"graph\",\"objects\":[{\"type\":\"function\",\"id\":\"f\",\"expr\":\"sqrt(-1)\"}]}",
+    "editor": "DOMAIN",
+    "server": "DOMAIN",
+    "schema": true
+  },
+  {
+    "name": "power-overflow",
+    "raw": "{\"version\":1,\"family\":\"graph\",\"objects\":[{\"type\":\"function\",\"id\":\"f\",\"expr\":\"x^999\"}]}",
+    "editor": "EXPRESSION",
+    "server": "EXPRESSION",
+    "schema": true
+  },
+  {
+    "name": "excess-depth",
+    "raw": "{\"version\":1,\"family\":\"graph\",\"objects\":[{\"type\":\"function\",\"id\":\"f\",\"expr\":\"sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(sin(x)))))))))))))))))))))\"}]}",
+    "editor": "AST",
+    "server": "AST",
+    "schema": true
+  },
+  {
+    "name": "camera-vertical",
+    "raw": "{\"version\":1,\"family\":\"space\",\"template\":{\"kind\":\"cube\",\"side\":3},\"camera\":[0,0,1]}",
+    "editor": "CAMERA",
+    "server": "CAMERA",
+    "schema": true
+  },
+  {
+    "name": "camera-string",
+    "raw": "{\"version\":1,\"family\":\"space\",\"template\":{\"kind\":\"cube\",\"side\":3},\"camera\":\"[3,2,1]\"}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "wrong-family",
+    "raw": "{\"version\":1,\"template\":{\"kind\":\"cube\",\"side\":3}}",
+    "editor": "SCHEMA",
+    "server": "SCHEMA",
+    "schema": false
+  },
+  {
+    "name": "clarify",
+    "raw": "{\"version\":1,\"question\":\"Cần chọn giao điểm nào?\"}",
+    "editor": "CLARIFY",
+    "server": "CLARIFY",
+    "schema": true
+  },
+  {
+    "name": "unsupported",
+    "raw": "{\"version\":1,\"unsupported\":\"Chưa hỗ trợ phép chiếu phối cảnh.\"}",
+    "editor": "UNSUPPORTED",
+    "server": "UNSUPPORTED",
+    "schema": true
+  },
+  {
+    "name": "literal-warning",
+    "raw": "{\"version\":1,\"question\":\"<img src=x onerror=alert(1)>\"}",
+    "editor": "CLARIFY",
+    "server": "CLARIFY",
+    "schema": true
+  }
+]
