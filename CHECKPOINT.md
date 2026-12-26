@@ -1,0 +1,56 @@
+# GeoLab v2 · Bàn giao đợt 1 ngày 26/12/2026
+
+**Nhánh** `integration/geolab-release` trong `lehung14122610-prog/Hoidap247-Automation`. Điểm xuất phát là `geometry-lab-v2` tại `149fc17ccdf3dd8929039dd0e76defae12838c2b`. Khi tạo nhánh, bản gốc có 92 tệp GeoLab, 82 mẫu và 203 kiểm thử Node đạt. Không thấy commit mới của Antigravity trên hai nhánh gốc. `main` ở `61913837b426127a09ca913eac454a8332c9c7ec`.
+
+Đã tích hợp **dựng hình thủ công** vào thanh bên và khung thử hình trong quản trị. Chưa triển khai. Giữ nguyên các luồng trả lời, đăng bài, OCR, định tuyến AI, bỏ phiếu, tác vụ nền và các API vẽ tự động cũ. Không cần truy cập trang Hoidap247 để thử GeoLab.
+
+## Thử nhanh trong hồ sơ riêng
+
+Tại gốc kho, dùng Node.js 24 và một thư mục đầu ra mới bên ngoài kho. Bản thử chỉ có popup và trình biên tập, dùng ID riêng. Không cần cài npm.
+
+```sh
+node extension/build.js --geolab-only ../geolab-manual
+node geometry-lab-v2/serve.mjs
+```
+
+1. Ở `chrome://extensions`, bật Developer mode, chọn Load unpacked và chọn `../geolab-manual`. Mở biểu tượng thử nghiệm rồi chọn **GeoLab v2 · Dựng hình thủ công**. Có thể dùng riêng [bản web cục bộ](http://127.0.0.1:4173/).
+2. Chọn mẫu hoặc **Mở JSON**. Bản nháp và kiểm tra dữ kiện chạy cục bộ. Chọn **Dựng bằng GeoGebra**, đối chiếu nhãn và các quan hệ, đánh dấu duyệt rồi tải PNG hoặc GGB. Sửa JSON, đổi khung hoặc độ phân giải sẽ hủy duyệt.
+3. Bản đóng gói cần dịch vụ trên cổng 4173 và 4174 khi xuất. Chỉ dùng tiến trình do bạn khởi chạy. Nếu trình duyệt chặn iframe, lưu JSON rồi mở lại bằng bản web cục bộ. Giữ nguyên chính sách bảo mật của trình duyệt.
+4. Trên trang quản trị đã đăng nhập, phần GeoLab có nút mở bản web. **Kiểm tra JSON** là thao tác riêng, gửi nguyên văn dữ liệu đến `POST /api/v2/admin/geometry/validate` qua cầu nối hiện có, yêu cầu quyền contributor trở lên. Khi hợp lệ, tải JSON rồi chọn **Mở JSON** trong GeoLab. Trang mở localhost không mang tham số, phiên đăng nhập hay nội dung đề.
+
+## Các mốc đã đẩy
+
+| Commit | Phạm vi |
+| --- | --- |
+| `4166a9f51eed2311998068ab68061e9ad25701b1` | Adapter dùng chung cho trình biên tập và Worker. Xác thực, giới hạn đầu vào và trả số liệu kiểm tra với `no-store`. |
+| `567ccf8afc8fb5b7da63c4752447d8868cbe9e2a` | Tách nguồn applet, xác minh cửa sổ cha, giao thức và kênh riêng. Kiểm tra lệnh trước khi tải applet. |
+| `9dc9b59b1cdc57403f42c44c61e730608c62671e` | Hai liên kết ở thanh bên, đóng gói editor vào bản build, đích `--geolab-only` và kiểm thử trình duyệt. |
+| `0f7ac3d3b1455bfb1c83643ee6ab261fdff03f64` | Kiểm tra UTF-8, dữ liệu nhiều phần, giới hạn 40.000 ký tự và AST qua Worker. |
+| `d0383a820278cce5a476516ddb5de6af7a7edbf4` | Thay sandbox quản trị sau xác thực, khóa tải khi sửa dữ liệu và thêm fixture trang quản trị. |
+| `e9d79ac4f271b9f1787ca83d468f7d3095467600` | Hướng dẫn và điều kiện sử dụng GeoGebra. |
+
+## Kết quả đã kiểm tra
+
+- **214/214 kiểm thử Node** gồm 203 ca gốc và 11 ca tích hợp. Đã gọi `worker.fetch` qua router thật với danh tính và dịch vụ ngoài giả lập. Kiểm tra quyền, JSON sai, khóa trùng, mâu thuẫn, AST quá sâu, biểu thức không được phép, lệnh giả và lỗi kích thước.
+- **82/82 mẫu** hợp lệ với cả JSON Schema 2020-12 đầy đủ và schema rút gọn. Trình biên tập và Worker trả cùng kết quả cho các mẫu.
+- **Build** bằng đúng lệnh `--geolab-only`. Hai liên kết trên bản sao thanh bên được kiểm tra khi đóng gói. Gói riêng không có quyền, tác vụ nền, content script hoặc mã GeoGebra. Không sửa manifest sản xuất.
+- **Trình duyệt** dùng Chromium Headless Shell 156.0.8078.79, Python 3.12.16 và GeoGebra Classic 5.4.936.0 thật từ bộ đệm cục bộ. Đã đi từ liên kết popup qua chính các tệp đóng gói phục vụ trên HTTP loopback, kiểm tra giao diện ở 5 độ rộng, mất bộ kết xuất và hủy duyệt. Đã xuất PNG và GGB của 15 bài cơ bản, 18 bài nâng cao, 24 đồ thị, 25 hình 3D. Mở lại cả 82 GGB trong applet mới để kiểm tra đối tượng, tỉ lệ và tọa độ. Có thêm 47 phép thử giá trị và miền xác định, 21 phép thử miền tô và 18 phép thử đường tham số.
+- **Trang quản trị** dùng DOM tối thiểu cùng `bootstrap.mjs`, `geo-labs.mjs`, `bridge.mjs` thật. Các mô-đun quản trị khác và danh tính được giả lập. Đã thử không tự gửi khi mở trang, dữ liệu sai, phản hồi đến muộn, tải và nhập đúng tệp JSON, duyệt, xuất hình vuông 900 × 600 và mở lại GGB. Không gọi AI hoặc dịch vụ thật. Bộ thử chặn tải ngoài, kể cả khi thiếu bộ đệm.
+
+## Lặp lại kiểm thử
+
+Chạy các lệnh ở gốc kho khi cổng 4173–4175 trống. Python cần `jsonschema`, Playwright và Pillow. Đặt `CHROMIUM` thành đường dẫn tệp thực thi cục bộ.
+
+```sh
+node --test geometry-lab-v2/tests/*.test.mjs server/test/geolab-manual.test.js integration/geolab/*.test.mjs
+python3 geometry-lab-v2/tests/schema_check.py
+python3 integration/geolab/browser_test.py --browser "$CHROMIUM" --mirror --site
+```
+
+Để chạy cả phần xuất và mở lại, thêm `--group all --cache "$GGB_CACHE"` vào lệnh cuối. Bộ đệm phải có sẵn hợp pháp. Mỗi URL tài nguyên chính thức ánh xạ tới tệp tên SHA-256 dạng hex của URL và tệp cùng tên thêm đuôi `.json` chứa `[url, headers]`. Không đóng gói hoặc phân phối thư viện, bộ đệm hay dữ liệu phiên. Bỏ `--mirror` để chạy phép thử MV3 unpacked với Chromium đầy đủ có hỗ trợ tiện ích.
+
+## Giới hạn và bước tiếp theo
+
+1. Chromium Headless Shell trả `ERR_ABORTED` khi mở URL `chrome-extension://`. Chưa xác minh MV3 unpacked, quyền truy cập mạng nội bộ trên Chrome đầy đủ hoặc toàn bộ thanh bên sản xuất. Thử lại bản riêng trong hồ sơ sạch, kiểm tra CSP và thao tác mở, duyệt, tải trước khi xem xét phát hành.
+2. Chưa chạy bản quản trị đầy đủ, Firebase, Wrangler hay gói ZIP sản xuất. Xác minh trong staging được cấp phép rằng khối sandbox cũ vẫn nằm ngay trước `geoConfigSaveStatus` với bốn ID mà adapter kiểm tra. Khi bố cục không khớp, adapter giữ nguyên khu vực đó. Kiểm tra bundler Worker có truy cập được thư mục `geometry-lab-v2` ở gốc kho.
+3. Máy chủ web mặc định chỉ phục vụ loopback. Bản nháp hoạt động ngoại tuyến. Khi triển khai sử dụng, thao tác dựng ảnh cần tải applet từ nguồn chính thức. Xem [hướng dẫn](geometry-lab-v2/README.md), [phạm vi](geometry-lab-v2/COVERAGE.md) và [giấy phép GeoGebra](https://www.geogebra.org/license). Giới hạn đợt này ở thử nghiệm giáo dục phi thương mại. Cần xác nhận quyền sử dụng trước khi tích hợp vào sản phẩm thương mại hoặc phân phối công khai.
