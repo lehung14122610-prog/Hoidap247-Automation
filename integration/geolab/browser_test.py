@@ -157,7 +157,7 @@ def run(args, work):
                 verify_extra(context, open_editor(context, base), suite, ROOT, FRAME, folder)
             if args.site:
                 from site_test import verify_site
-                verify_site(context, work, ROOT, suite, origin, args.group != "draft" or args.extra, args.faults)
+                verify_site(context, work, ROOT, suite, origin, args.group != "draft" or args.extra, args.faults, args.esbuild)
             assert not routes.denied, routes.denied
             assert not errors, errors
             print("PASS no external access, cache hits", len(routes.assets), flush=True)
@@ -172,10 +172,13 @@ if __name__ == "__main__":
     cli.add_argument("--faults", action="store_true", help="Simulate offline CDN, deadlines and invalid renderer replies")
     cli.add_argument("--extra", action="store_true", help="Render 12 drawings outside the catalog")
     cli.add_argument("--evidence", type=Path, help="New external directory for --extra fixture PNG and GGB files only")
+    cli.add_argument("--esbuild", type=Path, help="Optional local esbuild binary to bundle both site and Worker fixtures")
     cli.add_argument("--site", action="store_true", help="Also exercise the synthetic staff panel and Worker")
     cli.add_argument("--cache", type=Path, help="Offline URL-hash cache of licensed GeoGebra app assets")
     cli.add_argument("--group", choices=["draft", "all", *GROUPS], default="draft")
     args = cli.parse_args()
+    if args.esbuild and not args.site:
+        cli.error("--esbuild requires --site")
     if args.evidence and not args.extra:
         cli.error("--evidence requires --extra")
     if (args.group != "draft" or args.extra) and not args.cache:

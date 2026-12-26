@@ -6,17 +6,22 @@ SITE = "http://127.0.0.1:4175/"
 VERIFY = SITE + "api/v2/admin/geometry/validate"
 
 
-def verify_site(context, work, root, suite, origin, render, faults=False):
-    process = subprocess.Popen(["node", "integration/geolab/site-fixture.mjs"], cwd=root,
+def verify_site(context, work, root, suite, origin, render, faults=False, esbuild=None):
+    cmd = ["node", "integration/geolab/site-fixture.mjs"]
+    if esbuild:
+        cmd.extend(["--esbuild", str(esbuild.resolve())])
+    process = subprocess.Popen(cmd, cwd=root,
                                stdout=subprocess.PIPE, text=True)
     try:
         assert SITE in process.stdout.readline()
         page = context.new_page()
-        requests = []
+        requests, scripts = [], []
 
         def allow_site(route):
             request = route.request
             if request.method == "GET" and request.url.startswith(SITE):
+                if request.url.endswith(".mjs"):
+                    scripts.append(request.url)
                 return route.continue_()
             if request.method == "POST" and request.url == VERIFY:
                 assert request.headers.get("content-type") == "application/json"
@@ -27,6 +32,9 @@ def verify_site(context, work, root, suite, origin, render, faults=False):
 
         page.route(SITE + "**", allow_site)
         page.goto(SITE)
+        if esbuild:
+            assert scripts == [SITE + "site-demo.mjs"], scripts
+            print("PASS staff UI uses a single staged bundle and bundled Worker", flush=True)
         expect(page.locator("#geoManualSource")).to_have_count(0)
         page.locator("#login").click()
         area = page.locator("#geoManualSource")

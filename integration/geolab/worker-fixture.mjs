@@ -1,7 +1,7 @@
 // Test-only, in a fresh Node process. Run the production Worker entry and
 // routing code without importing any credentials, live identity or providers.
 import { registerHooks } from 'node:module';
-const stubs = {
+export const stubs = {
   './auth-service.js': `
     export const authenticate = async () => { throw Error('unexpected authentication'); };
     export async function requireLevel(req, env, required) {

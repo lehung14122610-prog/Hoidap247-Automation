@@ -1,11 +1,10 @@
 // Test-only staff page with synthetic identity. No admin dashboard, storage,
 // providers or remote configuration are loaded.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { siteModules } from './site-modules.mjs';
 import { pathToFileURL } from 'node:url';
-import { call, path } from './worker-fixture.mjs';
+import { fixtureWorker, path } from './worker-fixture.mjs';
 
-const admin = new URL('../../website/Deploys/admin/ai/', import.meta.url);
 const page = [
     '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>GeoLab · kiểm thử</title>',
     '<script src="/site-demo.mjs" type="module"></script></head><body>',
@@ -17,22 +16,10 @@ const page = [
     '</div><p id="geoConfigSaveStatus">Đã lưu</p></main></body></html>',
 ].join('');
 
-export async function startSite(port = 4175) {
+export async function startSite(port = 4175, bundle = null) {
     const host = '127.0.0.1';
-    const modules = new Map();
-    for (const name of ['bootstrap.mjs', 'geo-labs.mjs', 'bridge.mjs']) {
-        modules.set('/' + name, await readFile(new URL(name, admin), 'utf8'));
-    }
-    modules.set('/site-demo.mjs', await readFile(new URL('./site-demo.mjs', import.meta.url), 'utf8'));
-    // Supply no-op named exports for unrelated admin modules; don't execute
-    // their real startup hooks in the fixture.
-    const imports = /import\s*\{([^}]+)\}\s*from\s*'\.\/([\w-]+\.mjs)'/g;
-    for (const [, list, file] of modules.get('/bootstrap.mjs').matchAll(imports)) {
-        if (modules.has('/' + file)) continue;
-        const names = list.split(',').map(s => s.trim()).filter(Boolean);
-        if (!names.every(name => /^\w+$/.test(name))) throw Error('Unexpected import in fixture');
-        modules.set('/' + file, names.map(name => 'export function ' + name + '() {}').join('\n'));
-    }
+    const modules = bundle ? new Map([['/site-demo.mjs', bundle.site]]) : await siteModules();
+    const worker = bundle?.worker ?? fixtureWorker;
     const server = createServer(async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Referrer-Policy', 'no-referrer');
@@ -55,8 +42,13 @@ export async function startSite(port = 4175) {
                 if (size > 160000) return res.writeHead(413).end();
                 chunks.push(chunk);
             }
-            const response = await call(Buffer.concat(chunks), 'contributor');
-            res.writeHead(response.status, { 'Content-Type': 'application/json' }).end(await response.text());
+            const headers = { 'Content-Type': 'application/json', 'X-Fixture-Role': 'contributor' };
+            if (req.headers.origin) headers.Origin = req.headers.origin;
+            const target = 'http://' + host + ':' + server.address().port + path;
+            const response = await worker.fetch(new Request(target, {
+                method: 'POST', headers, body: Buffer.concat(chunks),
+            }), {}, {});
+            res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text());
         } catch {
             res.writeHead(500).end();
         }
@@ -69,6 +61,11 @@ export async function startSite(port = 4175) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-    const { origin } = await startSite();
+    let bundle;
+    if (process.argv[2] === '--esbuild') {
+        const { bundleFixtures } = await import('./bundle-fixture.mjs');
+        bundle = await bundleFixtures(process.argv[3]);
+    }
+    const { origin } = await startSite(4175, bundle);
     console.log(origin + '/');
 }
