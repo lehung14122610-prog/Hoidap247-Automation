@@ -101,6 +101,53 @@ async function unpack({ method, size, checksum, body }) {
   return decoder.decode(output);
 }
 
+// A stale project may have exactly the same labels as the current drawing.
+// The compiler writes Cartesian point literals. GeoGebra stores these as
+// homogeneous (x, y, 1) or (x, y, z, 1) coordinates. Check hidden helpers too.
+function checkPoints(xml, text, items) {
+  const expected = new Map(items.filter(item => item.type === "point").map(item => [item.id, item.expected]));
+  if (!expected.size) return;
+  const seen = new Set();
+  function verify(id, type, get) {
+    const target = expected.get(id);
+    if (!target) return;
+    const space = target.length === 3;
+    valid(type === (space ? "point3d" : "point"));
+    const read = key => {
+      const raw = get(key);
+      valid(typeof raw === "string" && raw.trim() !== "" && Number.isFinite(Number(raw)));
+      return Number(raw);
+    };
+    valid(read(space ? "w" : "z") === 1);
+    const error = target.map((n, i) => read("xyz"[i]) - n);
+    valid(Math.hypot(...error) <= 1e-7);
+    seen.add(id);
+  }
+  if (xml) {
+    for (const node of xml.querySelectorAll("geogebra > construction > element[label]")) {
+      const id = node.getAttribute("label");
+      if (!expected.has(id)) continue;
+      const coordinates = Array.from(node.children).filter(child => child.localName === "coords");
+      valid(coordinates.length === 1);
+      verify(id, node.getAttribute("type"), key => coordinates[0].getAttribute(key));
+    }
+  } else {
+    // Node's test runtime has no DOMParser. Limit this fallback to the
+    // canonical element/coords tags emitted by the reference applet.
+    let id, type;
+    for (const [tag, kind, attrs] of text.matchAll(/<(\/?element|coords)\b([^<>]*)>/g)) {
+      const attr = name => new RegExp('\\s' + name + '="([^"]*)"').exec(attrs)?.[1];
+      if (kind === "element") {
+        id = attr("label");
+        type = attr("type");
+        if (tag.endsWith("/>")) id = null;
+      } else if (kind === "/element") id = null;
+      else if (id) verify(id, type, attr);
+    }
+  }
+  valid(seen.size === expected.size);
+}
+
 // Never insert XML in the editor DOM. GeoGebra emits an empty initialization
 // stub by default. Scripted worksheets and arbitrary attached files are outside
 // the scope of drawings created from this DSL.
@@ -126,6 +173,7 @@ export async function checkProject(bytes, items) {
           ? new Set(Array.from(xml.querySelectorAll("geogebra > construction > element[label]"), e => e.getAttribute("label")))
           : new Set(Array.from(text.matchAll(/<element\b[^>]*\blabel="([^"]+)"/g), m => m[1]));
         valid(labels.size > 0 && items.every(item => labels.has(item.id)));
+        checkPoints(xml, text, items);
       }
     }
   } catch {

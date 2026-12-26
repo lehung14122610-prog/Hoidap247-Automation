@@ -43,10 +43,13 @@ test('Every reference PNG has valid chunks and its native GGB contains all plann
     const projects = readdirSync(samples).filter(name => name.endsWith('.ggb'));
     assert.ok(projects.length >= 10);
     for (const name of projects) {
-        const plan = prepareManual(read(name.replace('.ggb', '.json')).toString('utf8'));
-        await checkedFile(bytes(name), 'ggb', undefined, plan.items);
         const png = read(name.replace('.ggb', '.png'));
         const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
+        // The reference images are 900x600 or 720x720 logical pixels. Mark
+        // helpers are located relative to that frame, including at 2x scale.
+        const options = size[0] === size[1] ? { width: 720, height: 720 } : { width: 900, height: 600 };
+        const plan = prepareManual(read(name.replace('.ggb', '.json')).toString('utf8'), options);
+        await checkedFile(bytes(name), 'ggb', undefined, plan.items);
         await checkedFile(png.toString('base64'), 'png', size);
     }
 });
@@ -85,4 +88,30 @@ test('CRC failure in PNG data disables the actual export path even with correct 
     const size = [png.readUInt32BE(16), png.readUInt32BE(20)];
     png[50] ^= 1;
     await assert.rejects(checkedFile(png.toString('base64'), 'png', size), { code: 'EXPORT' });
+});
+
+test('The same IDs do not authorize an older construction after dimensions change', async () => {
+    const spec = JSON.parse(read('duong-cao.json'));
+    const before = prepareManual(JSON.stringify(spec));
+    spec.template.height = 9;
+    const after = prepareManual(JSON.stringify(spec));
+    assert.deepEqual(before.items.map(item => item.id), after.items.map(item => item.id));
+    assert.notDeepEqual(before.items[0].expected, after.items[0].expected);
+    const project = bytes('duong-cao.ggb');
+    await checkedFile(project, 'ggb', undefined, before.items);
+    await reject(project, after.items);
+});
+
+test('Validate homogeneous coordinates in 2D and 3D before offering a native file', async () => {
+    const data = (type, xyz) => archive([['geogebra.xml', '<geogebra><construction><element type="' + type +
+        '" label="P1"><coords ' + xyz + '/></element></construction></geogebra>']]);
+    const plan = expected => [{ type: 'point', id: 'P1', expected }];
+    const space = plan([0, -1, 4]);
+    const valid = data('point3d', 'x="0" y="-1" z="4" w="1"');
+    await checkedFile(valid, 'ggb', undefined, space);
+    await reject(valid, plan([0, -1]));
+    await reject(valid, plan([0, -1, 5]));
+    for (const fields of ['x="0" y="-1" z="4" w="0"', 'x="0" y="-1" z="NaN" w="1"',
+        'x="0" y="-1" z="4"', 'x="" y="-1" z="4" w="1"']) await reject(data('point3d', fields), space);
+    await reject(data('point', 'x="0" y="1" z="1"'), plan([1, 1]));
 });

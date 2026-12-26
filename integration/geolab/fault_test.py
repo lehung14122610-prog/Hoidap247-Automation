@@ -1,5 +1,6 @@
 """Offline UI failures. Fake renderer replies exercise the editor, never the user's applet."""
 import json
+from base64 import b64encode
 from pathlib import Path
 
 from playwright.sync_api import expect
@@ -68,9 +69,15 @@ window.addEventListener("message", event => {
 
 
 def fake_renderer(page, url, mode):
-    assert mode in {"stall", "message", "bad-png", "size", "blank", "protocol", "partial"}
+    assert mode in {"stall", "message", "bad-png", "size", "blank", "protocol", "partial", "reference"}
     page.unroute(url)
-    page.route(url, lambda route: route.fulfill(content_type="text/html", body=REPLY.replace("REPLY_MODE", mode)))
+    response = REPLY.replace("REPLY_MODE", mode)
+    if mode == "reference":
+        # A real bundled GGB with known coordinates. No source text goes into the fixture script.
+        path = HERE.parents[1] / "geometry-lab-v2/samples/duong-cao.ggb"
+        encoded = b64encode(path.read_bytes()).decode("ascii")
+        response = response.replace('ggb:"YWJj"', 'ggb:"' + encoded + '"')
+    page.route(url, lambda route: route.fulfill(content_type="text/html", body=response))
 
 
 def verify_faults(open_page, routes, frame):
@@ -170,6 +177,23 @@ def verify_faults(open_page, routes, frame):
     page.locator("#scale").select_option("1")
     locked(page)
     assert not downloaded and len(routes.assets) == previous
+    fake_renderer(page, url, "reference")
+    ref = json.loads((HERE.parents[1] / "geometry-lab-v2/samples/duong-cao.json").read_text(encoding="utf-8"))
+    page.locator("#frameSize").select_option("900x600")
+    for stale in (False, True):
+        if stale:
+            ref["template"]["height"] = 9
+        page.locator("#source").fill(json.dumps(ref))
+        expect(render).to_be_enabled()
+        render.click()
+        expect(page.locator("#review")).to_be_enabled()
+        expect(page.locator("#ggb")).to_be_disabled()
+        page.locator("#review").check()
+        assert page.locator("#ggb").is_enabled() == (not stale)
+        if stale:
+            expect(page.locator("#warnings")).to_contain_text("Không xác minh được tệp .ggb")
+    assert not downloaded and len(routes.assets) == previous
+    print("PASS matching native GGB accepted, same IDs with changed height rejected", flush=True)
     page.close()
     print("PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB",
           flush=True)
