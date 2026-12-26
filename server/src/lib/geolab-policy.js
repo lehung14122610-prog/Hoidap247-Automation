@@ -50,3 +50,34 @@ export async function protectManualRequest(request, url, env, dispatch) {
     if (retry && /^[0-9]{1,4}$/.test(retry)) headers.set('Retry-After', retry);
     return new Response(result.body, { status: result.status, headers });
 }
+
+// A bounded, per-isolate backstop for the relatively expensive compiler.
+// Use the authenticated identity, never a client-provided ID, IP or body.
+// Expired windows are pruned lazily. Keep first-insertion order so pruning
+// is amortized O(1). A full table denies new entries without evicting users
+// who already consumed their quota. A gateway can enforce a regional quota.
+const period = 60_000;
+const maxIdentities = 2048;
+const attemptsPerWindow = 60;
+export function createManualBudget() {
+    const windows = new Map();
+    return (uid, now = Date.now()) => {
+        if (typeof uid !== 'string' || !uid || uid.length > 128) return { status: 403 };
+        const limited = end => ({ status: 429, retry: Math.max(1, Math.ceil((end - now) / 1000)) });
+        for (const [id, entry] of windows) {
+            if (entry.end > now) break;
+            windows.delete(id);
+        }
+        let entry = windows.get(uid);
+        if (!entry) {
+            if (windows.size >= maxIdentities) return limited(windows.values().next().value.end);
+            entry = { used: 0, end: now + period };
+            windows.set(uid, entry);
+        }
+        if (entry.used >= attemptsPerWindow) return limited(entry.end);
+        entry.used++;
+        return { status: 200 };
+    };
+}
+
+export const reserveManualValidation = createManualBudget();

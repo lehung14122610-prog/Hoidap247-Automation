@@ -13,7 +13,7 @@ import { HttpError, configureHttp, jsonResponse, preflight, Reply } from './lib/
 import { authenticate, requireLevel } from './auth-service.js';
 import { flushMetrics } from './metrics-coordinator.js';
 import { validateManualGeometry } from './lib/geolab-manual.js';
-import { manualPath, protectManualRequest } from './lib/geolab-policy.js';
+import { manualPath, protectManualRequest, reserveManualValidation } from './lib/geolab-policy.js';
 import { handleAiLabRun, handleDrawGeometry, handleSolve } from './ai-gateway.js';
 import { downloadRelease, latestReleaseInfo } from './lib/release-service.js';
 import * as user from './user-service.js';
@@ -40,7 +40,12 @@ route('GET', '/api/v2/feedback/recent', 'public', user.recentFeedback);
 route('GET', '/api/v2/config/extension', 'optional', user.configExtension);
 route('GET', '/api/v2/events', 'public', admin.streamEvents); // xác thực bằng vé (ticket) ngắn hạn
 route('GET', '/api/v2/ai/models', 'contributor', user.listStaffModels);
-route('POST', manualPath, 'contributor', async ({ request }) => {
+route('POST', manualPath, 'contributor', async ({ request, user }) => {
+    const budget = reserveManualValidation(user?.identity?.uid);
+    if (budget.status === 403) throw new HttpError(403, 'Thiếu định danh tài khoản.');
+    if (budget.status === 429) return new Reply({
+        ok: false, code: 'RATE_LIMIT', error: 'Đã đạt giới hạn kiểm tra. Vui lòng thử lại sau.'
+    }, 429, { 'Retry-After': String(budget.retry) });
     const { status, body } = await validateManualGeometry(request);
     return new Reply(body, status, { 'Cache-Control': 'no-store' });
 });

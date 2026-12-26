@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fixtureWorker, path } from './worker-fixture.mjs';
+const { createManualBudget } = await import('../../server/src/lib/geolab-policy.js');
 
 const same = 'https://staging.invalid';
 const staff = 'https://staff.invalid';
@@ -66,4 +67,44 @@ test('The origin gate never grants a role and never reinstates wildcard CORS on 
         [401, { role: null, raw: 'bad' }], [403, { role: 'user' }], [405, { method: 'GET' }],
         [400, { raw: 'bad' }], [422, { raw: '{"version":1,"question":"test"}' }],
     ]) checkHeaders(await fetchManual({ origin: staff, ...options }), status, staff);
+});
+
+// No network requests. The fixture supplies an identity in the same shape as
+// requireLevel, leaving the actual dispatcher and manual handler in place.
+test('Count only authenticated validation attempts, before reading malformed input', async () => {
+    const send = (user, role = 'contributor', data = body) => fixtureWorker.fetch(new Request(same + path, {
+        method: 'POST', headers: { Origin: staff, 'Content-Type': 'application/json',
+            'X-Fixture-Role': role, 'X-Fixture-User': user }, body: data,
+    }), {}, {});
+    checkHeaders(await send('budget-a', 'user'), 403, staff);
+    for (let i = 0; i < 59; i++) {
+        const response = await send('budget-a', 'contributor', 'bad');
+        checkHeaders(response, 400, staff);
+        await response.text();
+    }
+    checkHeaders(await send('budget-a'), 200, staff);
+    const response = await send('budget-a', 'admin', 'bad');
+    checkHeaders(response, 429, staff);
+    assert.equal((await response.json()).code, 'RATE_LIMIT');
+    assert.ok(Number(response.headers.get('retry-after')) > 0);
+    checkHeaders(await send('budget-b'), 200, staff);
+});
+
+test('Expire the per-account window precisely, including retry delay', () => {
+    const consume = createManualBudget();
+    for (const uid of [null, '', 'x'.repeat(129)]) assert.equal(consume(uid, 0).status, 403);
+    for (let n = 0; n < 60; n++) assert.equal(consume('alpha', 0).status, 200);
+    assert.deepEqual(consume('alpha', 0), { status: 429, retry: 60 });
+    assert.deepEqual(consume('alpha', 59999), { status: 429, retry: 1 });
+    assert.equal(consume('alpha', 60000).status, 200);
+});
+
+test('A full table retains active accounts and admits new ones when the oldest expires', () => {
+    const consume = createManualBudget();
+    for (let n = 0; n < 2048; n++) assert.equal(consume('user' + n, n).status, 200);
+    assert.equal(consume('extra', 2048).status, 429);
+    assert.equal(consume('user0', 2048).status, 200);
+    assert.equal(consume('extra', 60000).status, 200);
+    assert.equal(consume('other', 60000).status, 429);
+    assert.equal(consume('other', 60001).status, 200);
 });

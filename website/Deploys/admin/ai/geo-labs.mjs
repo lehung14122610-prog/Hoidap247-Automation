@@ -28,6 +28,7 @@ function issue(error) {
     if (error?.status === 401 || error?.status === 403) return 'Phiên làm việc hoặc quyền kiểm tra không hợp lệ.';
     if (error?.status === 413) return 'JSON dài quá 40.000 ký tự.';
     if (error?.status === 400) return 'JSON sai cấu trúc, trùng khóa hoặc chứa trường ngoài schema GeoLab.';
+    if (error?.status === 429) return 'Đã đạt giới hạn kiểm tra. Vui lòng chờ một phút hoặc dùng trình biên tập cục bộ.';
     if (error?.status === 422) return 'Hãy kiểm tra dữ kiện, giả định và phép dựng trong GeoLab.';
     return 'Không kiểm tra được trên máy chủ. Bạn vẫn có thể dùng trình biên tập cục bộ.';
 }
