@@ -1,0 +1,24 @@
+# Rà soát bảo mật GeoLab thủ công
+
+**Phạm vi ngày 26/12/2026.** Trình biên tập web và gói thử MV3, iframe applet, tệp xuất, khung nhập liệu quản trị, đường đi qua `worker.fetch` đến `POST /api/v2/admin/geometry/validate`. Kiểm tra bằng mã nguồn và dữ liệu giả. Chưa triển khai, chưa chứng nhận bảo mật cho toàn kho.
+
+## Phát hiện và xử lý
+
+| Mục | Bằng chứng | Kết quả |
+| --- | --- | --- |
+| Nguồn truy cập API | Trên `f05eacd`, fixture có quyền contributor nhận 204 khi hỏi trước và 200 khi POST từ nguồn ngoài danh sách. CORS chung phản chiếu Origin và cho dùng thông tin xác thực. Vẫn phải có tài khoản hợp lệ. | `2755647` chỉ cho cùng origin hoặc origin HTTPS khớp chính xác. Từ chối nguồn không tin cậy ngay cả khi có vai trò. Bỏ wildcard và cookie trên cả phản hồi lỗi. Mã HTTP chung của các dịch vụ khác được giữ nguyên. |
+| Hạn mức | Trước `b7d6576`, cả 61 lần kiểm tra liên tiếp bằng một danh tính giả đều trả 200. | Mỗi tài khoản đã xác minh có tối đa 60 lần trong một cửa sổ cố định 60 giây trên mỗi isolate, kể cả dữ liệu gửi sai. Lượt tiếp theo trả 429 và Retry-After trước khi đọc JSON. Tối đa 2.048 danh tính mỗi isolate. Bản ghi hết hạn được dọn khi có lần gọi tiếp theo. Chưa có giới hạn phối hợp giữa các isolate, điểm hiện diện hay lần khởi động lại. |
+| Xác thực | Router gọi `requireLevel` với contributor trước khi kiểm tra hình, dùng `user.identity.uid`. Kiểm thử thay dịch vụ xác thực bằng vai trò giả và kiểm tra 401/403/405. | Không có quyền do trình duyệt tự cấp trong mã sản phẩm. Header `X-Fixture-*` chỉ có trong bộ thử. Cần thử một phiên staging hợp lệ, hết hạn và bị thu hồi trước khi phát hành. |
+| Dữ liệu, URL và mã thực thi | Schema chặn trường thừa, tên HTML, lệnh hoặc URL lạ. Kiểm tra trùng khóa và kích thước trước khi dựng. AST giới hạn 200 ký tự, 100 thành phần, 72 nút, độ sâu 18, số mũ nguyên khác 0 từ −12 đến 12. | Tuyến thủ công không có thao tác tải URL từ JSON, không gọi AI, không đưa prompt hay khóa vào phản hồi. Kiểm tra chuỗi HTML được hiển thị bằng văn bản. Không tìm thấy `eval`, `Function` hay gán HTML động trong các tệp đã quét trên đường này. |
+| Tách applet | Gói thử chỉ chứa editor. CSP của editor giới hạn script và kết nối vào cùng nguồn. Iframe ở cổng 4174 có CSP riêng, kiểm tra origin, cửa sổ cha, thông điệp chào và MessageChannel. | Thư viện chính thức chỉ được tải trong trang applet ngoài extension sau khi kiểm tra bản dựng. CSP trang applet cho inline để hỗ trợ runtime, không cho unsafe-eval. Không nới CSP của MV3. Cần tin cậy tiến trình loopback do người dùng chạy. Không mở khi có dịch vụ lạ chiếm cổng. |
+| Tệp tải | Kiểm tra CRC và kích thước PNG, mực vẽ, cấu trúc ZIP, giới hạn giải nén, nhãn XML và mã khởi tạo mặc định của GeoGebra. | Người dùng phải duyệt đúng ảnh. GGB lỗi thì chỉ có PNG hợp lệ để duyệt. Các kiểm tra áp dụng cho tệp do bộ dựng tạo, không dùng để xác nhận tệp GGB tùy ý từ nguồn khác an toàn. |
+
+## Điều kiện trước khi dùng ngoài thử nghiệm
+
+- Khi trang quản trị nằm ở origin khác Worker, xác nhận origin HTTPS thật có trong `WEB_ORIGINS`. Có thể cấu hình riêng `GEOLAB_ADMIN_ORIGINS` bằng danh sách origin phân cách bằng dấu phẩy. Giá trị này thay danh sách mặc định, không hỗ trợ wildcard. Dùng Bearer rõ ràng, không dựa vào cookie. Lệnh không kèm Origin vẫn phải được phân quyền.
+- Xác minh hạn mức ở gateway nếu cần giới hạn tổng trên nhiều máy. Hạn mức trong Worker chỉ bảo vệ bước biên dịch sau xác thực.
+- Chromium đầy đủ bị chặn khi khởi tạo hồ sơ do AF_UNIX. Cần thử unpacked trong hồ sơ sạch với chính sách mặc định. Không hạ CSP hay cơ chế bảo vệ của Chrome.
+- Kiểm tra [giấy phép GeoGebra](https://www.geogebra.org/license) trước khi thương mại hóa hoặc phân phối. Không đưa bộ đệm hoặc bản thư viện vào gói. Nguồn chính thức có thể thay đổi sau lần thử nghiệm.
+- Phần CORS mặc định của các tuyến khác và các tính năng tự động bên ngoài đường thủ công không được chỉnh trong đợt này. Nên kiểm kê origin hợp lệ theo từng ứng dụng trước khi thay chính sách chung.
+
+[Ma trận kiểm thử](TEST_MATRIX.md) · [Checkpoint](CHECKPOINT.md)

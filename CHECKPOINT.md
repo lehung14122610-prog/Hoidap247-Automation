@@ -1,4 +1,21 @@
-# GeoLab v2 · Bàn giao đợt 2 ngày 26/12/2026
+# GeoLab v2 · Đợt 3 ngày 26/12/2026
+
+Nhánh `integration/geolab-release` của `lehung14122610-prog/Hoidap247-Automation`. Mã đầu đợt là `f05eacd7c7cc6ef0a14b1b23692945b9499b0740`, đi trước `geometry-lab-v2` 14 commit và thay đổi 43 tệp. Chưa triển khai. [Ma trận](TEST_MATRIX.md) · [Rà soát bảo mật](SECURITY_REVIEW.md) · [Thử nhanh](#thử-nhanh-trong-hồ-sơ-riêng).
+
+| Mốc | Bằng chứng |
+| --- | --- |
+| `fd546d1d4e7045d988bf918b97c665d8f39189ef` | Chặn ảnh trắng cả 2D, đồ thị và 3D. Tách tình huống lỗi giao thức, CDN, WebGL và thời gian chờ. |
+| `91e5f27ab23184826197be734d4c95ae4cd0dd7f` | Khóa tải khi hết phiên hoặc nhận bản tóm tắt sai cấu trúc. |
+| `f05eacd7c7cc6ef0a14b1b23692945b9499b0740` | Kiểm tra thông điệp, kích cỡ, tham chiếu và thứ tự đối tượng trước khi tải GeoGebra. Khôi phục từ GitHub và khớp 131 tệp cần cho thử nghiệm. 267/267 ca Node đạt. |
+| `27556474587c5f31e8a737bbb507cf18547abb6f` | Tách CORS của tuyến thủ công, 270/270 ca Node đạt. |
+| `b7d6576e7ef5d06b928f3604bfb54b9fff89c0d8` | Giới hạn bộ biên dịch theo danh tính thật do Worker xác minh, 273/273 ca Node đạt trên danh tính giả. |
+
+**Mốc kiểm tra giữa đợt.** 57 bài 2D và đồ thị trong lần chạy lại `f05eacd` đã xuất và mở lại trong GeoGebra 5.4.936.0. Hình không gian và 12 bài độc lập đang được kiểm tra. Chromium đầy đủ vẫn bị từ chối socket AF_UNIX ngay khi khởi động. Gói thử xây dựng được, chưa xác nhận cài MV3.
+
+Các phần dưới đây lưu số liệu ở từng mốc lịch sử.
+
+## Đợt 2 ngày 26/12/2026
+
 
 Nhánh thử nghiệm `integration/geolab-release`. Hướng dẫn chạy ở [phần thử nhanh](#thử-nhanh-trong-hồ-sơ-riêng) và [ma trận kiểm thử](TEST_MATRIX.md). Bản này chỉ thay đường dựng hình thủ công. Chưa triển khai, chưa nhập vào `main`.
 
