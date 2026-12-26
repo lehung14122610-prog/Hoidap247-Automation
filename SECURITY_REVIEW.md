@@ -11,7 +11,11 @@
 | Xác thực | Router gọi `requireLevel` với contributor trước khi kiểm tra hình, dùng `user.identity.uid`. Kiểm thử thay dịch vụ xác thực bằng vai trò giả và kiểm tra 401/403/405. | Không có quyền do trình duyệt tự cấp trong mã sản phẩm. Header `X-Fixture-*` chỉ có trong bộ thử. Cần thử một phiên staging hợp lệ, hết hạn và bị thu hồi trước khi phát hành. |
 | Dữ liệu, URL và mã thực thi | Schema chặn trường thừa, tên HTML, lệnh hoặc URL lạ. Kiểm tra trùng khóa và kích thước trước khi dựng. AST giới hạn 200 ký tự, 100 thành phần, 72 nút, độ sâu 18, số mũ nguyên khác 0 từ −12 đến 12. | Tuyến thủ công không có thao tác tải URL từ JSON, không gọi AI, không đưa prompt hay khóa vào phản hồi. Kiểm tra chuỗi HTML được hiển thị bằng văn bản. Không tìm thấy `eval`, `Function` hay gán HTML động trong các tệp đã quét trên đường này. |
 | Tách applet | Gói thử chỉ chứa editor. CSP của editor giới hạn script và kết nối vào cùng nguồn. Iframe ở cổng 4174 có CSP riêng, kiểm tra origin, cửa sổ cha, thông điệp chào và MessageChannel. | Thư viện chính thức chỉ được tải trong trang applet ngoài extension sau khi kiểm tra bản dựng. CSP trang applet cho inline để hỗ trợ runtime, không cho unsafe-eval. Không nới CSP của MV3. Cần tin cậy tiến trình loopback do người dùng chạy. Không mở khi có dịch vụ lạ chiếm cổng. |
-| Tệp tải | Kiểm tra CRC và kích thước PNG, mực vẽ, cấu trúc ZIP, giới hạn giải nén, nhãn XML và mã khởi tạo mặc định của GeoGebra. | Người dùng phải duyệt đúng ảnh. GGB lỗi thì chỉ có PNG hợp lệ để duyệt. Các kiểm tra áp dụng cho tệp do bộ dựng tạo, không dùng để xác nhận tệp GGB tùy ý từ nguồn khác an toàn. |
+| Tệp tải | Kiểm tra CRC và kích thước PNG, mực vẽ, cấu trúc ZIP, giới hạn giải nén, nhãn XML, tọa độ điểm theo đúng số chiều và mã khởi tạo mặc định của GeoGebra. | Người dùng phải duyệt đúng ảnh. GGB lỗi thì chỉ có PNG hợp lệ để duyệt. Các kiểm tra áp dụng cho tệp do bộ dựng tạo, không dùng để xác nhận tệp GGB tùy ý từ nguồn khác an toàn. |
+
+## Build thử và phạm vi tin cậy
+
+Bản build thử chỉ đưa mô-đun thủ công và router vào cây tạm. Các dịch vụ xác thực, tài khoản, báo cáo, lưu trữ và AI dùng stub. `workerd test` chặn kết nối ra ngoài, không mở socket phục vụ. Chỉ dùng esbuild và workerd từ nguồn đã kiểm tra, không phát hành output có vai trò thử. Thử nghiệm xác minh gói thủ công chạy trên runtime Cloudflare cục bộ. Toàn bộ Worker sản xuất, Firebase và các ràng buộc hạ tầng thật chưa được thử.
 
 ## Điều kiện trước khi dùng ngoài thử nghiệm
 

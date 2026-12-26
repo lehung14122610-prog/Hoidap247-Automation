@@ -9,8 +9,10 @@ Nhánh `integration/geolab-release` của `lehung14122610-prog/Hoidap247-Automat
 | `f05eacd7c7cc6ef0a14b1b23692945b9499b0740` | Kiểm tra thông điệp, kích cỡ, tham chiếu và thứ tự đối tượng trước khi tải GeoGebra. Khôi phục từ GitHub và khớp 131 tệp cần cho thử nghiệm. 267/267 ca Node đạt. |
 | `27556474587c5f31e8a737bbb507cf18547abb6f` | Tách CORS của tuyến thủ công, 270/270 ca Node đạt. |
 | `b7d6576e7ef5d06b928f3604bfb54b9fff89c0d8` | Giới hạn bộ biên dịch theo danh tính thật do Worker xác minh, 273/273 ca Node đạt trên danh tính giả. |
+| `10722940a9c43c61b163abdbc00d93afce90435d` | Build staging tách riêng bằng esbuild. Đã chạy gói Worker qua workerd test 2026-12-23 với 94 hình, 32 đầu vào giả lập, quyền, nguồn và hạn mức. |
+| `a3647bc6f0b30304373e5495e84436c832224b9c` | Chặn GGB có cùng tên điểm nhưng khác tọa độ. Tệp gốc của tam giác cao 4 không còn được nhận cho tam giác cao 9. |
 
-**Mốc kiểm tra giữa đợt.** 57 bài 2D và đồ thị trong lần chạy lại `f05eacd` đã xuất và mở lại trong GeoGebra 5.4.936.0. Hình không gian và 12 bài độc lập đang được kiểm tra. Chromium đầy đủ vẫn bị từ chối socket AF_UNIX ngay khi khởi động. Gói thử xây dựng được, chưa xác nhận cài MV3.
+**Mốc kiểm tra giữa đợt.** [Nhật ký f05eacd](integration/geolab/evidence/f05eacd.txt) ghi 94/94 bài riêng biệt và một hình vuông từ trang quản trị đã xuất PNG/GGB, mở lại GGB. Kết quả của mã đầu đợt ghép từ hai lượt cùng SHA. Lượt chạy liên tiếp dừng ở bài không gian 13 sau 120 giây. Thử lại đúng hình 1800 × 1200 ở hồ sơ mới mất 7,9 giây. Bộ 25 hình 3D chạy lại trọn vẹn và qua cả kiểm tra tọa độ. Chromium đầy đủ vẫn bị chặn khi khởi động. Cần chạy lại trên mã mới sau khi siết đối chiếu tọa độ.
 
 Các phần dưới đây lưu số liệu ở từng mốc lịch sử.
 

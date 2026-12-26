@@ -1,0 +1,204 @@
+GeoLab v2 | integration/geolab-release | 2026-12-26 ICT
+Source f05eacd7c7cc6ef0a14b1b23692945b9499b0740
+Chromium Headless Shell 156.0.8078.79, GeoGebra Classic 5.4.936.0
+Entry: python3 integration/geolab/browser_test.py --browser "$CHROMIUM" --cache "$GGB_CACHE" --mirror
+Selected stdout lines and final assertion errors. Temporary paths and Python stack frames omitted.
+An HTTP mirror of the packaged files was used. No native MV3 installation is claimed.
+
+Outcome: 94 distinct constructions plus 1 staff square exported to PNG/GGB and reopened.
+The complete set required separate processes. Attempt B did NOT complete in one pass.
+Count the first 57 from B and 25 + 12 from C. Do not count repeated cases twice.
+
+A | --group all --extra --site --faults | EXIT 1
+Missing local Vietnamese language resource. The route handler blocked the request.
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS 1 Đường cao và trung tuyến 5.4.936.0 1800x1200
+PASS 2 Tam giác thường 5.4.936.0 720x720
+PASS 3 Tam giác vuông 3–4–5 5.4.936.0 1200x1800
+PASS 4 Tam giác cân 5.4.936.0 900x600
+PASS 5 Tam giác đều 5.4.936.0 1440x1440
+PASS 6 Ba cạnh và đường tròn ngoại tiếp 5.4.936.0 600x900
+PASS 7 Hình chữ nhật 5.4.936.0 1800x1200
+PASS 8 Hình vuông 5.4.936.0 720x720
+PASS 9 Hình thang 5.4.936.0 1200x1800
+PASS 10 Hình bình hành 5.4.936.0 900x600
+PASS 11 Đường tròn và đường kính 5.4.936.0 1440x1440
+PASS 12 Giao của hai đường tròn 5.4.936.0 600x900
+PASS 13 Song song và vuông góc 5.4.936.0 1800x1200
+PASS 14 Phân giác trong 5.4.936.0 720x720
+PASS 15 Trọng tâm 5.4.936.0 1200x1800
+PASS stale approval discarded after size or data changes
+PASS 15 .ggb files re-opened with all objects defined and equal scales
+AssertionError: [('GET', 'www.geogebra.org')]
+
+B | --group all --extra --site --faults | EXIT 1
+Cache restored. The 13th space case hit the 120-second deadline after 69 exports.
+The first 3 group reopen checks completed before that failure.
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS 1 Đường cao và trung tuyến 5.4.936.0 1800x1200
+PASS 2 Tam giác thường 5.4.936.0 720x720
+PASS 3 Tam giác vuông 3–4–5 5.4.936.0 1200x1800
+PASS 4 Tam giác cân 5.4.936.0 900x600
+PASS 5 Tam giác đều 5.4.936.0 1440x1440
+PASS 6 Ba cạnh và đường tròn ngoại tiếp 5.4.936.0 600x900
+PASS 7 Hình chữ nhật 5.4.936.0 1800x1200
+PASS 8 Hình vuông 5.4.936.0 720x720
+PASS 9 Hình thang 5.4.936.0 1200x1800
+PASS 10 Hình bình hành 5.4.936.0 900x600
+PASS 11 Đường tròn và đường kính 5.4.936.0 1440x1440
+PASS 12 Giao của hai đường tròn 5.4.936.0 600x900
+PASS 13 Song song và vuông góc 5.4.936.0 1800x1200
+PASS 14 Phân giác trong 5.4.936.0 720x720
+PASS 15 Trọng tâm 5.4.936.0 1200x1800
+PASS stale approval discarded after size or data changes
+PASS 15 .ggb files re-opened with all objects defined and equal scales
+PASS 1 Hai tiếp tuyến từ một điểm 5.4.936.0 1800x1200
+PASS 2 Đường tròn nội tiếp và ngoại tiếp 5.4.936.0 720x720
+PASS 3 Trực tâm và đường trung trực 5.4.936.0 1200x1800
+PASS 4 Hai cạnh và góc xen giữa 5.4.936.0 900x600
+PASS 5 Hai góc bằng nhau 5.4.936.0 1440x1440
+PASS 6 Tam giác vuông cân 5.4.936.0 600x900
+PASS 7 Hình thoi 5.4.936.0 1800x1200
+PASS 8 Hình diều 5.4.936.0 720x720
+PASS 9 Hình thang cân 5.4.936.0 1200x1800
+PASS 10 Hình thang vuông 5.4.936.0 900x600
+PASS 11 Đa giác đều 5.4.936.0 1440x1440
+PASS 12 Đa giác lõm 5.4.936.0 600x900
+PASS 13 Dây cung và hình quạt 5.4.936.0 1800x1200
+PASS 14 Tiếp tuyến và đường đối cực 5.4.936.0 720x720
+PASS 15 Đối xứng trục và tâm 5.4.936.0 1200x1800
+PASS 16 Tịnh tiến, quay và vị tự 5.4.936.0 900x600
+PASS 17 Ghi độ dài ba cạnh 5.4.936.0 1440x1440
+PASS 18 Dấu song song và số đo 5.4.936.0 600x900
+PASS stale approval discarded after size or data changes
+PASS GGB distance labels ['3 cm', '4 cm', '5 cm']
+PASS GGB distance labels ['5 cm', '6,5 cm']
+PASS 18 .ggb files re-opened with all objects defined and equal scales
+PASS 1 Đường thẳng và hai trục 5.4.936.0 1800x1200
+PASS 2 Parabol và cát tuyến 5.4.936.0 720x720
+PASS 3 Đa thức bậc ba 5.4.936.0 1200x1800
+PASS 4 Phân thức và hai tiệm cận 5.4.936.0 900x600
+PASS 5 Căn bậc hai trên đoạn 5.4.936.0 1440x1440
+PASS 6 Trị tuyệt đối 5.4.936.0 600x900
+PASS 7 Đồ thị sin và cos 5.4.936.0 1800x1200
+PASS 8 Hàm tang 5.4.936.0 720x720
+PASS 9 Hàm mũ và logarit 5.4.936.0 1200x1800
+PASS 10 Miền giữa hai đồ thị 5.4.936.0 900x600
+PASS 11 Tiếp tuyến với đồ thị 5.4.936.0 1440x1440
+PASS 12 Elip và hai tiêu điểm 5.4.936.0 600x900
+PASS 13 Hypebol và giao điểm 5.4.936.0 1800x1200
+PASS 14 Parabol theo tiêu điểm 5.4.936.0 720x720
+PASS 15 Elip nghiêng 5.4.936.0 1200x1800
+PASS 16 Đường tròn trên hệ trục 5.4.936.0 900x600
+PASS 17 Miền tam giác đóng 5.4.936.0 1440x1440
+PASS 18 Nửa mặt phẳng biên mở 5.4.936.0 600x900
+PASS 19 Hệ có biên mở và đóng 5.4.936.0 1800x1200
+PASS 20 Elip tham số 5.4.936.0 720x720
+PASS 21 Đường cycloid 5.4.936.0 1200x1800
+PASS 22 Đường cực hoa thị 5.4.936.0 900x600
+PASS 23 Hàm từng đoạn có bước nhảy 5.4.936.0 1440x1440
+PASS 24 Hàm từng đoạn có khoảng trống 5.4.936.0 600x900
+PASS stale approval discarded after size or data changes
+PASS explicit open endpoints on piecewise graph 23
+PASS explicit open endpoints on piecewise graph 24
+PASS 18 independent parametric coordinate probes on reopened curves
+PASS 21 inside, outside and boundary probes on reopened inequalities
+PASS 47 numeric and domain probes on reopened functions
+PASS 24 .ggb files re-opened with all objects defined and equal scales
+PASS 1 Lập phương và đường chéo 5.4.936.0 1800x1200
+PASS 2 Hộp chữ nhật 5.4.936.0 720x720
+PASS 3 Lăng trụ đứng tam giác 5.4.936.0 1200x1800
+PASS 4 Lăng trụ xiên ngũ giác 5.4.936.0 900x600
+PASS 5 Chóp tứ giác đều 5.4.936.0 1440x1440
+PASS 6 Tứ diện đều 5.4.936.0 600x900
+PASS 7 Hình trụ và thiết diện 5.4.936.0 1800x1200
+PASS 8 Hình nón và thiết diện 5.4.936.0 720x720
+PASS 9 Mặt cầu và đường tròn cắt 5.4.936.0 1200x1800
+PASS 10 Thiết diện tam giác 5.4.936.0 900x600
+PASS 11 Thiết diện lục giác 5.4.936.0 1440x1440
+PASS 12 Thiết diện chóp 5.4.936.0 600x900
+AssertionError: GeoGebra chưa phản hồi. Kiểm tra kết nối rồi thử lại. Bản nháp vẫn có thể chỉnh sửa.
+
+Isolated check, space 13 | fresh profile | EXIT 0
+TEST Đường và mặt phẳng 1800x1200
+Outcome 7.9 PNG 1800 × 1200 px. Kiểm tra hình rồi đánh dấu duyệt để tải.
+PASS native reopen space-13 13 objects
+PASS individual 29
+
+C | --group space --extra --site | EXIT 0
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 1 Lập phương và đường chéo 5.4.936.0 1800x1200
+PASS 2 Hộp chữ nhật 5.4.936.0 720x720
+PASS 3 Lăng trụ đứng tam giác 5.4.936.0 1200x1800
+PASS 4 Lăng trụ xiên ngũ giác 5.4.936.0 900x600
+PASS 5 Chóp tứ giác đều 5.4.936.0 1440x1440
+PASS 6 Tứ diện đều 5.4.936.0 600x900
+PASS 7 Hình trụ và thiết diện 5.4.936.0 1800x1200
+PASS 8 Hình nón và thiết diện 5.4.936.0 720x720
+PASS 9 Mặt cầu và đường tròn cắt 5.4.936.0 1200x1800
+PASS 10 Thiết diện tam giác 5.4.936.0 900x600
+PASS 11 Thiết diện lục giác 5.4.936.0 1440x1440
+PASS 12 Thiết diện chóp 5.4.936.0 600x900
+PASS 13 Đường và mặt phẳng 5.4.936.0 1800x1200
+PASS 14 Giao tuyến hai mặt 5.4.936.0 720x720
+PASS 15 Giao hai mặt cầu 5.4.936.0 1200x1800
+PASS 16 Cát tuyến mặt cầu 5.4.936.0 900x600
+PASS 17 Quay quanh trục và phản chiếu 5.4.936.0 1440x1440
+PASS 18 Khối tự dựng từ đáy 5.4.936.0 600x900
+PASS 19 Thiết diện dọc hình trụ 5.4.936.0 1800x1200
+PASS 20 Mặt cắt qua đỉnh nón 5.4.936.0 720x720
+PASS 21 Elip cắt trụ 5.4.936.0 1200x1800
+PASS 22 Elip cắt nón 5.4.936.0 900x600
+PASS 23 Ghi kích thước hình hộp 5.4.936.0 1440x1440
+PASS 24 Bát diện đều 5.4.936.0 600x900
+PASS 25 Chóp cụt tứ giác và thiết diện 5.4.936.0 1800x1200
+PASS stale approval discarded after size or data changes
+PASS reopened ellipse 21 area 14.04962946
+PASS reopened ellipse 22 area 8.70623695
+PASS GGB distance labels ['3 m', '4 m', '6 m']
+PASS reopened convex-polyhedron native faces 24
+PASS reopened convex-polyhedron native faces 25
+PASS 25 .ggb files re-opened with all objects defined and XYZ verified
+PASS unseen export midpoint-5-12-13 5.4.936.0 (1800, 1200)
+PASS unseen export two-branches 5.4.936.0 (720, 720)
+PASS unseen export octagon-square 5.4.936.0 (600, 900)
+PASS unseen export sector-tangents 5.4.936.0 (1800, 1200)
+PASS unseen export absolute-crossings 5.4.936.0 (720, 720)
+PASS unseen export half-circle-parabola 5.4.936.0 (600, 900)
+PASS unseen export figure-eight 5.4.936.0 (1800, 1200)
+PASS native edge label clear of tick strip 42 837
+PASS unseen export edge-label 5.4.936.0 (600, 900)
+PASS unseen export box-cross-section 5.4.936.0 (600, 900)
+PASS unseen export pentagonal-pyramid 5.4.936.0 (1800, 1200)
+PASS unseen export sphere-oblique-plane 5.4.936.0 (720, 720)
+PASS unseen export cone-quarter-axis 5.4.936.0 (600, 900)
+PASS native reopen midpoint-5-12-13 19 objects
+PASS native reopen two-branches 19 objects
+PASS native reopen octagon-square 33 objects
+PASS native reopen sector-tangents 16 objects
+PASS native reopen absolute-crossings 8 objects
+PASS native reopen half-circle-parabola 10 objects
+PASS native reopen figure-eight 3 objects
+PASS native reopen edge-label 3 objects
+PASS native reopen box-cross-section 56 objects
+PASS native reopen pentagonal-pyramid 49 objects
+PASS native reopen sphere-oblique-plane 7 objects
+PASS native reopen cone-quarter-axis 11 objects
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS 1 .ggb files re-opened with all objects defined and equal scales
+PASS staff fixture → validated square → manual approval → PNG/GGB
+PASS no external access, cache hits 589
