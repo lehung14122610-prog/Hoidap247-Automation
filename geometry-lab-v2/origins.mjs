@@ -22,5 +22,5 @@ export function rendererOrigin(location) {
 
 export function acceptsHello(event, caller, port) {
   return Boolean(caller && event.source === caller && allowedEditors(port).includes(event.origin) &&
-    event.ports?.length === 1 && event.data?.hello === protocol);
+    event.ports?.length === 1 && event.data?.hello === protocol && Object.keys(event.data).length === 1);
 }

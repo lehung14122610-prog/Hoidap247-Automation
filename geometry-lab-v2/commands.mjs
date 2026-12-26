@@ -264,6 +264,72 @@ export function validateRenderPlan(plan, pixelRatio = 1) {
   return { commands, space, cameraCommand, ratio };
 }
 
+// The wire format is narrower than renderPlan's internal input. Reject
+// metadata, source text and pre-built commands before loading the applet.
+const lineKeys = ["start", "end"];
+const shapeKeys = {
+  point: ["expected", "color", "open", "endpoint"],
+  line: lineKeys, segment: lineKeys, ray: lineKeys, vector: lineKeys,
+  plane: ["vertices"], polygon: ["vertices", "quantity"], polyline: ["vertices"],
+  circle: ["center", "radius", "normal"], arc: ["center", ...lineKeys], sector: ["center", ...lineKeys],
+  ellipse: ["a", "foci", "through", "quantity"], hyperbola: ["a", "foci"], parabola: ["focus", "directrix"],
+  text: ["label", "value", "distance", "unit", "at", "color"],
+  function: ["tree", "domain", "color"], parametric: ["trees", "interval", "color"],
+  piecewise: ["pieces", "color"], inequality: ["bounds", "probes"], shade: ["functions", "interval"],
+  prism: ["base", "top", "quantity"], pyramid: ["base", "top", "quantity"],
+  cylinder: ["center", "radius", "top", "quantity"], cone: ["center", "radius", "top", "quantity"],
+  sphere: ["center", "radius"],
+};
+const switches = ["space", "hidden", "aux", "mark", "section", "endpoint", "open"];
+const commonKeys = ["type", "id", "fill", ...switches];
+function fields(value, keys) {
+  safe(value && Object.getPrototypeOf(value) === Object.prototype &&
+    Object.keys(value).every(key => keys.includes(key)));
+}
+
+export function validateRenderRequest(request) {
+  fields(request, ["plan", "scale"]);
+  const { plan, scale } = request;
+  safe(scale === 1 || scale === 2);
+  fields(plan, ["family", "axes", "grid", "items", "view"]);
+  safe(typeof plan.grid === "boolean");
+  const { view, items, family } = plan;
+  const dimensions = ["w", "h", "xmin", "xmax", "ymin", "ymax", "scale"];
+  fields(view, family === "space" ? [...dimensions, "camera", "center"] : dimensions);
+  safe([view.w, view.h].every(x => Number.isInteger(x) && x >= 320 && x <= 2048));
+  safe(dimensions.every(k => Number.isFinite(view[k])));
+  safe(Math.abs((view.xmax - view.xmin) * view.scale - view.w) < 0.1 &&
+    Math.abs((view.ymax - view.ymin) * view.scale - view.h) < 0.1);
+  safe(Array.isArray(items) && items.length <= 1100);
+  const defined = new Map();
+  for (const item of items) {
+    safe(typeof item?.type === "string" && Object.hasOwn(shapeKeys, item.type));
+    fields(item, [...commonKeys, ...shapeKeys[item.type]]);
+    for (const key of switches) safe(item[key] === undefined || typeof item[key] === "boolean");
+    if (["function", "parametric", "piecewise", "inequality", "shade"].includes(item.type))
+      safe(family === "graph");
+    if (item.type === "piecewise") {
+      safe(Array.isArray(item.pieces) && item.pieces.length <= 12);
+      for (const part of item.pieces) fields(part, ["interval", "tree", "leftClosed", "rightClosed"]);
+    }
+    // The compiler sorts dependencies first. A reference must resolve to
+    // the right object type, not merely look like a generated variable.
+    for (const key of ["start", "end", "through", "focus", "center", "top"]) {
+      if (item[key] !== undefined) safe(defined.get(item[key]) === "point");
+    }
+    if (item.base !== undefined) safe(defined.get(item.base) === "polygon");
+    if (item.directrix !== undefined) safe(defined.get(item.directrix) === "line");
+    for (const key of ["vertices", "foci", "functions"]) {
+      if (item[key] === undefined) continue;
+      const expected = key === "functions" ? "function" : "point";
+      safe(Array.isArray(item[key]) && item[key].length <= 24);
+      for (const id of item[key]) safe(defined.get(id) === expected);
+    }
+    defined.set(item.id, item.type);
+  }
+  return validateRenderPlan(plan, scale);
+}
+
 export async function renderPlan(api, plan, { pixelRatio = 1 } = {}) {
   const { commands, space, cameraCommand, ratio } = validateRenderPlan(plan, pixelRatio);
   const { items, view, axes } = plan;
