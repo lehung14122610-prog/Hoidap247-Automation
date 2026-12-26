@@ -25,3 +25,20 @@ test('Worker checks access before manual input and never invokes the AI gateway'
   assert.equal(unclear.status, 422);
   assert.equal((await unclear.json()).code, 'CLARIFY');
 });
+
+test('Worker applies the bounded expression parser after schema validation', async () => {
+  const raw = expr => JSON.stringify({
+    version: 1, family: 'graph', objects: [{ id: 'f', type: 'function', expr }],
+  });
+  assert.equal((await call(raw('sqrt(x)'), 'contributor')).status, 200);
+  for (const [expr, expected] of [
+    ['x^13', 'EXPRESSION'], ['constructor(x)', 'EXPRESSION'], ['delete(x)', 'EXPRESSION'],
+    ['x+'.repeat(55) + 'x', 'EXPRESSION'], ['sin('.repeat(21) + 'x' + ')'.repeat(21), 'AST'],
+  ]) {
+    const response = await call(raw(expr), 'contributor');
+    assert.equal(response.status, 422);
+    const result = await response.json();
+    assert.equal(result.code, expected);
+    assert.ok(!JSON.stringify(result).includes(expr));
+  }
+});

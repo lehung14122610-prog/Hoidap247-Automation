@@ -6,8 +6,10 @@ import { manualSummary, prepareManual } from '../../geometry-lab-v2/manual.mjs';
 
 const route = 'https://fixture.invalid/api/v2/admin/geometry/validate';
 function check(body, headers = {}, method = 'POST') {
+    const fields = new Headers(headers);
+    if (!fields.has('Content-Type')) fields.set('Content-Type', 'application/json');
     return validateManualGeometry(new Request(route, {
-        method, headers: { 'Content-Type': 'application/json', ...headers },
+        method, headers: fields,
         ...(method === 'POST' && { body, duplex: 'half' }),
     }));
 }
@@ -48,7 +50,10 @@ test('Reject commands, duplicate fields, forged ASTs and contradictions without 
 test('Bound streaming input and reject non-JSON, invalid encoding and unexpected methods', async () => {
     assert.equal((await check('', {}, 'GET')).status, 405);
     assert.equal((await check('{}', { 'content-type': 'text/plain' })).status, 415);
+    assert.equal((await check('{}', { 'content-type': 'application/json, application/json' })).status, 415);
     assert.equal((await check('{}', { 'content-encoding': 'gzip' })).status, 415);
+    assert.equal((await check('{}', { 'content-type': 'application/json; charset="utf-8' })).status, 415);
+    assert.equal((await check('{}', { 'content-type': 'application/json; charset=utf-8"' })).status, 415);
     assert.equal((await check(new Uint8Array([123, 0xc3, 125]))).status, 400);
     assert.equal((await check('{}', { 'content-length': '9999999' })).status, 413);
     let cancelled = false;
@@ -58,4 +63,20 @@ test('Bound streaming input and reject non-JSON, invalid encoding and unexpected
     });
     assert.equal((await check(stream)).status, 413);
     assert.equal(cancelled, true);
+});
+
+test('Decode UTF-8 split across chunks and enforce the same 40,000 character limit as the editor', async () => {
+    const msg = '{"version":1,"question":"Thiếu đường kính?"}';
+    const pieces = new ReadableStream({
+        start(controller) {
+            for (const byte of new TextEncoder().encode(msg)) controller.enqueue(Uint8Array.of(byte));
+            controller.close();
+        },
+    });
+    const split = await check(pieces, { 'content-type': 'application/json; charset="UTF-8"' });
+    assert.equal(split.status, 422);
+    assert.equal(split.body.code, 'CLARIFY');
+    const raw = '{"version":1,"template":{"kind":"square","side":3}}';
+    assert.equal((await check(raw.padEnd(40000))).status, 200);
+    assert.equal((await check(raw.padEnd(40001))).status, 413);
 });

@@ -33,7 +33,7 @@ async function readSpec(request) {
 export async function validateManualGeometry(request) {
     if (request.method !== 'POST') return error(405, 'METHOD', 'Chỉ hỗ trợ POST.');
     const type = request.headers.get('content-type') || '';
-    if (!/^application\/json(?:\s*;\s*charset\s*=\s*"?utf-8"?)?$/i.test(type.trim()) ||
+    if (!/^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i.test(type.trim()) ||
         !['identity', null].includes(request.headers.get('content-encoding'))) {
         return error(415, 'CONTENT_TYPE', 'Cần gửi JSON UTF-8.');
     }
