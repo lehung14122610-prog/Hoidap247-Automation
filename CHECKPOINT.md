@@ -1,6 +1,6 @@
 # GeoLab v2 · Đợt kiểm tra tiếp theo ngày 27/12/2026
 
-Mã ứng viên `382ebfad06588b77adcb7fcac613a2ba93066273`. [Node, schema, build, workerd](integration/geolab/evidence/382ebfa-checks.txt) và [kiểm tra quyền cục bộ](integration/geolab/evidence/382ebfa-auth.txt). 297/298 ca Node đạt, kiểm tra được 138 tệp đúng SHA. Đang xác nhận bằng applet trên cùng mã.
+Mã ứng viên `382ebfad06588b77adcb7fcac613a2ba93066273`. [Node, schema, build, workerd](integration/geolab/evidence/382ebfa-checks.txt) và [kiểm tra quyền cục bộ](integration/geolab/evidence/382ebfa-auth.txt). 297/298 ca Node đạt, kiểm tra được 138 tệp đúng SHA. Đã xuất và mở lại đủ 82 mẫu gốc trên cùng mã, gồm [15 cơ bản](integration/geolab/evidence/382ebfa-basic.txt), [18 nâng cao](integration/geolab/evidence/382ebfa-advanced.txt), [24 đồ thị](integration/geolab/evidence/382ebfa-graph.txt) và [25 không gian](integration/geolab/evidence/382ebfa-space.txt). Đang kiểm tra các bài ngoài danh mục và luồng lỗi.
 
 Mốc gốc `1bcb668`. [Nhật ký kiểm tra thanh bên](integration/geolab/evidence/round5-entry.txt). Đã tách ca kiểm hai liên kết HTML và manifest khỏi ca kiểm mã JS cũ. Ca đóng gói đã đạt. Vẫn thiếu `extension/popup.js` trong bản thử được phép, nên lượt đầy đủ còn 1 lỗi ENOENT. Chromium đầy đủ có sandbox tiếp tục dừng khi tạo socket AF_UNIX. Duy trì **NO-GO phát hành**.
 
