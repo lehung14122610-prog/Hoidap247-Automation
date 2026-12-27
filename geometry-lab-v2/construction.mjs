@@ -204,6 +204,8 @@ function build(op, by, path) {
   } else if (type === "intersection") {
     const roots = intersections(by.get(first), by.get(second), path);
     object.p = choose(roots, op, point, path);
+    // The second root is only for checking readability at the chosen scale.
+    if (roots.length === 2) object.otherRoot = roots.find(p => p !== object.p);
   } else if (type === "inequality") {
     Object.assign(object, region(op, path));
   } else {

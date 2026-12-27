@@ -149,7 +149,9 @@ export function compileSpace(scene, { width = 900, height = 600 } = {}) {
       draftLine("segment", start, end, { mark: true });
     }
   }
-  const points = visible.filter(o => o.p).map(o => ({ id: o.id, p: project(o.p), aux: o.aux }));
+  const points = visible.filter(o => o.p).map(o => ({
+    id: o.id, p: project(o.p), aux: o.aux, ...(o.otherRoot && { otherRoot: project(o.otherRoot) }),
+  }));
   const ink = [...shapes];
   if (scene.axes) for (const axis of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
     const d = project(axis);

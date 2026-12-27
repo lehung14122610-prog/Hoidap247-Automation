@@ -106,6 +106,10 @@ def verify_extra(context, page, suite, root, frame, folder, precision=False):
         expect(page.locator("#loading")).to_be_hidden(timeout=125000)
         assert page.locator("#review").is_enabled(), (name, page.locator("#feedback").inner_text())
         expect(page.locator("#result")).to_be_visible()
+        if precision:
+            warning = page.locator("#warnings").inner_text()
+            close = name in {"secant-left", "outer-secants", "inner-secants", "sphere-first"}
+            assert ("Giao điểm X và nghiệm còn lại" in warning) == close, (name, warning)
         for kind in ("png", "ggb"):
             expect(page.locator("#" + kind)).to_be_disabled()
         page.locator("#review").check()

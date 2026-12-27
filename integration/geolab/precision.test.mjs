@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { solve } from '../../geometry-lab-v2/geometry.mjs';
+import { solve, forApplet } from '../../geometry-lab-v2/geometry.mjs';
 import { prepareManual } from '../../geometry-lab-v2/manual.mjs';
 import { call } from './worker-fixture.mjs';
 
@@ -116,5 +116,23 @@ test('An assertion of tangency uses the same classification as intersection', ()
         spec.assertions = [{ type: 'tangent', args: ['u', 'v'] }];
         if (offset) assert.throws(() => solve(spec), { code: 'CONTRADICTION' });
         else assert.equal(solve(spec).assertions.length, 1);
+    }
+});
+
+test('Warn only for two visually inseparable roots, without drawing an unrequested point', () => {
+    for (const [kind, choice] of [['line', 'left'], ['pair', 'upper'], ['inner', 'lower'], ['sphere', 'first']]) {
+        const sign = kind === 'inner' ? 1 : -1;
+        const close = build(cut(kind, sign * 5e-9, choice));
+        assert.ok(close.warnings.some(w => w.includes('Giao điểm X') && w.includes('dưới 2 px')));
+        assert.doesNotMatch(JSON.stringify(forApplet(close)), /otherRoot|nghiệm còn lại/);
+        const distant = build(cut(kind, sign * 0.5, choice));
+        const tangent = build(cut(kind, 0));
+        for (const plan of [distant, tangent]) {
+            assert.equal(plan.points.length, close.points.length);
+            assert.ok(plan.warnings.every(w => !w.includes('dưới 2 px')));
+        }
+        const hidden = cut(kind, sign * 5e-9, choice);
+        hidden.objects[0].hidden = true;
+        assert.ok(build(hidden).warnings.every(w => !w.includes('Giao điểm X')));
     }
 });

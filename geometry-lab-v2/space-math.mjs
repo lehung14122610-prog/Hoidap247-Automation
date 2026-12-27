@@ -245,9 +245,13 @@ export function intersectSpheres(a, b, path) {
   return round("circle", add(a.c, mul(n, x)), r, n);
 }
 
-export function intersect(a, b, choice = "unique", path) {
+export function intersect(a, b, choice, path) {
+  return intersectionPoint(a, b, choice, path).p;
+}
+
+export function intersectionPoint(a, b, choice = "unique", path) {
   const check = (ok, msg) => requireThat(ok, "INTERSECTION", path, msg);
-  if (!isLine(a) && isLine(b)) return intersect(b, a, choice, path);
+  if (!isLine(a) && isLine(b)) return intersectionPoint(b, a, choice, path);
   check(isLine(a), "Cần ít nhất một đường thẳng, đoạn hoặc tia.");
   let hits;
   if (isPlane(b)) {
@@ -279,5 +283,7 @@ export function intersect(a, b, choice = "unique", path) {
   check(hits.length, "Giao điểm nằm ngoài đoạn hoặc tia.");
   requireThat(hits.length === 2 ? choice === "first" || choice === "last" : choice === "unique",
     "CHOICE", path, "Hai giao điểm cần first hoặc last theo chiều đường. Một giao điểm hãy bỏ choice.");
-  return hits[choice === "last" ? 1 : 0];
+  if (hits.length === 1) return { p: hits[0] };
+  const index = choice === "last" ? 1 : 0;
+  return { p: hits[index], otherRoot: hits[1 - index] };
 }

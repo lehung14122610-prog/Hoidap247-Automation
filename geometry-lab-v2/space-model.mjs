@@ -5,7 +5,7 @@ import { expandSpace } from "./space-templates.mjs";
 import {
   add, sub, mul, dot, cross, norm, unit, distance, mean, radians, degrees, rotate,
   straight, plane, through, face, polyhedron, convexPolyhedron, round, signed, isLine, isPlane,
-  lineFoot, planeFoot, onLine, section, intersect, intersectPlanes, intersectSpheres,
+  lineFoot, planeFoot, onLine, section, intersectionPoint, intersectPlanes, intersectSpheres,
 } from "./space-math.mjs";
 
 function references(by, path) {
@@ -77,7 +77,7 @@ function construct(op, by, path) {
       return round(type, point(a), radius, f.n);
     }
     case "section": return { ...section(get(a), flat(b), path), section: true };
-    case "intersection": return at(intersect(get(a), get(b), op.choice, path));
+    case "intersection": return { type: "point", ...intersectionPoint(get(a), get(b), op.choice, path) };
     case "plane_intersection": return intersectPlanes(flat(a), flat(b), path);
     case "sphere_intersection": return { ...intersectSpheres(sphere(a), sphere(b), path), section: true };
     case "center": return at(get(a, o => ["circle", "sphere", "ellipse"].includes(o.type), "đường tròn, elip hoặc mặt cầu").c);

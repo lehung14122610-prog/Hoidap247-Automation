@@ -1,0 +1,41 @@
+GeoLab v2 visual precision · parent 31124e629c791c071b0545062e5a2bc4d63209e2 · 2026-12-27 ICT
+Checked the warning on all eight fixtures via the editor before manual approval.
+Expected for secant-left, outer-secants, inner-secants and sphere-first only.
+Threshold 2 logical pixels in the current projection. No additional applet objects.
+node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+✖ GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ (0.811878ms)
+✔ Warn only for two visually inseparable roots, without drawing an unrequested point (29.501791ms)
+ℹ tests 289
+ℹ suites 0
+ℹ pass 288
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2070.110446
+
+Exit 1 only for missing extension/popup.js. No guard bypass.
+PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/browser_test.py --browser ../validation-r5/browser/usr/lib/chromium/chromium-headless-shell --mirror --cache ../validation-r5/cache --precision --evidence ../validation-r5/warnings-check
+PROFILE precision editor
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS unseen export decimal-parabola 5.4.936.0 (1800, 1200) 4.01s
+PASS unseen export decimal-sqrt 5.4.936.0 (720, 720) 2.39s
+PASS unseen export secant-left 5.4.936.0 (600, 900) 1.99s
+PASS unseen export outer-secants 5.4.936.0 (1800, 1200) 1.85s
+PASS unseen export inner-secants 5.4.936.0 (720, 720) 1.84s
+PASS unseen export oblique-tangent 5.4.936.0 (600, 900) 2.94s
+PASS unseen export sphere-first 5.4.936.0 (1800, 1200) 5.13s
+PASS unseen export small-cube 5.4.936.0 (720, 720) 3.39s
+PASS native reopen decimal-parabola 5 objects
+PASS native reopen decimal-sqrt 5 objects
+PASS native reopen secant-left 10 objects
+PASS native reopen outer-secants 8 objects
+PASS native reopen inner-secants 8 objects
+PASS native reopen oblique-tangent 8 objects
+PASS native reopen sphere-first 10 objects
+PASS native reopen small-cube 43 objects
+PASS no external access, cache hits 141
+
+Exit 0. Real applet in an offline web fixture, not an extension installation.

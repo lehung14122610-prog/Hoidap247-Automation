@@ -4,7 +4,7 @@ Mốc gốc `1bcb668`. [Nhật ký kiểm tra thanh bên](integration/geolab/evi
 
 ### Mốc số học
 
-Đã sửa lấy mẫu đầu mút thập phân, số giao điểm sát tiếp tuyến và kiểm tra diện tích, thể tích nhỏ. [Nhật ký và ca hồi quy](integration/geolab/evidence/round5-precision.txt). 10/10 ca số học qua, toàn bộ Node đạt 287/288, còn ca thiếu `popup.js`. [Đã kiểm tra qua applet](integration/geolab/evidence/round5-boundary.txt) trên `942c2b6` cho 8 bài riêng. Mỗi bài xuất PNG/GGB và mở lại GGB, có kiểm tra tọa độ độc lập. Hai giao điểm sát tiếp xúc có thể cách nhau dưới một pixel.
+Đã sửa lấy mẫu đầu mút thập phân, số giao điểm sát tiếp tuyến và kiểm tra diện tích, thể tích nhỏ. [Nhật ký và ca hồi quy](integration/geolab/evidence/round5-precision.txt). 10/10 ca số học qua, toàn bộ Node đạt 287/288, còn ca thiếu `popup.js`. [Đã kiểm tra qua applet](integration/geolab/evidence/round5-boundary.txt) trên `942c2b6` cho 8 bài riêng. Mỗi bài xuất PNG/GGB và mở lại GGB, có kiểm tra tọa độ độc lập. [Editor cảnh báo](integration/geolab/evidence/round5-visibility.txt) khi hai nghiệm cách nhau dưới 2 px trên hình chiếu, kể cả chỉ vẽ một nhánh. Đã xuất và mở lại 8/8 bài sau thay đổi.
 
 ## Bàn giao trước đợt này
 

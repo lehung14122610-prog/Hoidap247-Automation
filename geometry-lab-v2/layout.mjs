@@ -197,8 +197,12 @@ const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[
 
 export function placeLabels(scene, view, shapes, warnings, lengths = [], coordinate = id => scene.by.get(id).p) {
   const labels = [];
-  const points = scene.objects.filter(o => o.p && !o.hidden)
-    .map(o => ({ id: o.id, p: pixels(view, o.p) }));
+  const points = scene.objects.filter(o => o.p && !o.hidden).map(o => {
+    if (o.otherRoot && distance(o.p, o.otherRoot) * view.scale < 2) {
+      warnings.add("Giao điểm " + o.id + " và nghiệm còn lại cách nhau dưới 2 px trên hình. Hãy kiểm tra nhánh đã chọn.");
+    }
+    return { id: o.id, p: pixels(view, o.p) };
+  });
   const ink = shapes.flatMap(o => o.lines ?? [o]).map(o => o.paths ? { paths: o.paths.map(path => path.map(p => pixels(view, p))) } : o.c
     ? { type: "circle", c: pixels(view, o.c), r: o.r * view.scale }
     : { type: o.type, a: pixels(view, o.a), d: [o.d[0] * view.scale, -o.d[1] * view.scale] });
