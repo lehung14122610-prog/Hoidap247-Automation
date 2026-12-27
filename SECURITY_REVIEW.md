@@ -1,5 +1,11 @@
 # Rà soát bảo mật GeoLab thủ công
 
+## Phạm vi xác nhận tại [`10f38fe`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/10f38fe6d63f6a43e6642802a23ec00b891c7002)
+
+[Nhật ký kiểm thử](integration/geolab/evidence/round7-final.txt) · [Firestore Emulator](integration/geolab/evidence/round7-firestore.txt) · [Nguồn phụ thuộc](integration/geolab/evidence/round7-supply.txt). Các bước dùng dữ liệu giả, cơ sở dữ liệu emulator cục bộ và danh tính thử. Đã kiểm tra thay vai trò, chặn ghi chéo, đình chỉ và khôi phục, phản hồi muộn và hủy cache. Chu kỳ lưu hồ sơ 15 giây và hạn mức theo isolate vẫn cần kiểm tra ở nhiều vùng. Luật tạm chỉ áp dụng cho fixture. Chưa kiểm chứng Firebase Auth, IAM hay luật triển khai.
+
+Lệnh cài bỏ qua script vòng đời. Hai lockfile có bằng chứng nguồn và SBOM riêng với bộ nháp. Đối chiếu SHA-512 giúp nhận biết sai khác với bản đã khóa. Việc đánh giá cảnh báo lỗ hổng hiện hành và quyền phân phối còn mở. Kiểm tra giấy phép nghiêm trả 78. Thay đổi Wrangler 3 sang 4 cần thử lại với đầy đủ cấu hình staging. Không gỡ bảo vệ mạng cục bộ của trình duyệt để nạp khung. Cần giữ cổng phát hành đóng.
+
 ## Kiểm soát dữ liệu phiên ngày 28/12/2026 ICT
 
 [Bằng chứng trước và sau](integration/geolab/evidence/round7-session.txt) · [Hồ sơ và quyền](integration/geolab/evidence/round6-auth.txt). Đã tái hiện trường hợp phiên trước để lại bản nháp chưa gửi sau khi đăng nhập lại. Việc dùng cùng đối tượng bridge không chứng minh vẫn là cùng người. GeoLab đặt lại bản nhập, hủy kiểm tra và khóa tải ở mọi sự kiện `admin:authenticated`, đăng xuất được thông báo, khi rời trang và khi gặp 401/403. Thông báo đăng nhập lặp lại cũng có thể xóa bản nháp. Giao diện nhắc lưu bản riêng trước khi đổi phiên. Việc đóng khung nhập này không xóa JSON do người dùng đã tải xuống.

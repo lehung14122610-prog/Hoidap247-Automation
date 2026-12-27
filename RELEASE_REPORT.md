@@ -1,4 +1,22 @@
-# GeoLab v2 · Phiếu nghiệm thu ngày 27/12/2026
+# GeoLab v2 · Phiếu nghiệm thu ngày 28/12/2026 ICT
+
+**GO cho kiểm thử nội bộ với dữ liệu giả. NO-GO cho bán, phát hành hoặc nhập vào main.** Ứng viên [`10f38fe`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/10f38fe6d63f6a43e6642802a23ec00b891c7002) trên `integration/geolab-release`. [Nhật ký kiểm thử](integration/geolab/evidence/round7-final.txt) · [Ma trận](TEST_MATRIX.md) · [Cổng thương mại](COMMERCIAL_READINESS.md) · [Dùng ZIP trên Windows](integration/geolab/MANUAL_WINDOWS.md) · [Hướng dẫn staging](integration/geolab/STAGING.md).
+
+## Bàn giao và thay đổi
+
+- Bộ `GeoLab-Manual-v2.1.0-test.2.zip` gồm 104 tệp, 979958 byte. SHA-256 `50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c`. Đã kiểm tra nội dung với bản đã giao, checksum và SBOM. Sau khi kiểm tra SHA-256 bên ngoài và giải nén, dùng Node 24 chạy `node launcher.mjs verify`, rồi `node launcher.mjs start`. Mở http://127.0.0.1:4173/ để soạn JSON. Chế độ mặc định không nạp applet và khóa xuất PNG/GGB.
+- Worker đã khóa công cụ phát triển và có trình thử riêng. Wrangler 4.177.0 thay bản 3 thiếu hỗ trợ ngày tương thích. Hạn mức, origin, vai trò và 102 hình cùng 32 ca giả đạt trong workerd. SBOM build ghi cả phụ thuộc cho các nền tảng khác.
+- Đã sửa trường hợp phiên quản trị mới đọc được bản nháp chưa gửi của phiên trước. Lưu riêng dữ liệu trước khi đăng nhập lại. Kiểm tra UI dùng HTTP và dịch vụ thay thế. 6/6 ca với Firestore Emulator thành công.
+
+## Còn phải nghiệm thu
+
+1. Đủ quyền với mã nguồn để chạy lại bộ Node 328/329, ca còn lại thiếu `extension/popup.js`. Thử ứng dụng đầy đủ trên staging biệt lập với Wrangler 4, Firebase Auth, luật và quyền thật của staging, thu hồi và giới hạn nhiều vùng.
+2. Kiểm tra Chrome MV3 trên Windows sạch. Khung popup HTTP thử bị chặn truy cập mạng cục bộ. Chưa thử applet thật ở mã này. Kết quả 102/102 xuất và mở lại trước đây chỉ thuộc `382ebfa`.
+3. Chủ kho xác nhận điều khoản mã tiện ích, nguồn GeoGebra, các tài sản khác và phạm vi phân phối. Dù có bằng chứng MIT của prelude-ls 1.1.2, chế độ kiểm tra nghiêm vẫn trả 78. Cần đánh giá phụ thuộc, quyền theo gói, sao lưu, ký và phân phối trước khi bán.
+
+Không triển khai hay thay đổi dữ liệu. Giữ bản JSON và ZIP đã kiểm tra ở nơi riêng. Nếu công cụ mới có lỗi, dùng checkout riêng tại `8b1e2b5` để đối chiếu bộ cũ hoặc `06a5ac2` cho toàn bộ mốc trước đợt này. Không dùng phiên quản trị cũ trên máy chia sẻ vì lỗi lưu bản nháp. Không hạ ngày tương thích hay đưa cấu hình fixture lên dịch vụ thật.
+
+## Hồ sơ cũ ngày 27/12/2026
 
 **GO cho kiểm thử nội bộ với dữ liệu giả. NO-GO cho phát hành hoặc nhập vào nhánh chính.** Mã ứng viên [`382ebfad06588b77adcb7fcac613a2ba93066273`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/382ebfad06588b77adcb7fcac613a2ba93066273) trên nhánh `integration/geolab-release`. Chưa triển khai. [Ma trận và nhật ký](TEST_MATRIX.md) · [Rà soát bảo mật](SECURITY_REVIEW.md) · [Bàn giao](CHECKPOINT.md).
 

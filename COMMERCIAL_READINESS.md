@@ -52,7 +52,9 @@ node integration/geolab/dependency-report.mjs --strict
 
 Có thể truyền đường dẫn tarball đã lấy từ npm sau tham số `extension` để đối chiếu thêm SHA-256 và SHA-512. Mã SHA-256 của SBOM build được xác nhận là `db7760d5505bcecad53edbdee0b00c646dcdbdd09a8cbd70cf154eedd3e5590b`. Phải tạo lại khi thay đổi lockfile.
 
-## Các điều kiện nghiệm thu ở 06a5ac2
+## Các điều kiện nghiệm thu ở [`10f38fe`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/10f38fe6d63f6a43e6642802a23ec00b891c7002)
+
+[Nhật ký kiểm thử](integration/geolab/evidence/round7-final.txt) · [Hướng dẫn staging](integration/geolab/STAGING.md). Đã dựng và kiểm tra lại ZIP từ mã ứng viên. Bộ bàn giao ban đầu vẫn trùng từng byte, không cần đổi gói. Bản vá phiên chỉ nằm ở trang quản trị của dự án. Gói nháp độc lập không chứa trang quản trị.
 
 | Hạng mục | Trạng thái | Bằng chứng hoặc việc còn thiếu |
 | --- | --- | --- |
@@ -60,10 +62,12 @@ Có thể truyền đường dẫn tarball đã lấy từ npm sau tham số `ex
 | SBOM | PASS | 102 tệp nội dung, hai chương trình cài riêng và một dịch vụ tùy chọn. Đúng schema CycloneDX 1.5, bảng hash và đồ thị tham chiếu. |
 | Dựng hình cục bộ | PASS | Thử bản web trực tiếp từ ZIP, bốn nhóm hình và prompt, giữ bản nháp khi UTF-8 lỗi, mở lại 100 điều kiện, phục hồi đúng byte, khóa xuất khi khung lỗi. |
 | Schema và Worker giả | PASS | 102 mẫu, 32 đầu vào tự soạn, kiểm tra vai trò, giới hạn, origin và timeout. Chưa đánh giá mô hình AI thật. |
-| Bộ Node | BLOCKED | 320/321 đạt. Ca còn lại thiếu `extension/popup.js` ở checkout được cấp quyền. Không bỏ qua hoặc sửa điều kiện kiểm tra. |
+| Bộ Node | BLOCKED | 328/329 đạt, 0 bỏ qua. Ca còn lại thiếu `extension/popup.js` ở checkout được cấp quyền. Không bỏ qua hoặc sửa điều kiện kiểm tra. |
 | Windows, Chrome MV3 | BLOCKED | Linux headless chỉ thử HTTP. Trình duyệt chặn khung từ tài liệu popup giả qua chính sách mạng cục bộ. Lần thử Chromium đầy đủ trước đây dừng ở AF_UNIX. Cần máy Windows và hồ sơ Chrome sạch. |
 | Xuất và mở lại thực tế | BLOCKED | 102/102 PNG và GGB là bằng chứng của `382ebfa`. Cần chạy lại trên bản sắp phân phối sau khi xác nhận nguồn và quyền GeoGebra. |
-| Xác thực và quyền theo gói | BLOCKED | Thử danh tính giả qua dịch vụ xác thực thật trong Node, Worker staging dùng vai trò giả. Chưa có nghiệm thu Firebase, thu hồi liên vùng, thanh toán hoặc cấp quyền theo sản phẩm. |
+| Phiên quản trị và Firestore Emulator | PASS | 6/6 ca qua emulator, không ghi chéo, kiểm tra khóa và phục hồi. UI loại dữ liệu của phiên cũ, kể cả bản chưa gửi. Nên lưu riêng trước khi xác thực lại vì thông báo lặp cũng xóa bản nhập. |
+| Kiểm tra metadata nghiêm | BLOCKED | Mã 78. Chủ kho quyết định điều khoản tiện ích, phê duyệt cách ghi nhận metadata cũ và xem xét thông báo bản quyền. |
+| Xác thực và quyền theo gói | BLOCKED | Chưa có nghiệm thu Firebase Auth, IAM, quy tắc thật, thu hồi liên vùng, thanh toán hoặc cấp quyền theo sản phẩm. |
 | Sở hữu và phân phối | BLOCKED | Hưng xác nhận điều khoản đối với mã, thương hiệu, tài sản và nguồn GeoGebra. Chưa xác minh được giấy phép thương mại. |
 | Toàn bộ ứng dụng | BLOCKED | Chưa kiểm thử đầy đủ bản build phân phối, quy trình ký, kiểm duyệt cửa hàng, khôi phục dữ liệu tài khoản hay staging với đầy đủ phụ thuộc. |
 

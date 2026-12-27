@@ -1,5 +1,13 @@
 # GeoLab v2 · Đợt 7 ngày 28/12/2026 ICT
 
+**Bàn giao mã [`10f38fe`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/10f38fe6d63f6a43e6642802a23ec00b891c7002) · Chỉ thử nội bộ với dữ liệu giả.** [Nhật ký kiểm thử](integration/geolab/evidence/round7-final.txt) · [Phiếu nghiệm thu](RELEASE_REPORT.md) · [Hướng dẫn staging](integration/geolab/STAGING.md). Đối chiếu 167 tệp được cấp quyền với Git trước và sau kiểm thử. Dựng lại ZIP thủ công, checksum, SBOM và kiểm tra từng byte với bộ đã bàn giao. Không kèm runtime GeoGebra.
+
+- **PASS** cho 102 bản vẽ và 32 đầu vào giả qua schema và Worker, kiểm tra phiên quản trị qua HTTP, 6/6 trên Firestore Emulator và tái tạo lockfile ngoại tuyến từ cache cố định.
+- **BLOCKED** cho Node 328/329 vì thiếu `extension/popup.js`, kiểm tra license nghiêm trả 78. Windows, MV3 thật, Firebase Auth, ứng dụng đầy đủ và quyền phân phối vẫn chờ xác nhận. 102 lượt xuất và mở lại trong applet thuộc `382ebfa`.
+- **Bước tiếp theo**. Chạy lại trên checkout đầy đủ được phép, ưu tiên hồi quy popup, Chrome sạch và staging với danh tính giả. Kiểm tra Wrangler 4 với các binding thử. Chỉ chạy nghiệm thu GeoGebra khi có quyền với nguồn đã chọn. Lưu riêng bản nháp trước khi đổi phiên. Không có migration hoặc triển khai.
+
+### Bằng chứng theo mốc
+
 [Worker staging đã được khóa phiên bản](integration/geolab/evidence/round7-lock.txt). Đã tái hiện lỗi trên Wrangler 3, xác nhận hai lượt npm ci ngoại tuyến và chạy Worker thành công bằng Wrangler 4.177.0, esbuild 0.28.2, workerd 1.20261217.1, Node 24.24.0. Không đổi ngày tương thích hay triển khai. Cần xác nhận công cụ mới trên ứng dụng đầy đủ trước khi nhập nhánh.
 
 [Firestore Emulator](integration/geolab/evidence/round7-firestore.txt) chạy hai lượt độc lập, mỗi lượt đạt 6/6 ca danh tính và cache. Đã xác minh profile qua emulator, không dùng khóa hoặc tài khoản thật. Chưa chạy Firebase Auth, IAM, luật thật. [Quy trình Windows, Chromium và staging](integration/geolab/STAGING.md).

@@ -1,0 +1,128 @@
+GeoLab manual / 2026-12-28 ICT / integration/geolab-release
+Code 10f38fe6d63f6a43e6642802a23ec00b891c7002
+Linux x64, Node 24.24.0, npm 11.21.3, Python 3.12, OpenJDK 21.
+Restricted staging tree. 167 source files matched Git blobs before and after testing.
+No live bindings, credentials, user records, remote applet or deployments. The production application was not built.
+For commands, staging boundaries and remaining acceptance tests see ../STAGING.md and ../../../COMMERCIAL_READINESS.md.
+node --test --test-reporter=spec "integration/geolab/*.test.mjs" "server/test/geolab-manual.test.js" "geometry-lab-v2/tests/*.test.mjs"
+npm --prefix server ci --offline --include=dev --include=optional --ignore-scripts --no-audit --no-fund
+npm --prefix server run test:geolab:staging --ignore-scripts
+node integration/geolab/dependency-report.mjs --strict
+Exit status by step {"node":1,"schema":0,"stage":0,"lock-replay":0,"firestore":0,"browser":0,"kit":0,"kit-browser":0,"strict":78}
+The Node run failed on a missing source file. The strict release gate intentionally remains closed.
+The emulator exercises the same six identity tests with additional profile I/O. Do not sum the counts.
+The browser tests use local HTTP and fault doubles. A passing script includes the explicit blocked frame below.
+Neither browser step certifies a native extension or actual GeoGebra rendering.
+Selected console output. Abbreviated Node diagnostic, final strict issues and normalized local paths.
+---- node
+✖ GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ (1.089166ms)
+ℹ tests 329
+ℹ suites 0
+ℹ pass 328
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15224.510603
+  Error: ENOENT: no such file or directory, open 'extension/popup.js'
+---- schema
+PASS 82 examples in both full and compact schemas (1077–3933 bytes)
+PASS 20 extra constructions under full and compact schemas
+PASS 32 synthetic inputs: 4 parse rejections, 10 schema rejections, 18 require semantic checks
+---- stage
+Staging-only tree 83 files plus three nonsecret Worker settings. No live bindings.
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+added 45 packages in 6s
+1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9  server/package-lock.json
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+hoidap-automation-backend@4.0.0 validation-r7/final-locked-stage/server
+├── esbuild@0.28.2
+├── workerd@1.20261217.1
+└── wrangler@4.177.0
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> hoidap-automation-backend@4.0.0 test:geolab:staging
+> node ../integration/geolab/locked-stage.mjs
+
+PASS pinned tools {"esbuild":"0.28.2","workerd":"1.20261217.1","wrangler":"4.177.0"} compatibility 2026-01-01
+workerd/server/server/run.rs:1379: debug: [ TEST ] manual
+PASS workerd upload: strict JSON, size, partial stream 408, cancellation, origin and retry
+PASS workerd fixture: 102 drawings, 32 synthetic inputs, role, origin and rate checks
+workerd/server/server/run.rs:1386: debug: [ PASS ] manual (10.649743493s)
+PASS staged Worker 187112 bytes, staff site 23212 bytes, square validated
+1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9  server/package-lock.json
+---- lock-replay
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+up to date in 4s
+1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9  package-lock.json
+PASS standalone manifest plus fixed local registry cache reproduced exact v3 lock
+---- firestore
+PASS Firestore Emulator 1.20.2: fixture rules, typed profile, no cross-user write, role change, ban and restore
+✔ Manual route verifies an ephemeral local identity and separates staff, paid users and suspended roles (8326.117281ms)
+✔ A delayed profile read must not repopulate the cache after explicit invalidation (1.058419ms)
+✔ A slow response must not overwrite a fresher role decision for the same user (0.280003ms)
+✔ Parallel cold reads keep the latest completed decision without sharing pending I/O (0.145871ms)
+✔ A failed refresh cannot retain stale staff access or delete the next successful read (0.473986ms)
+✔ The 500-entry cap also applies while reads are pending (1.847263ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8672.877483
+---- browser
+PROFILE faults site
+GeoLab MV3: <temporary directory>/extension
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS incomplete applet API is released after a render failure
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS matching native GGB accepted, same IDs with changed height rejected
+PASS native curve snapshot matches, changed formula with identical points disables GGB
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS staff 15 s timeout discards late results
+PASS silent logout and re-authentication clear unsubmitted text
+PASS account transition discards pending and already approved documents, explicit logout clears input
+PASS staff logout, offline, 401/403/408/413/422/429/500 and malformed 200, successful retry
+PASS no external access, cache hits 0
+---- kit
+{"product":"GeoLab-Manual-v2.1.0-test.2","profile":"internal-test","file":"GeoLab-Manual-v2.1.0-test.2.zip","files":104,"bytes":979958,"sha256":"50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c"}
+PASS SHA-256 50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c
+PASS ZIP, SBOM and checksum equal Library files
+PASS CycloneDX 1.5 schema, detached BOM, full inventory, payload hashes and unique dependency refs
+Version 2.1.0-test.2 payload 102 external prerequisites 2 services 1
+ZIP 50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c SBOM 092e4500a8cf6df3340bb655a8b3ba14b7163b75a1525a63ad50c916a07af0d5
+{"locations":273,"applications":2,"bytes":353770,"sha256":"db7760d5505bcecad53edbdee0b00c646dcdbdd09a8cbd70cf154eedd3e5590b"}
+PASS source SBOM identical
+{"dependency":"prelude-ls@1.1.2","license":"MIT","copyright":"Copyright (c) George Zahariev","packageSha256":"c2a1312722412d288eb76011cd71ef0ac6f33d230f3ee52319be72dad5b0d167","noticeSha256":"b9eb082c39fe245e38793699074c394c43a722c51fce031c3c165cb92a31035c","checkedTarball":true}
+schema error count 0
+276 reachable 276 missing [] edges 377
+optional ['react-native-b4a', 'bare-abort-controller', 'bare-buffer', 'bare-abort-controller,bare-buffer', 'vitest', 'kerberos', 'bufferutil,utf-8-validate']
+invalid sha 0
+---- kit-browser
+PASS ZIP SHA-256, Python CRC32, kit inventory and detached SBOM, 104 files
+PASS second start fails safely on busy ports
+PASS local web editor, drafts and prompts for 4 families
+PASS damaged UTF-8 keeps draft, duplicate JSON blocked, 100 checks → save, reopen, CLI backup and restore
+BLOCKED synthetic HTTP popup → local frame net::ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS
+PASS exact packaged popup → packaged editor via HTTP mirror only, noopener, no export
+PASS missing helper gives the kit command and relocks exports. No CDN in draft
+PASS opt-in loader blocked twice locally, retry, source editable and exports disabled
+PASS verified ZIP after test. No native MV3 installation and no remote applet success inferred.
+---- strict
+{
+  "issues": [
+    "extension: manifest license not declared",
+    "extension: missingLicense"
+  ]
+}

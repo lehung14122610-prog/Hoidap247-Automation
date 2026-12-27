@@ -1,6 +1,25 @@
 # GeoLab v2 · Ma trận kiểm thử
 
-## Bàn giao ngày 28/12/2026 ICT
+## Nghiệm thu ứng viên [`10f38fe`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/10f38fe6d63f6a43e6642802a23ec00b891c7002) ngày 28/12/2026 ICT
+
+[Nhật ký kiểm thử](integration/geolab/evidence/round7-final.txt) · [Hướng dẫn staging](integration/geolab/STAGING.md) · [Điều kiện phát hành](COMMERCIAL_READINESS.md). Bằng chứng bên dưới chỉ áp dụng cho 167 tệp đã đối chiếu và môi trường thử riêng.
+
+| Cổng | Trạng thái | Kết quả |
+| --- | --- | --- |
+| Node | BLOCKED | 328/329 đạt, 0 bỏ qua, 1 lỗi ENOENT tại ca đọc `extension/popup.js`. Không kết luận hành vi của thanh bên. |
+| Schema | PASS | 82 gốc và 20 bổ sung ở cả hai schema. Trong 32 ca giả, 4 lỗi phân tích, 10 lỗi schema, 18 cần kiểm tra ngữ nghĩa. |
+| Worker và site | PASS | Cài 45 gói Linux bằng npm ci ngoại tuyến. SHA-256 của lock giữ nguyên, khôi phục lại được từ manifest và cache cố định. workerd chạy 102 hình, 32 ca giả, origin, vai trò, giới hạn và lỗi tải lên. Bundle Worker 187112 byte và trang thử 23212 byte. |
+| Firestore Emulator 1.20.2 | PASS | 6/6 ca danh tính đã nằm trong bộ Node, lần này có thêm I/O REST cục bộ, thay vai trò, khóa, phục hồi và chặn ghi chéo. |
+| Web và trang quản trị | PASS | HTTP headless. Không tự gửi, loại phản hồi muộn, xóa bản nháp khi xác thực lại, thử ngoại tuyến và các mã lỗi. Applet giả kiểm tra PNG rỗng, dữ liệu GGB sai và khóa xuất. |
+| ZIP độc lập | PASS | Trùng bản bàn giao, 104 tệp, 979958 byte. Kiểm tra xung đột cổng, bốn nhóm, UTF-8 lỗi, 100 điều kiện, lưu và phục hồi. |
+| SBOM | PASS | Hai SBOM riêng. SBOM build đúng CycloneDX 1.5, 273 vị trí thư viện, 276 nút truy cập được và 377 liên kết. |
+| Giấy phép | BLOCKED | Chế độ nghiêm trả 78. [Đã kiểm chứng MIT upstream](integration/geolab/evidence/round7-supply.txt), hai mục metadata vẫn thiếu. |
+| Chrome MV3 và applet | BLOCKED | Popup mở editor qua HTTP. Khung cục bộ bị trình duyệt ngăn. Chưa thử native MV3 hay applet thật tại SHA này. 102/102 xuất và mở lại thuộc `382ebfa`. |
+| Phát hành | BLOCKED | Thiếu Windows, Firebase Auth và luật thật, hạn mức nhiều vùng, bản build đầy đủ, quyền thương mại và quy trình phân phối. Không chạy benchmark AI. |
+
+## Lịch sử các bản trước
+
+### Kiểm tra bộ bàn giao cũ ngày 28/12/2026 ICT
 
 [`06a5ac2` và log kiểm thử](integration/geolab/evidence/round7-handoff.txt) · [Bản thử và điều kiện phát hành](COMMERCIAL_READINESS.md). 320/321 Node, một ca thiếu mã popup. Schema 102 bài và 32 đầu vào giả, Worker staging, kiểm tra ZIP và SBOM đạt. Trình duyệt chặn khung từ popup HTTP giả. Chưa nghiệm thu Windows, MV3, Firebase hoặc xuất thật trên revision này.
 
