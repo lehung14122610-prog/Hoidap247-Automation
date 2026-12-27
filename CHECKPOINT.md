@@ -10,6 +10,10 @@ Mốc gốc `1bcb668`. [Nhật ký kiểm tra thanh bên](integration/geolab/evi
 
 [Worker, giao diện và giới hạn](integration/geolab/evidence/round5-http.txt). Giới hạn tổng 10 giây khi đọc nội dung, trả 408 cho lượt chưa xong, hủy luồng lỗi không chờ hạ tầng dọn xong. Kiểm tra khoảng trắng JSON ở hai đầu. Đã thử workerd tách dịch vụ ngoài với 102 bài và 32 đầu vào tổng hợp. Node 291/292, vẫn thiếu một tệp trong bản thử.
 
+### Mốc kiểm tra số đo trả về
+
+[Ca mô phỏng, dữ liệu sinh và applet thật](integration/geolab/evidence/round5-stress.txt). Thể tích 10⁻⁹ không còn chấp nhận kết quả 0 từ API. Khi mở lại tệp lập phương trong 8 bài riêng, applet đọc đúng diện tích đáy và thể tích. Năm nhóm kiểm thử sinh dữ liệu đều đạt.
+
 ## Bàn giao trước đợt này
 
 [Ứng viên `78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88) trên `integration/geolab-release` của `lehung14122610-prog/Hoidap247-Automation`. 29 commit và 62 tệp thay đổi so với `geometry-lab-v2` tại thời điểm chốt mã. Các commit bằng chứng và tài liệu sau đó không thay đổi chương trình.

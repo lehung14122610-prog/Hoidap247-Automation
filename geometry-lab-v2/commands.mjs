@@ -374,7 +374,8 @@ export async function renderPlan(api, plan, { pixelRatio = 1 } = {}) {
       }
       if (item.quantity !== undefined) {
         const actual = api.getValue(type === "ellipse" ? "Area(" + id + ")" : id);
-        requireThat(Number.isFinite(actual) && Math.abs(item.quantity - actual) <= 1e-7 * Math.max(1, item.quantity),
+        // These quantities are strictly positive. A unit-sized floor would accept zero for small solids.
+        requireThat(Number.isFinite(actual) && Math.abs(item.quantity - actual) <= 1e-7 * item.quantity,
           "MISMATCH", id, "Diện tích hoặc thể tích trong GeoGebra không khớp với kết quả kiểm tra.");
       }
       api.setVisible(id, !item.hidden);

@@ -18,7 +18,9 @@ import {precisionCases} from './integration/geolab/precision-cases.mjs';
 import {prepareManual} from './geometry-lab-v2/manual.mjs';
 for (const c of process.argv[1] === "precision" ? precisionCases : extraCases) {
     const plan = prepareManual(JSON.stringify(c.spec));
-    console.log(JSON.stringify({...c, ids: plan.pointIds}));
+    const measures = plan.items.filter(o => o.quantity !== undefined)
+        .map(({id, type, quantity}) => [id, type, quantity]);
+    console.log(JSON.stringify({...c, ids: plan.pointIds, measures}));
 }
 """
     group = "precision" if precision else "extra"
@@ -44,7 +46,9 @@ def reopen(context, frame, jobs, space):
             labels = [item.get("label") for item in xml.findall("construction/element")]
         known = {fixture["ids"][k]: coords for k, coords in fixture["points"].items()}
         assert all(re.fullmatch(r"P[1-9]\d*", label) for label in known)
-        faults = page.evaluate("""async ({data, labels, known, space}) => {
+        measures = fixture["measures"]
+        assert all(re.fullmatch(r"G[1-9]\d*", item[0]) for item in measures)
+        faults = page.evaluate("""async ({data, labels, known, measures, space}) => {
             const api = window.testApi;
             await new Promise((ok, fail) => {
                 const timer = setTimeout(() => fail(Error("Project timeout")), 18000);
@@ -57,11 +61,17 @@ def reopen(context, frame, jobs, space):
                 if (space) got.push(api.getZcoord(id));
                 if (got.length !== target.length || got.some((n, i) => !(Math.abs(n-target[i]) < 1e-7))) failed.push(id);
             }
+            for (const [id, type, target] of measures) {
+                const actual = api.getValue(type === "ellipse" ? "Area(" + id + ")" : id);
+                if (!(target > 0 && Number.isFinite(actual) && Math.abs(actual-target) <= target*1e-7))
+                    failed.push([id, target, actual]);
+            }
             if (!(api.getPNGBase64(1, false, undefined).length > 500)) failed.push("empty-render");
             return failed;
-        }""", {"data": b64encode(ggb.read_bytes()).decode(), "labels": labels, "known": known, "space": space})
+        }""", {"data": b64encode(ggb.read_bytes()).decode(), "labels": labels, "known": known,
+                 "measures": measures, "space": space})
         assert not faults, (fixture["name"], faults)
-        print("PASS native reopen", fixture["name"], len(labels), "objects", flush=True)
+        print("PASS native reopen", fixture["name"], len(labels), "objects", len(measures), "measures", flush=True)
     page.close()
 
 

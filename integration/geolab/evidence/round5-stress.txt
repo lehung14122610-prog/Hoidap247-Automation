@@ -1,0 +1,59 @@
+GeoLab geometry stress / renderer readback · 2026-12-27 ICT
+Parent 9bf85ff8e83b655bc29a18702926f00abe929643. Generated numeric and malformed input cases, not live models.
+Simulated API discrepancy, before and after the relative measure check:
+node --test --test-reporter=spec --test-name-pattern='Reject incorrect tiny' integration/geolab/precision.test.mjs
+✖ Reject incorrect tiny quantities reported by the renderer, including a zero volume (21.066222ms)
+✖ Reject incorrect tiny quantities reported by the renderer, including a zero volume (21.066222ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+
+✔ Reject incorrect tiny quantities reported by the renderer, including a zero volume (20.968424ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 223.596311
+
+node --test --test-reporter=spec integration/geolab/stress.test.mjs
+✔ 72 translated and rotated circle cuts: no hit, tangent, two branches (46.942816ms)
+✔ 72 translated and rotated sphere cuts: no hit, tangent, two branches (31.622287ms)
+✔ 64 closed decimal intervals with square-root endpoints preserve analytic values (76.424559ms)
+✔ 160 malformed JSON contracts agree at editor and Worker boundaries without reflecting inputs (49.462655ms)
+✔ 240 seeded changes to the render message fail before an applet is needed (111.199062ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 449.665362
+
+Eight real GGB reopen checks using official cached applet 5.4.936.0 and an HTTP mirror.
+'measures' counts area or volume fields supplied by the compiler, independent of point checks.
+PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/browser_test.py --browser ../validation-r5/browser/usr/lib/chromium/chromium-headless-shell --mirror --cache ../validation-r5/cache --precision --evidence ../validation-r5/precision-measures
+PROFILE precision editor
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS unseen export decimal-parabola 5.4.936.0 (1800, 1200) 4.33s
+PASS unseen export decimal-sqrt 5.4.936.0 (720, 720) 2.47s
+PASS unseen export secant-left 5.4.936.0 (600, 900) 2.06s
+PASS unseen export outer-secants 5.4.936.0 (1800, 1200) 1.82s
+PASS unseen export inner-secants 5.4.936.0 (720, 720) 1.86s
+PASS unseen export oblique-tangent 5.4.936.0 (600, 900) 2.49s
+PASS unseen export sphere-first 5.4.936.0 (1800, 1200) 4.64s
+PASS unseen export small-cube 5.4.936.0 (720, 720) 3.08s
+PASS native reopen decimal-parabola 5 objects 0 measures
+PASS native reopen decimal-sqrt 5 objects 0 measures
+PASS native reopen secant-left 10 objects 0 measures
+PASS native reopen outer-secants 8 objects 0 measures
+PASS native reopen inner-secants 8 objects 0 measures
+PASS native reopen oblique-tangent 8 objects 0 measures
+PASS native reopen sphere-first 10 objects 0 measures
+PASS native reopen small-cube 43 objects 2 measures
+PASS no external access, cache hits 141
+
+All three post-change commands exited 0, no real authentication or network calls.

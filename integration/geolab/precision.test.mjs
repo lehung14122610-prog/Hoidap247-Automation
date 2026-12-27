@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solve, forApplet } from '../../geometry-lab-v2/geometry.mjs';
 import { prepareManual } from '../../geometry-lab-v2/manual.mjs';
+import { renderPlan } from '../../geometry-lab-v2/commands.mjs';
 import { call } from './worker-fixture.mjs';
 
 const build = spec => prepareManual(JSON.stringify(spec));
@@ -134,5 +135,29 @@ test('Warn only for two visually inseparable roots, without drawing an unrequest
         const hidden = cut(kind, sign * 5e-9, choice);
         hidden.objects[0].hidden = true;
         assert.ok(build(hidden).warnings.every(w => !w.includes('Giao điểm X')));
+    }
+});
+
+// Simulate only the GeoGebra methods used to read back this prism. The real
+// applet round-trip for the same side length is in --precision (small-cube).
+test('Reject incorrect tiny quantities reported by the renderer, including a zero volume', async () => {
+    const plan = forApplet(build(tinyCube(1e-9)));
+    const items = new Map(plan.items.map(item => [item.id, item]));
+    const noop = () => {};
+    const stub = (kind, factor) => ({
+        newConstruction: noop, setVisible: noop, setLabelVisible: noop, setColor: noop,
+        setFixed: noop, setPointSize: noop, setLineThickness: noop, setCoordSystem: noop,
+        setAxesVisible: noop, setGridVisible: noop, setPerspective: noop,
+        asyncEvalCommand: async () => true,
+        asyncEvalCommandGetLabels: async command => command.split('=')[0],
+        exists: id => items.has(id), isDefined: id => items.has(id),
+        getObjectType: id => items.get(id).type,
+        getXcoord: id => items.get(id).expected[0], getYcoord: id => items.get(id).expected[1],
+        getZcoord: id => items.get(id).expected[2],
+        getValue: id => items.get(id).quantity * (items.get(id).type === kind ? factor : 1),
+    });
+    await renderPlan(stub('prism', 1 + 1e-9), plan);
+    for (const [kind, factor] of [['prism', 0], ['prism', 10], ['polygon', 1.05]]) {
+        await assert.rejects(renderPlan(stub(kind, factor), plan), { code: 'MISMATCH' });
     }
 });
