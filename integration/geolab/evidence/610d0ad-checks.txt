@@ -1,0 +1,55 @@
+GeoLab manual RC · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 610d0adaec6e886119ad0c2109f6a87b40e4d54e
+Tree: 54362fb6203ae168910bf50ac1a2d631b5c61928
+
+Local test subset: 138 Git blobs verified by content hash; JS/Python syntax checked.
+Node v24.24.0, Python 3.12.16, esbuild 0.25.5, workerd 2026-12-23.
+No production deployment or live credentials. Directory prefixes omitted.
+
+$ node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+ℹ tests 275
+ℹ suites 0
+ℹ pass 274
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2547.417585
+test at integration/geolab/extension.test.mjs:91:1
+✖ Bộ đóng gói thanh bên chỉ chuyển hai liên kết GeoLab sang trình biên tập nội bộ (12.071962ms)
+ENOENT extension/popup.js at integration/geolab/extension.test.mjs:100
+Exit 1. Restoring the full automated popup script was denied by approval review.
+The missing assertion checks absence of runManualGeometryDrawFlow in the original popup script.
+
+$ node --test --test-reporter=spec --test-skip-pattern="Bộ đóng gói thanh bên" integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+ℹ tests 274
+ℹ suites 0
+ℹ pass 274
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2214.332688
+Exit 0. Pattern excluded 1 case before test registration.
+
+$ node extension/build.js --geolab-only ../geolab-manual
+PASS manual MV3 package action, key, manifest_version, name, version local editor 44 files
+PASS supplemental stageEditor: two HTML links only, exact manifest bytes, invalid ID rejected. No popup.js check.
+The supplemental check copied manifest.json and popup.html into a temporary directory,
+called stageEditor, checked both href changes and compared all other bytes.
+This extra check is not included in the Node suite count.
+
+$ python3 integration/geolab/schema_test.py && python3 geometry-lab-v2/tests/schema_check.py
+PASS 12 extra constructions under full and compact schemas
+PASS 32 synthetic inputs: 4 parse rejections, 10 schema rejections, 18 require semantic checks
+PASS 82 examples in both full and compact schemas (1077–3933 bytes)
+Exit 0.
+
+$ node integration/geolab/bundle-fixture.mjs "$ESBUILD" "$WORKERD"
+workerd/server/server/run.rs:1394: debug: [ TEST ] manual
+PASS workerd fixture: 94 drawings, 32 synthetic inputs, role, origin and rate checks
+workerd/server/server/run.rs:1401: debug: [ PASS ] manual (355.173801ms)
+PASS staged Worker 185029 bytes, staff site 21965 bytes, square validated
+Exit 0. Only the manual route and staff fixture; synthetic roles, no listening socket.

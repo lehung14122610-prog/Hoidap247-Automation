@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "family": "geometry",
+  "mode": "measured",
+  "template": {"kind":"right_triangle","base":4,"height":3},
+  "marks": [
+    {"type":"right_angle","args":["B","A","C"]},
+    {"type":"length","args":["A","B"],"value":4,"unit":"cm"},
+    {"type":"length","args":["A","C"],"value":3,"unit":"cm"},
+    {"type":"length","args":["B","C"],"value":5,"unit":"cm"}
+  ]
+}

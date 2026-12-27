@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "family": "graph",
+  "window": [
+    -4,
+    4,
+    -1,
+    6
+  ],
+  "objects": [
+    {
+      "id": "f",
+      "type": "function",
+      "expr": "x^2"
+    },
+    {
+      "id": "g",
+      "type": "function",
+      "expr": "4"
+    },
+    {
+      "id": "S",
+      "type": "shade",
+      "args": [
+        "g",
+        "f"
+      ],
+      "interval": [
+        -2,
+        2
+      ],
+      "fill": 0.25
+    },
+    {
+      "id": "A",
+      "type": "crossing",
+      "args": [
+        "f",
+        "g"
+      ],
+      "interval": [
+        -3,
+        0
+      ]
+    },
+    {
+      "id": "B",
+      "type": "crossing",
+      "args": [
+        "f",
+        "g"
+      ],
+      "interval": [
+        0,
+        3
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "type": "length",
+      "args": [
+        "A",
+        "B"
+      ],
+      "value": 4
+    }
+  ]
+}

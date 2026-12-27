@@ -1,0 +1,5216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Geometry Lab · Dữ liệu dựng hình v1",
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,15}$"
+    },
+    "coordinate": {
+      "type": "number",
+      "minimum": -10000,
+      "maximum": 10000
+    },
+    "size": {
+      "type": "number",
+      "minimum": 0.0001,
+      "maximum": 10000
+    },
+    "template": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "triangle_sas"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "ab": {
+              "$ref": "#/$defs/size"
+            },
+            "ac": {
+              "$ref": "#/$defs/size"
+            },
+            "degrees": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 179.999
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "triangle_asa"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "angleB": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 179.999
+            },
+            "angleC": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 179.999
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "right_isosceles_triangle"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "rhombus"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            },
+            "degrees": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 179.999
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "kite"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "width": {
+              "$ref": "#/$defs/size"
+            },
+            "above": {
+              "$ref": "#/$defs/size"
+            },
+            "below": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "right_trapezoid"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "top": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "isosceles_trapezoid"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "top": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "regular_polygon"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 24
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "triangle"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "offset": {
+              "$ref": "#/$defs/coordinate"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "triangle_sss"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "sides": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/size"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "kind",
+            "sides"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "right_triangle"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "isosceles_triangle"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "equilateral_triangle"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "rectangle"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "square"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "parallelogram"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "offset": {
+              "$ref": "#/$defs/coordinate"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "trapezoid"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "base": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "top": {
+              "$ref": "#/$defs/size"
+            },
+            "offset": {
+              "$ref": "#/$defs/coordinate"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "circle"
+            },
+            "center": {
+              "$ref": "#/$defs/name"
+            },
+            "through": {
+              "$ref": "#/$defs/name"
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ellipse"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "axis": {
+              "enum": [
+                "x",
+                "y"
+              ]
+            },
+            "degrees": {
+              "type": "number",
+              "minimum": -3600,
+              "maximum": 3600
+            },
+            "a": {
+              "$ref": "#/$defs/size"
+            },
+            "b": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "hyperbola"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "axis": {
+              "enum": [
+                "x",
+                "y"
+              ]
+            },
+            "degrees": {
+              "type": "number",
+              "minimum": -3600,
+              "maximum": 3600
+            },
+            "a": {
+              "$ref": "#/$defs/size"
+            },
+            "b": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "a",
+            "b"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "parabola"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "axis": {
+              "enum": [
+                "x",
+                "y"
+              ]
+            },
+            "degrees": {
+              "type": "number",
+              "minimum": -3600,
+              "maximum": 3600
+            },
+            "focal": {
+              "$ref": "#/$defs/coordinate"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "focal"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "conic_tangent"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "focus"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "side": {
+              "enum": [
+                1,
+                -1
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "polygon"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 24
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "polyline"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "regular_vertex"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 24
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 23
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "count",
+            "index"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "reflect_line"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "reflect_point"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "perp_bisector"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "tangent"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "vector"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "polar"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "translate"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "orthocenter"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "incenter"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "incircle"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "circumcircle"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "chord"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "rotate"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "degrees": {
+              "type": "number",
+              "minimum": -3600,
+              "maximum": 3600
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "degrees"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "dilate"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "factor": {
+              "type": "number",
+              "minimum": -1000,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "factor"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "contact"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "choice": {
+              "enum": [
+                "upper",
+                "lower",
+                "left",
+                "right"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "choice"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "point_on_circle"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "degrees": {
+              "type": "number",
+              "minimum": -3600,
+              "maximum": 3600
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "degrees"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "arc"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "direction": {
+              "enum": [
+                "cw",
+                "ccw",
+                "minor",
+                "major"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "direction"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "sector"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "direction": {
+              "enum": [
+                "cw",
+                "ccw",
+                "minor",
+                "major"
+              ]
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "direction"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "point"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "xy": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "xy"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "segment"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "line"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ray"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "midpoint"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "parallel"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "perpendicular"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "foot"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "centroid"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "circumcenter"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "angle_bisector"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "point_on_segment"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "ratio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "ratio"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "circle"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "circle"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "intersection"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "choice": {
+              "enum": [
+                "unique",
+                "upper",
+                "lower",
+                "left",
+                "right"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "intersection"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "choice": {
+              "const": "other"
+            },
+            "except": {
+              "$ref": "#/$defs/name"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "choice",
+            "except"
+          ]
+        }
+      ]
+    },
+    "graphOperation": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/operation"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "piecewise"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "pieces": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "expr": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[0-9a-z+*/().^ \\t-]+$"
+                  },
+                  "interval": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/coordinate"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "leftClosed": {
+                    "type": "boolean"
+                  },
+                  "rightClosed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "expr",
+                  "interval",
+                  "leftClosed",
+                  "rightClosed"
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 12
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "pieces"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "parametric"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "xexpr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[0-9a-z+*/().^ \\t-]+$"
+            },
+            "yexpr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[0-9a-z+*/().^ \\t-]+$"
+            },
+            "interval": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "xexpr",
+            "yexpr",
+            "interval"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "point_at_parameter"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "t": {
+              "$ref": "#/$defs/coordinate"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "t"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "inequality"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "constraints": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "a": {
+                    "$ref": "#/$defs/coordinate"
+                  },
+                  "b": {
+                    "$ref": "#/$defs/coordinate"
+                  },
+                  "c": {
+                    "$ref": "#/$defs/coordinate"
+                  },
+                  "op": {
+                    "enum": [
+                      "<",
+                      "<=",
+                      ">",
+                      ">="
+                    ]
+                  }
+                },
+                "required": [
+                  "a",
+                  "b",
+                  "op",
+                  "c"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 12
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "constraints"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "function"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "expr": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[0-9a-z+*/().^ \\t-]+$"
+            },
+            "domain": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "expr"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "point_at"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "x": {
+              "$ref": "#/$defs/coordinate"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "x"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "graph_tangent"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "x": {
+              "$ref": "#/$defs/coordinate"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "x"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "zero"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "interval": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "interval"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "crossing"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "interval": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "interval"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "shade"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "interval": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "interval"
+          ]
+        }
+      ]
+    },
+    "spaceTemplate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "box"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 8,
+              "maxItems": 8
+            },
+            "length": {
+              "$ref": "#/$defs/size"
+            },
+            "width": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "cube"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 8,
+              "maxItems": 8
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "tetrahedron"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "prism"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "offset": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "pyramid"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 12
+            },
+            "side": {
+              "$ref": "#/$defs/size"
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "offset": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 24
+            }
+          },
+          "required": [
+            "kind",
+            "count"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "cylinder"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "cone"
+            },
+            "vertices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "height": {
+              "$ref": "#/$defs/size"
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "sphere"
+            },
+            "center": {
+              "$ref": "#/$defs/name"
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        }
+      ]
+    },
+    "spaceOperation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "point"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "xyz": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/coordinate"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "xyz"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "segment"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ray"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "line"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "vector"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "midpoint"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "foot"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "parallel"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "normal"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "reflect_plane"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "reflect_point"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "plane_intersection"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "sphere_intersection"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "centroid"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "translate"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "rotate_axis"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "degrees": {
+              "type": "number",
+              "minimum": -3600,
+              "maximum": 3600
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "degrees"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "dilate"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "factor": {
+              "type": "number",
+              "minimum": -1000,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "factor"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "point_on_segment"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "ratio": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "ratio"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "intersection"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "choice": {
+              "enum": [
+                "unique",
+                "first",
+                "last"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "plane"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "plane_normal"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "plane_parallel"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "section"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "sphere"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "cylinder"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "cone"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "circle"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "radius": {
+              "$ref": "#/$defs/size"
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "pyramid"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "prism"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "polygon"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 18
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "polyhedron"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 24
+            },
+            "fill": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.65
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "center"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "vertex"
+            },
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "hidden": {
+              "type": "boolean"
+            },
+            "aux": {
+              "type": "boolean"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "index": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 36
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "args",
+            "index"
+          ]
+        }
+      ]
+    },
+    "spaceAssertion": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "length"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0.0001,
+              "maximum": 50000
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "area"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "value": {
+              "type": "number",
+              "minimum": 1e-8,
+              "maximum": 10000000000
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "volume"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "value": {
+              "type": "number",
+              "minimum": 1e-10,
+              "maximum": 100000000000000
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "angle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 180
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "angle_between"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 90
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "perpendicular"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "parallel"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_plane"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_line"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_segment"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_sphere"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_circle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "collinear"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "midpoint"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "right_angle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "equal_length"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        }
+      ]
+    },
+    "graphAssertion": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/assertion"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_graph"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_parametric"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "t": {
+              "$ref": "#/$defs/coordinate"
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "t"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "in_region"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "outside_region"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        }
+      ]
+    },
+    "assertion": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_conic"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "equal_angle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 6,
+              "maxItems": 6
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "tangent"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "radius"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "value": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "area"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "value": {
+              "type": "number",
+              "minimum": 1e-8,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "length"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "value": {
+              "$ref": "#/$defs/size"
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "angle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 180
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "perpendicular"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "parallel"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_circle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_line"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "on_segment"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "collinear"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "midpoint"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "right_angle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "equal_length"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        }
+      ]
+    },
+    "mark": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "length"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0.0001,
+              "maximum": 50000
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "dm",
+                "m",
+                "km"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "parallel"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "group": {
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "angle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 179.999
+            }
+          },
+          "required": [
+            "type",
+            "args",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "equal_angle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 6,
+              "maxItems": 6
+            },
+            "group": {
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "right_angle"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "equal_length"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/name"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "group": {
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "args"
+          ]
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "version",
+        "question"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "family": {
+          "const": "geometry"
+        },
+        "mode": {
+          "enum": [
+            "illustration",
+            "measured"
+          ]
+        },
+        "template": {
+          "$ref": "#/$defs/template"
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assertion"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mark"
+          },
+          "minItems": 0,
+          "maxItems": 30
+        },
+        "axes": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version",
+        "template"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "family": {
+          "const": "geometry"
+        },
+        "mode": {
+          "enum": [
+            "illustration",
+            "measured"
+          ]
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assertion"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mark"
+          },
+          "minItems": 0,
+          "maxItems": 30
+        },
+        "axes": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version",
+        "objects"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "family": {
+          "const": "graph"
+        },
+        "mode": {
+          "enum": [
+            "illustration",
+            "measured"
+          ]
+        },
+        "window": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coordinate"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "axes": {
+          "type": "boolean"
+        },
+        "grid": {
+          "type": "boolean"
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/graphOperation"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/graphAssertion"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mark"
+          },
+          "minItems": 0,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "version",
+        "family",
+        "objects"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "family": {
+          "const": "space"
+        },
+        "mode": {
+          "enum": [
+            "illustration",
+            "measured"
+          ]
+        },
+        "axes": {
+          "type": "boolean"
+        },
+        "camera": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coordinate"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "template": {
+          "$ref": "#/$defs/spaceTemplate"
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/spaceOperation"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/spaceAssertion"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "right_angle"
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/name"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "required": [
+                  "type",
+                  "args"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "length"
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/name"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "value": {
+                    "type": "number",
+                    "minimum": 0.0001,
+                    "maximum": 50000
+                  },
+                  "unit": {
+                    "enum": [
+                      "mm",
+                      "cm",
+                      "dm",
+                      "m",
+                      "km"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "args",
+                  "value"
+                ]
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "version",
+        "family",
+        "template"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "family": {
+          "const": "space"
+        },
+        "mode": {
+          "enum": [
+            "illustration",
+            "measured"
+          ]
+        },
+        "axes": {
+          "type": "boolean"
+        },
+        "camera": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coordinate"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/spaceOperation"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "assertions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/spaceAssertion"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "right_angle"
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/name"
+                    },
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                },
+                "required": [
+                  "type",
+                  "args"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "length"
+                  },
+                  "args": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/name"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "value": {
+                    "type": "number",
+                    "minimum": 0.0001,
+                    "maximum": 50000
+                  },
+                  "unit": {
+                    "enum": [
+                      "mm",
+                      "cm",
+                      "dm",
+                      "m",
+                      "km"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "args",
+                  "value"
+                ]
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "version",
+        "family",
+        "objects"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "unsupported": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "version",
+        "unsupported"
+      ]
+    }
+  ]
+}

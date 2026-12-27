@@ -1,0 +1,46 @@
+GeoLab manual RC · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 610d0adaec6e886119ad0c2109f6a87b40e4d54e
+Tree: 54362fb6203ae168910bf50ac1a2d631b5c61928
+
+Chromium Headless Shell 156.0.8078.79 / Playwright / GeoGebra Classic 5.4.936.0 (local cache).
+Fresh profile per group, staged popup and editor over loopback HTTP. Not a native MV3 install.
+PNG decoded and checked with Pillow. GeoGebra opened the exported GGB files via setBase64.
+Temporary build directory omitted. Second attempt. Exit 0. Same 12 cases and limits, fresh profile without --faults.
+First attempt recorded in 610d0ad-extra-first.txt. No partial files from it were reused.
+
+$ python3 integration/geolab/browser_test.py --browser "$SHELL_BIN" --cache "$GGB_CACHE" --mirror --group draft --site --extra --esbuild "$ESBUILD" --evidence "$NEW_EVIDENCE_DIR"
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS unseen export midpoint-5-12-13 5.4.936.0 (1800, 1200)
+PASS unseen export two-branches 5.4.936.0 (720, 720)
+PASS unseen export octagon-square 5.4.936.0 (600, 900)
+PASS unseen export sector-tangents 5.4.936.0 (1800, 1200)
+PASS unseen export absolute-crossings 5.4.936.0 (720, 720)
+PASS unseen export half-circle-parabola 5.4.936.0 (600, 900)
+PASS unseen export figure-eight 5.4.936.0 (1800, 1200)
+PASS native edge label clear of tick strip 42 837
+PASS unseen export edge-label 5.4.936.0 (600, 900)
+PASS unseen export box-cross-section 5.4.936.0 (600, 900)
+PASS unseen export pentagonal-pyramid 5.4.936.0 (1800, 1200)
+PASS unseen export sphere-oblique-plane 5.4.936.0 (720, 720)
+PASS unseen export cone-quarter-axis 5.4.936.0 (600, 900)
+PASS native reopen midpoint-5-12-13 19 objects
+PASS native reopen two-branches 19 objects
+PASS native reopen octagon-square 33 objects
+PASS native reopen sector-tangents 16 objects
+PASS native reopen absolute-crossings 8 objects
+PASS native reopen half-circle-parabola 10 objects
+PASS native reopen figure-eight 3 objects
+PASS native reopen edge-label 3 objects
+PASS native reopen box-cross-section 56 objects
+PASS native reopen pentagonal-pyramid 49 objects
+PASS native reopen sphere-oblique-plane 7 objects
+PASS native reopen cone-quarter-axis 11 objects
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS 1 .ggb files re-opened with all objects defined and equal scales
+PASS staff fixture → validated square → manual approval → PNG/GGB
+PASS no external access, cache hits 225

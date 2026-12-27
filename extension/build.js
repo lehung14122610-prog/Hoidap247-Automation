@@ -11,6 +11,15 @@
  * Output: dist/ folder chứa extension đã obfuscate
  */
 
+// Safe standalone target. It does not load the normal packaging toolchain.
+if (process.argv[2] === '--geolab-only') {
+    require('./geolab-build.cjs').buildManual(process.argv[3]).then(
+        dir => console.log('GeoLab MV3: ' + dir),
+        error => { console.error(error.message); process.exitCode = 1; }
+    );
+    return;
+}
+
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -332,6 +341,9 @@ async function runBuild() {
             console.log(`📁 Copied: ${dir}/`);
         }
     }
+
+    // Package the local editor only. GeoGebra runs on a separate web origin.
+    await require('./geolab-build.cjs').stageEditor(DIST_DIR);
 
     // Write integrity manifest
     const manifest = {

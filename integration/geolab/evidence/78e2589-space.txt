@@ -1,0 +1,49 @@
+GeoLab manual release candidate · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88
+Tree: 82164a4799e4b88235d5cff4cf98e0569495aeb6
+
+Chromium Headless Shell 156.0.8078.79. GeoGebra Classic 5.4.936.0 from offline cache.
+HTTP mirror of --geolab-only, isolated profile per phase. Not an MV3 installation test.
+One invocation. This is the space phase. Temporary paths omitted.
+Verified 25 PNG/GGB pairs and reopened 25 projects in a new GeoGebra applet.
+
+$ python3 integration/geolab/browser_test.py --browser "$SHELL_BIN" --cache "$GGB_CACHE" --mirror --group all --site --extra --faults --esbuild "$ESBUILD" --evidence "$NEW_EVIDENCE_DIR"
+PROFILE space editor
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 1 Lập phương và đường chéo 5.4.936.0 1800x1200
+PASS 2 Hộp chữ nhật 5.4.936.0 720x720
+PASS 3 Lăng trụ đứng tam giác 5.4.936.0 1200x1800
+PASS 4 Lăng trụ xiên ngũ giác 5.4.936.0 900x600
+PASS 5 Chóp tứ giác đều 5.4.936.0 1440x1440
+PASS 6 Tứ diện đều 5.4.936.0 600x900
+PASS 7 Hình trụ và thiết diện 5.4.936.0 1800x1200
+PASS 8 Hình nón và thiết diện 5.4.936.0 720x720
+PASS 9 Mặt cầu và đường tròn cắt 5.4.936.0 1200x1800
+PASS 10 Thiết diện tam giác 5.4.936.0 900x600
+PASS 11 Thiết diện lục giác 5.4.936.0 1440x1440
+PASS 12 Thiết diện chóp 5.4.936.0 600x900
+PASS 13 Đường và mặt phẳng 5.4.936.0 1800x1200
+PASS 14 Giao tuyến hai mặt 5.4.936.0 720x720
+PASS 15 Giao hai mặt cầu 5.4.936.0 1200x1800
+PASS 16 Cát tuyến mặt cầu 5.4.936.0 900x600
+PASS 17 Quay quanh trục và phản chiếu 5.4.936.0 1440x1440
+PASS 18 Khối tự dựng từ đáy 5.4.936.0 600x900
+PASS 19 Thiết diện dọc hình trụ 5.4.936.0 1800x1200
+PASS 20 Mặt cắt qua đỉnh nón 5.4.936.0 720x720
+PASS 21 Elip cắt trụ 5.4.936.0 1200x1800
+PASS 22 Elip cắt nón 5.4.936.0 900x600
+PASS 23 Ghi kích thước hình hộp 5.4.936.0 1440x1440
+PASS 24 Bát diện đều 5.4.936.0 600x900
+PASS 25 Chóp cụt tứ giác và thiết diện 5.4.936.0 1800x1200
+PASS stale approval discarded after size or data changes
+PASS reopened ellipse 21 area 14.04962946
+PASS reopened ellipse 22 area 8.70623695
+PASS GGB distance labels ['3 m', '4 m', '6 m']
+PASS reopened convex-polyhedron native faces 24
+PASS reopened convex-polyhedron native faces 25
+PASS 25 .ggb files re-opened with all objects defined and XYZ verified
+PASS no external access, cache hits 365

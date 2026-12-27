@@ -1,0 +1,31 @@
+GeoLab manual release candidate · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88
+Tree: 82164a4799e4b88235d5cff4cf98e0569495aeb6
+
+Chromium Headless Shell 156.0.8078.79. GeoGebra Classic 5.4.936.0 from offline cache.
+HTTP mirror of --geolab-only, isolated profile per phase. Not an MV3 installation test.
+One invocation. This is the faults phase. Temporary paths omitted.
+Fault simulation only. No catalog or extra case counted here.
+
+$ python3 integration/geolab/browser_test.py --browser "$SHELL_BIN" --cache "$GGB_CACHE" --mirror --group all --site --extra --faults --esbuild "$ESBUILD" --evidence "$NEW_EVIDENCE_DIR"
+PROFILE faults site
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS incomplete applet API is released after a render failure
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS matching native GGB accepted, same IDs with changed height rejected
+PASS native curve snapshot matches, changed formula with identical points disables GGB
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS staff 15 s timeout discards late results
+PASS staff logout, offline, 401/403/413/422/429/500 and malformed 200, successful retry
+PASS no external access, cache hits 0
+
+Overall browser_test.py exit 0, six phases: basic, advanced, graph, space, extra+site, faults+site.
+No retries in this run. 94 distinct catalog/extra pairs plus the separate staff fixture.

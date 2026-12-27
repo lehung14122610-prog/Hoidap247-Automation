@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "family": "geometry",
+  "mode": "measured",
+  "objects": [
+    {
+      "id": "O",
+      "type": "point",
+      "xy": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "P",
+      "type": "point",
+      "xy": [
+        5,
+        0
+      ]
+    },
+    {
+      "id": "c",
+      "type": "circle",
+      "args": [
+        "O"
+      ],
+      "radius": 3
+    },
+    {
+      "id": "A",
+      "type": "contact",
+      "args": [
+        "P",
+        "c"
+      ],
+      "choice": "upper"
+    },
+    {
+      "id": "B",
+      "type": "contact",
+      "args": [
+        "P",
+        "c"
+      ],
+      "choice": "lower"
+    },
+    {
+      "id": "PA",
+      "type": "segment",
+      "args": [
+        "P",
+        "A"
+      ]
+    },
+    {
+      "id": "PB",
+      "type": "segment",
+      "args": [
+        "P",
+        "B"
+      ]
+    },
+    {
+      "id": "OA",
+      "type": "segment",
+      "args": [
+        "O",
+        "A"
+      ],
+      "aux": true
+    },
+    {
+      "id": "OB",
+      "type": "segment",
+      "args": [
+        "O",
+        "B"
+      ],
+      "aux": true
+    },
+    {
+      "id": "AB",
+      "type": "chord",
+      "args": [
+        "A",
+        "B",
+        "c"
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "type": "tangent",
+      "args": [
+        "PA",
+        "c"
+      ]
+    },
+    {
+      "type": "tangent",
+      "args": [
+        "PB",
+        "c"
+      ]
+    }
+  ],
+  "marks": [
+    {
+      "type": "right_angle",
+      "args": [
+        "O",
+        "A",
+        "P"
+      ]
+    },
+    {
+      "type": "right_angle",
+      "args": [
+        "O",
+        "B",
+        "P"
+      ]
+    },
+    {
+      "type": "equal_length",
+      "args": [
+        "P",
+        "A",
+        "P",
+        "B"
+      ]
+    }
+  ]
+}

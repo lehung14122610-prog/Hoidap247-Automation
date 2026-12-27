@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "family": "space",
+  "mode": "measured",
+  "template": {
+    "kind": "cube",
+    "side": 4
+  },
+  "objects": [
+    {
+      "id": "cut",
+      "type": "plane",
+      "args": [
+        "B",
+        "D",
+        "A1"
+      ],
+      "hidden": true
+    },
+    {
+      "id": "slice",
+      "type": "section",
+      "args": [
+        "solid",
+        "cut"
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "type": "area",
+      "args": [
+        "slice"
+      ],
+      "value": 13.856406460551018
+    }
+  ]
+}

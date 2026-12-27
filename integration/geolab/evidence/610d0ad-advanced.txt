@@ -1,0 +1,38 @@
+GeoLab manual RC · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 610d0adaec6e886119ad0c2109f6a87b40e4d54e
+Tree: 54362fb6203ae168910bf50ac1a2d631b5c61928
+
+Chromium Headless Shell 156.0.8078.79 / Playwright / GeoGebra Classic 5.4.936.0 (local cache).
+Fresh profile per group, staged popup and editor over loopback HTTP. Not a native MV3 install.
+PNG decoded and checked with Pillow. GeoGebra opened the exported GGB files via setBase64.
+Temporary build directory omitted. First attempt. Exit 0.
+
+$ python3 integration/geolab/browser_test.py --browser "$SHELL_BIN" --cache "$GGB_CACHE" --mirror --group advanced
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 1 Hai tiếp tuyến từ một điểm 5.4.936.0 1800x1200
+PASS 2 Đường tròn nội tiếp và ngoại tiếp 5.4.936.0 720x720
+PASS 3 Trực tâm và đường trung trực 5.4.936.0 1200x1800
+PASS 4 Hai cạnh và góc xen giữa 5.4.936.0 900x600
+PASS 5 Hai góc bằng nhau 5.4.936.0 1440x1440
+PASS 6 Tam giác vuông cân 5.4.936.0 600x900
+PASS 7 Hình thoi 5.4.936.0 1800x1200
+PASS 8 Hình diều 5.4.936.0 720x720
+PASS 9 Hình thang cân 5.4.936.0 1200x1800
+PASS 10 Hình thang vuông 5.4.936.0 900x600
+PASS 11 Đa giác đều 5.4.936.0 1440x1440
+PASS 12 Đa giác lõm 5.4.936.0 600x900
+PASS 13 Dây cung và hình quạt 5.4.936.0 1800x1200
+PASS 14 Tiếp tuyến và đường đối cực 5.4.936.0 720x720
+PASS 15 Đối xứng trục và tâm 5.4.936.0 1200x1800
+PASS 16 Tịnh tiến, quay và vị tự 5.4.936.0 900x600
+PASS 17 Ghi độ dài ba cạnh 5.4.936.0 1440x1440
+PASS 18 Dấu song song và số đo 5.4.936.0 600x900
+PASS stale approval discarded after size or data changes
+PASS GGB distance labels ['3 cm', '4 cm', '5 cm']
+PASS GGB distance labels ['5 cm', '6,5 cm']
+PASS 18 .ggb files re-opened with all objects defined and equal scales
+PASS no external access, cache hits 267

@@ -1,0 +1,27 @@
+GeoLab manual · 2026-12-27 ICT · 382ebfad06588b77adcb7fcac613a2ba93066273 · basic
+Chromium headless-shell 156.0.8078.79, isolated HTTP mirror of --geolab-only. No native MV3 installation.
+Offline cache of GeoGebra Classic 5.4.936.0. Synthetic identities and drawings only.
+PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/browser_test.py --browser ../validation-r5/browser/usr/lib/chromium/chromium-headless-shell --mirror --cache ../validation-r5/cache --group all --site --extra --faults --esbuild ../validation-r5/bundler/usr/bin/esbuild --evidence ../validation-r5/extra-round5
+Selected PROFILE and PASS lines from this profile, in original order:
+PROFILE basic editor
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 1 Đường cao và trung tuyến 5.4.936.0 1800x1200
+PASS 2 Tam giác thường 5.4.936.0 720x720
+PASS 3 Tam giác vuông 3–4–5 5.4.936.0 1200x1800
+PASS 4 Tam giác cân 5.4.936.0 900x600
+PASS 5 Tam giác đều 5.4.936.0 1440x1440
+PASS 6 Ba cạnh và đường tròn ngoại tiếp 5.4.936.0 600x900
+PASS 7 Hình chữ nhật 5.4.936.0 1800x1200
+PASS 8 Hình vuông 5.4.936.0 720x720
+PASS 9 Hình thang 5.4.936.0 1200x1800
+PASS 10 Hình bình hành 5.4.936.0 900x600
+PASS 11 Đường tròn và đường kính 5.4.936.0 1440x1440
+PASS 12 Giao của hai đường tròn 5.4.936.0 600x900
+PASS 13 Song song và vuông góc 5.4.936.0 1800x1200
+PASS 14 Phân giác trong 5.4.936.0 720x720
+PASS 15 Trọng tâm 5.4.936.0 1200x1800
+PASS stale approval discarded after size or data changes
+PASS 15 .ggb files re-opened with all objects defined and equal scales
+PASS no external access, cache hits 225

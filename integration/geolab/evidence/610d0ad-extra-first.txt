@@ -1,0 +1,36 @@
+GeoLab manual RC · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 610d0adaec6e886119ad0c2109f6a87b40e4d54e
+Tree: 54362fb6203ae168910bf50ac1a2d631b5c61928
+
+Chromium Headless Shell 156.0.8078.79, Playwright 1.62.0, GeoGebra Classic 5.4.936.0.
+HTTP mirror of the manual package over loopback. Local cache only.
+Initial attempt. Exit 1. 10 of 12 files exported; reopen phase was not reached.
+The application stopped at 120 seconds, left the draft editable and did not enable approval.
+The Playwright clock installed during fault simulation belongs to the whole browser context.
+The same profile was subsequently used for real rendering in this attempt.
+No product deadline was increased. Stack trace and temporary paths omitted.
+
+$ python3 integration/geolab/browser_test.py --browser "$SHELL_BIN" --cache "$GGB_CACHE" --mirror --group draft --site --extra --faults --esbuild "$ESBUILD" --evidence "$FIRST_DIR"
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS incomplete applet API is released after a render failure
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS matching native GGB accepted, same IDs with changed height rejected
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS unseen export midpoint-5-12-13 5.4.936.0 (1800, 1200)
+PASS unseen export two-branches 5.4.936.0 (720, 720)
+PASS unseen export octagon-square 5.4.936.0 (600, 900)
+PASS unseen export sector-tangents 5.4.936.0 (1800, 1200)
+PASS unseen export absolute-crossings 5.4.936.0 (720, 720)
+PASS unseen export half-circle-parabola 5.4.936.0 (600, 900)
+PASS unseen export figure-eight 5.4.936.0 (1800, 1200)
+PASS native edge label clear of tick strip 42 837
+PASS unseen export edge-label 5.4.936.0 (600, 900)
+PASS unseen export box-cross-section 5.4.936.0 (600, 900)
+PASS unseen export pentagonal-pyramid 5.4.936.0 (1800, 1200)
+AssertionError: ('sphere-oblique-plane', 'GeoGebra chưa phản hồi. Kiểm tra kết nối rồi thử lại. Bản nháp vẫn có thể chỉnh sửa.')

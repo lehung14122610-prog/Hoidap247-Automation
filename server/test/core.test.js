@@ -58,14 +58,20 @@ test('route legacy đều gắn cờ deprecated', () => {
 // --------------------------------------------------------------------------- RBAC
 test('Super Admin chỉ dành cho email đã xác minh', () => {
     assert.equal(getRoleState({ email: ADMIN_EMAIL, emailVerified: true }, {}).role, 'superadmin');
-    assert.equal(getRoleState({ email: ADMIN_EMAIL, emailVerified: false }, {}).isSuperAdmin, false);
+    for (const value of [false, undefined, null, 'false', 'true', 0, 1, [], {}]) {
+        const result = getRoleState({ email: ADMIN_EMAIL, emailVerified: value }, { role: 'user' });
+        assert.equal(result.isSuperAdmin, false);
+        assert.equal(result.isAdmin, false);
+        assert.equal(result.isUncapped, false);
+    }
+    assert.equal(getRoleState({ email: ADMIN_EMAIL }, {}).isSuperAdmin, false);
     assert.equal(getRoleState({ email: 'x@y.z', emailVerified: true }, { role: 'admin' }).isAdmin, true);
     assert.equal(getRoleState({ email: 'x@y.z' }, { role: 'ctv' }).isContributor, true);
     assert.equal(getRoleState({ email: 'x@y.z' }, { role: 'user' }).isUncapped, false);
 });
 
 test('ma trận thay đổi người dùng: Admin không động vào Admin/Super Admin, chỉ Super Admin cấp admin', () => {
-    const superAdmin = getRoleState({ email: ADMIN_EMAIL }, {});
+    const superAdmin = getRoleState({ email: ADMIN_EMAIL, emailVerified: true }, {});
     const admin = getRoleState({ email: 'a@a.a' }, { role: 'admin' });
     const ctv = getRoleState({ email: 'c@c.c' }, { role: 'contributor' });
     assert.ok(checkUserMutation(ctv, { role: 'user' }, { isBanned: true }));

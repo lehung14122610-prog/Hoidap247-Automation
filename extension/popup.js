@@ -52,8 +52,7 @@ import {
     isRunning,
     startAutoPilot,
     stopAutoPilot,
-    solveWithBackend,
-    runManualGeometryDrawFlow
+    solveWithBackend
 } from './features/autopilot.js';
 
 import { SmartFilter } from './features/smartFilter.js';
@@ -356,15 +355,11 @@ async function initApp() {
         });
     }
 
-    // 8. Bind Daily Quiz & Manual Geometry Draw Buttons
+    // 8. The manual drawing entry is a native link, independent of the active tab.
     const dailyQuizBtn = document.getElementById('dailyQuizBtn');
     if (dailyQuizBtn) dailyQuizBtn.addEventListener('click', runDailyQuizFlow);
 
     const manualGeometryDrawBtn = document.getElementById('manualGeometryDrawBtn');
-    if (manualGeometryDrawBtn) manualGeometryDrawBtn.addEventListener('click', runManualGeometryDrawFlow);
-
-    const cardManualGeometryBtn = document.getElementById('cardManualGeometryBtn');
-    if (cardManualGeometryBtn) cardManualGeometryBtn.addEventListener('click', runManualGeometryDrawFlow);
 
     // 9. Bind Pro Code Redeem
     const extRedeemBtn = document.getElementById('extRedeemBtn');

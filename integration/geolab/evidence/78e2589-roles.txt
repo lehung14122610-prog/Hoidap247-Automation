@@ -1,0 +1,54 @@
+GeoLab manual release candidate · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88
+Tree: 82164a4799e4b88235d5cff4cf98e0569495aeb6
+
+Focused offline RBAC regression. Only the two tests in the RBAC section
+of server/test/core.test.js, with synthetic identities in place of the
+configured admin address. Executed the actual auth-service.js role and
+mutation functions. Firebase, profile/DB, crypto and HTTP dependencies
+were unavailable stubs. No credentials or signed tokens, no network.
+No other core tests or production routes were run in this probe.
+
+Before: 610d0adaec6e886119ad0c2109f6a87b40e4d54e
+Synthetic owner role, verification boolean true superadmin true
+Synthetic owner role, verification boolean false superadmin false
+Synthetic owner role, verification undefined undefined superadmin true
+Synthetic owner role, verification object null superadmin true
+Synthetic owner role, verification string false superadmin true
+Synthetic owner role, verification number 0 superadmin true
+PASS synthetic profile roles selected without network or credentials
+New regression against old implementation (exit 1):
+✖ Super Admin chỉ dành cho email đã xác minh (2.197362ms)
+✔ ma trận thay đổi người dùng: Admin không động vào Admin/Super Admin, chỉ Super Admin cấp admin (0.707209ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+
+Actual: true. Expected: false. Remaining stack omitted.
+
+After: 78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88
+Synthetic owner role, verification boolean true superadmin true
+Synthetic owner role, verification boolean false superadmin false
+Synthetic owner role, verification undefined undefined superadmin false
+Synthetic owner role, verification object null superadmin false
+Synthetic owner role, verification string false superadmin false
+Synthetic owner role, verification number 0 superadmin false
+PASS synthetic profile roles selected without network or credentials
+New regression after change (exit 0):
+✔ Super Admin chỉ dành cho email đã xác minh (3.415284ms)
+✔ ma trận thay đổi người dùng: Admin không động vào Admin/Super Admin, chỉ Super Admin cấp admin (0.582922ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20.433875
+
+The ID-token and account-lookup normalization paths now both require true.
+Those conversions were checked in source. The test above exercises role policy,
+not actual Firebase authentication, key rotation or revocation.

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "family": "graph",
+  "window": [
+    -4,
+    4,
+    -4,
+    4
+  ],
+  "objects": [
+    {"id":"R","type":"parametric","xexpr":"3*cos(3*t)*cos(t)","yexpr":"3*cos(3*t)*sin(t)","interval":[0,6.283185307]}
+  ]
+}

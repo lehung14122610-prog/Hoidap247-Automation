@@ -1,0 +1,29 @@
+GeoLab manual RC · 2026-12-27 ICT
+Repository: lehung14122610-prog/Hoidap247-Automation
+Branch: integration/geolab-release
+Source: 610d0adaec6e886119ad0c2109f6a87b40e4d54e
+Tree: 54362fb6203ae168910bf50ac1a2d631b5c61928
+
+2026-12-27 03:13 ICT. Full Chromium 156.0.8078.79. Native launch, no HTTP mirror.
+Built with node extension/build.js --geolab-only and an isolated empty profile.
+Playwright 1.62.0, launch_persistent_context(channel="chromium", chromium_sandbox=True).
+Only the staging package was requested. No browser security setting was relaxed.
+Result: BLOCKED before chrome.runtime or chrome.action could be exercised. Exit 1.
+Chromium full with browser sandbox, empty profile, manual package only
+playwright._impl._errors.TargetClosedError: BrowserType.launch_persistent_context: Target page, context or browser has been closed
+[pid=19][err] [19:19:1227/031302.143214:FATAL:chrome/browser/process_singleton_posix.cc:297] Check failed: . socket() failed: Operation not permitted (1)
+
+Clock scope probe, exit 0. Playwright with Chromium Headless Shell, blank tabs, no network.
+Install the Playwright clock, fast_forward 121000 ms and close the page. Check the
+next tab in the same context, then a tab in a new context, for native browser primitives.
+Date, timer, animation frame, performance clock are native
+First page: [True, True, True, True]
+New tab after closing page with simulated clock: [False, False, False, False]
+New isolated browser context: [True, True, True, True]
+The probe confirms altered timers in later tabs. It cannot establish a unique
+cause of the earlier renderer deadline.
+
+Offline runtime data, no library redistributed. GeoGebra Classic 5.4.936.0.
+15 assets, 9,169,757 bytes. SHA-256 of compact JSON sorted by URL path with rows
+[path, byte length, lowercase SHA-256 of content] and no origin or query string:
+d82b55ec730b15c58b67827acc1a8ad101be49857aafcd71713294c89bcc41ee
