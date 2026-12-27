@@ -79,6 +79,10 @@ test('Manual route verifies an ephemeral local identity and separates staff, pai
         assert.doesNotMatch(body, /Bearer|@fixture\.invalid|local-only|isPro|isBanned|isUnlimited|superadmin/);
         if (expected === 200) assert.equal(JSON.parse(body).points, 4);
         if (expected === 503) assert.equal(JSON.parse(body).code, 'PROFILE_CHANGED');
+        if (expected === 429) {
+            assert.equal(JSON.parse(body).code, 'RATE_LIMIT');
+            assert.equal(response.headers.get('Retry-After'), '60');
+        }
     };
     const user = { role: 'user' }, contributor = { role: 'contributor' };
     await submit(null, null, 401);
@@ -111,6 +115,19 @@ test('Manual route verifies an ephemeral local identity and separates staff, pai
     held.resolve(contributor);
     await response;
     await submit('session-ending', user, 403);
+    // Every call has a freshly generated, fixture-only identity token. A
+    // change of role, paid entitlement or re-login must not reset the UID's
+    // window. Rejected roles must not consume a validation slot either.
+    for (let i = 0; i < 59; i++) await submit('renewed-session', contributor, 200, { name: 'test-' + i });
+    auth.invalidateProfile('renewed-session');
+    await submit('renewed-session', { ...user, isPro: true }, 403);
+    auth.invalidateProfile('renewed-session');
+    await submit('renewed-session', { role: 'admin' }, 200);
+    auth.invalidateProfile('renewed-session');
+    await submit('renewed-session', contributor, 429);
+    await submit('separate-account', contributor, 200);
+    now += 60000;
+    await submit('renewed-session', contributor, 200);
     assert.equal(keysRead, 1);
     assert.equal(offline.mock.callCount(), 1);
 });

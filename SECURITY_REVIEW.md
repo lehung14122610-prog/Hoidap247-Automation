@@ -1,5 +1,13 @@
 # Rà soát bảo mật GeoLab thủ công
 
+## Kiểm soát dữ liệu phiên ngày 28/12/2026 ICT
+
+[Bằng chứng trước và sau](integration/geolab/evidence/round7-session.txt) · [Hồ sơ và quyền](integration/geolab/evidence/round6-auth.txt). Đã tái hiện trường hợp phiên trước để lại bản nháp chưa gửi sau khi đăng nhập lại. Việc dùng cùng đối tượng bridge không chứng minh vẫn là cùng người. GeoLab đặt lại bản nhập, hủy kiểm tra và khóa tải ở mọi sự kiện `admin:authenticated`, đăng xuất được thông báo, khi rời trang và khi gặp 401/403. Thông báo đăng nhập lặp lại cũng có thể xóa bản nháp. Giao diện nhắc lưu bản riêng trước khi đổi phiên. Việc đóng khung nhập này không xóa JSON do người dùng đã tải xuống.
+
+Nếu trang chủ không phát sự kiện, chưa thể đảm bảo phát hiện ngay thời điểm đổi tài khoản. Cần kiểm tra trên staging. Quyền trả phí không cấp quyền nhân viên. Cửa sổ 60 lượt/UID/phút vẫn được giữ khi cấp lại token và đổi vai trò trong cùng isolate. Hạn mức liên vùng, thu hồi liên vùng và xác thực Firebase trực tiếp chưa xác nhận.
+
+## Bằng chứng trước đây
+
 **Phạm vi ngày 26–27/12/2026.** Trình biên tập web và gói thử MV3, iframe applet, tệp xuất, khung nhập liệu quản trị, đường đi qua `worker.fetch` đến `POST /api/v2/admin/geometry/validate`. Kiểm tra bằng mã nguồn và dữ liệu giả. Chưa triển khai, chưa chứng nhận bảo mật cho toàn kho.
 
 ## Đợt 5 · `382ebfa`

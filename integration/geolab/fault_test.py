@@ -302,6 +302,14 @@ def site_faults(page, verify, sample):
     page.evaluate("window.dispatchEvent(new Event('admin:logout'))")
     expect(area).not_to_have_value(alternate)
     expect(save).to_be_disabled()
+    # The same legacy bridge can be re-used after a silent logout. A draft
+    # that has never been submitted must be private too.
+    area.fill(alternate)
+    page.locator("#logout").click()
+    page.locator("#login").click()
+    expect(area).to_have_value(sample)
+    expect(save).to_be_disabled()
+    print("PASS silent logout and re-authentication clear unsubmitted text", flush=True)
     area.fill(sample)
     print("PASS account transition discards pending and already approved documents, explicit logout clears input", flush=True)
 
@@ -321,10 +329,11 @@ def site_faults(page, verify, sample):
         (200, {**valid, "frame": [1, 1]}, invalid),
     ]:
         seen = []
+        area.fill(alternate)
 
         def response(route):
             request = route.request
-            assert request.method == "POST" and request.post_data == sample
+            assert request.method == "POST" and request.post_data == alternate
             seen.append(request.url)
             if code:
                 route.fulfill(status=code, json=data)
@@ -339,7 +348,9 @@ def site_faults(page, verify, sample):
         expect(save).to_be_disabled()
         expect(page.locator("#geoManualResult *")).to_have_count(0)
         assert literal not in status.inner_text()
+        expect(area).to_have_value(sample if code in (401, 403) else alternate)
         page.unroute(verify, response)
+    area.fill(sample)
     check.click()
     expect(status).to_contain_text("4 điểm")
     expect(save).to_be_enabled()

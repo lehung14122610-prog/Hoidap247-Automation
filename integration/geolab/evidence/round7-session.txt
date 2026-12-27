@@ -1,0 +1,58 @@
+Session isolation · 2026-12-28 ICT. Parent 2abb47c77ed7fb5cf3d3e600829959dabecf3f0f plus this commit. Synthetic sessions only.
+The preceding build retained an unsubmitted drawing if the host quietly logged out and then fired
+admin:authenticated again on the identical bridge. Previously verified and in-flight draws were already covered.
+Reproduction before the fix (expected the public sample with side 4)
+Actual value: {"version":1,"mode":"measured","template":{"kind":"square","side":13}} 
+  - waiting for locator("#geoManualSource")
+
+The new policy resets the admin editor even on a repeated authentication notification. The page warns users to
+keep their own copy first. A non-authentication error still preserves the editable input.
+env PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/browser_test.py --browser ../validation-r6/browser/usr/lib/chromium/chromium-headless-shell --mirror --site --faults --esbuild ../validation-r7/wrangler4/node_modules/@esbuild/linux-x64/bin/esbuild
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS incomplete applet API is released after a render failure
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS matching native GGB accepted, same IDs with changed height rejected
+PASS native curve snapshot matches, changed formula with identical points disables GGB
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS staff 15 s timeout discards late results
+PASS silent logout and re-authentication clear unsubmitted text
+PASS account transition discards pending and already approved documents, explicit logout clears input
+PASS staff logout, offline, 401/403/408/413/422/429/500 and malformed 200, successful retry
+PASS no external access, cache hits 0
+
+node --test --test-reporter=spec integration/geolab/identity.test.mjs integration/geolab/http-policy.test.mjs integration/geolab/worker.test.mjs
+✔ Manual CORS only accepts the exact staff website or same origin, including empty path segments (85.188292ms)
+✔ Manual preflight rejects unknown headers and methods, untrusted origins and missing origins (5.144087ms)
+✔ The origin gate never grants a role and never reinstates wildcard CORS on errors (7.985463ms)
+✔ Count only authenticated validation attempts, before reading malformed input (41.425735ms)
+✔ Expire the per-account window precisely, including retry delay (1.394138ms)
+✔ A full table retains active accounts and admits new ones when the oldest expires (5.147467ms)
+✔ Interleaved staff sessions get independent counters, summaries and no reflected input (166.320082ms)
+✔ Manual route verifies an ephemeral local identity and separates staff, paid users and suspended roles (675.012854ms)
+✔ A delayed profile read must not repopulate the cache after explicit invalidation (1.483133ms)
+✔ A slow response must not overwrite a fresher role decision for the same user (0.246463ms)
+✔ Parallel cold reads keep the latest completed decision without sharing pending I/O (0.140322ms)
+✔ A failed refresh cannot retain stale staff access or delete the next successful read (0.251851ms)
+✔ The 500-entry cap also applies while reads are pending (1.838566ms)
+✔ Worker checks access before manual input and never invokes the AI gateway (73.225571ms)
+✔ Worker applies the bounded expression parser after schema validation (36.244425ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 989.210162
+
+Fresh fixture-only credentials with a stable UID, 59 valid uses, 403 while role revoked, the 60th valid use as
+staff after another role change, then 429. A second identity works, and the initial identity recovers at 60 seconds.
+Still per isolate. No paid entitlement, no real account, no distributed counter.
+Without any host event, the panel cannot detect a change instantaneously. Test logout, focus and re-authentication
+against the real admin shell in isolated authorized staging. HTTP mirrors do not establish native MV3 behavior.

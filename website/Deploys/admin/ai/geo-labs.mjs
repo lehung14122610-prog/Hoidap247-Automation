@@ -69,7 +69,7 @@ export function mountManualGeoLab() {
         font: '14px/1.5 monospace', background: '#0b1424', border: '1px solid #64748b',
         color: '#f1f5f9', borderRadius: '8px',
     });
-    const notice = element('p', 'Chỉ nút Kiểm tra mới gửi JSON này đến máy chủ. Sau khi hợp lệ, tải JSON và dùng Mở JSON trong GeoLab. Không đưa thông tin cá nhân hoặc khóa vào đây. Lưu bản riêng trước khi đổi phiên.', { id: 'geoManualNotice' });
+    const notice = element('p', 'Chỉ nút Kiểm tra mới gửi JSON này đến máy chủ. Sau khi hợp lệ, tải JSON và dùng Mở JSON trong GeoLab. Không đưa thông tin cá nhân hoặc khóa vào đây. Lưu bản riêng trước khi đổi phiên. Xác thực lại hoặc mất quyền sẽ xóa bản nhập ở đây.', { id: 'geoManualNotice' });
     const actions = element('div', '');
     Object.assign(actions.style, { display: 'flex', flexWrap: 'wrap', gap: '10px' });
     const check = element('button', 'Kiểm tra JSON', { id: 'geoManualCheck', type: 'button', class: 'btn-admin btn-admin-primary' });
@@ -104,13 +104,11 @@ export function mountManualGeoLab() {
         return false;
     }
     window.addEventListener('admin:authenticated', () => {
-        const changed = bridge !== window.AdminLegacy;
+        // Even an identical bridge object can now represent a different user.
+        // No stable session ID is exposed. Rearm the existing controls with
+        // public sample data on every auth boundary, without sending a request.
         bridge = window.AdminLegacy;
-        // A repeated bootstrap notification alone should not lose an
-        // unsubmitted draft from the same still-mounted bridge.
-        if (changed || active || verified !== null || !signedIn()) {
-            forget('Phiên kiểm tra đã thay đổi. Hãy nhập và kiểm tra lại JSON.');
-        }
+        forget('Đã xác thực lại. Hãy nhập và kiểm tra lại JSON.');
     });
     window.addEventListener('admin:logout', () => forget());
     window.addEventListener('pagehide', () => forget('Hãy kiểm tra lại JSON sau khi trở về trang.'));
@@ -143,7 +141,10 @@ export function mountManualGeoLab() {
             verified = raw;
             download.disabled = false;
         } catch (error) {
-            if (job === active && currentSession()) result.textContent = issue(error);
+            if (job !== active || !currentSession()) return;
+            if (error?.status === 401 || error?.status === 403 || error?.code === 'PROFILE_CHANGED') {
+                forget(issue(error) + ' Đã đặt lại bản nhập để bảo vệ dữ liệu phiên cũ.');
+            } else result.textContent = issue(error);
         } finally {
             clearTimeout(timeout);
             if (active === job) {

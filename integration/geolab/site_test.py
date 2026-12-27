@@ -59,8 +59,16 @@ def verify_site(context, work, root, suite, origin, render, faults=False, esbuil
             expect(save).to_be_disabled()
             assert requests[-1] == bad
         assert page.locator("#manual img").count() == 0
+        expect(area).to_have_value(bad)  # Ordinary validation errors preserve the draft.
+        initial_control = check.element_handle()
         page.locator("#login").click()
-        expect(area).to_have_value(bad)
+        # A repeated login can indicate a different user on the very same
+        # bridge. Keep the panel, but clear raw JSON and any previous verdict.
+        expect(area).to_have_value(sample)
+        expect(status).to_contain_text("Đã xác thực lại")
+        expect(save).to_be_disabled()
+        expect(check).to_have_count(1)
+        assert initial_control.evaluate("button => button === document.getElementById('geoManualCheck')")
         assert len(requests) == 2
 
         page.locator("#defer").check()
