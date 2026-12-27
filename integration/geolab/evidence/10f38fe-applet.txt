@@ -1,0 +1,163 @@
+GeoLab manual · offline applet checkpoint · 2026-12-28 ICT
+Repository lehung14122610-prog/Hoidap247-Automation · integration/geolab-release
+Code 10f38fe6d63f6a43e6642802a23ec00b891c7002
+Head before evidence 2a5a49f34e59df7597e84837062d49bbf057e13f (six documents or logs only since code)
+Node 24.24.0 / Python 3.12.16 / Chromium Headless Shell 156.0.8078.79 / Linux x64
+
+NATIVE APPLET EXPORT AND REOPEN — BLOCKED
+No authorized GeoGebra Classic asset cache located in this test environment.
+GGB_CACHE is unset. No local loader / metadata pair found in the workspace or checked cache locations.
+SHA-256 cache key for https://www.geogebra.org/apps/deployggb.js
+49bd594bd5e7a241434ff797fc8270cb3771ce88a275cf9d4eb47c340d4f7010
+No cache fetched, synthesized or redistributed. No live external website used.
+Ran the entry point without a cache. The prerequisite check stopped before any export.
+python3 integration/geolab/browser_test.py --browser "$CHROMIUM" --mirror --group all --extra
+Exit 2
+browser_test.py: error: Export tests require an existing --cache. No network fallback.
+
+Native export/reopen summary
+Family        Planned    Pass    Fail    Blocked
+basic              15       0       0         15
+advanced           18       0       0         18
+graph              24       0       0         24
+space              25       0       0         25
+extra              12       0       0         12
+precision           8       0       0          8
+Total             102       0       0        102
+PNG generated 0 / GGB generated 0 / applet reopen 0. No new visual result.
+Prior real applet run 382ebfad06588b77adcb7fcac613a2ba93066273 is historical only.
+Selected Git blob comparison (prior / current / path). The packaged editor, document parser,
+local serving and packaging have changed. Identical core files are not a substitute for a rerun.
+9cfbe0a5eb68e0a69ea81b629c423c20265729e6 9cfbe0a5eb68e0a69ea81b629c423c20265729e6 geometry-lab-v2/applet.mjs
+7b76eef8be65c0f6bfa5a94ae7af8b17ca9aa633 7b76eef8be65c0f6bfa5a94ae7af8b17ca9aa633 geometry-lab-v2/applet.html
+5d80850918eae8d16924e677ab7a10330ee34c69 5d80850918eae8d16924e677ab7a10330ee34c69 geometry-lab-v2/commands.mjs
+5a2673fbe87d569eafeb8bf7e4cebf70d187d6d1 5a2673fbe87d569eafeb8bf7e4cebf70d187d6d1 geometry-lab-v2/export.mjs
+335fc34782e299710b4a6bb05bd089b9b573ce0e 335fc34782e299710b4a6bb05bd089b9b573ce0e geometry-lab-v2/file-checks.mjs
+1dfd6c44dcc8f9033b2a097c2d8dacdd70e344e3 1dfd6c44dcc8f9033b2a097c2d8dacdd70e344e3 geometry-lab-v2/geometry.mjs
+c56d6fd4dfbe0cf012bdb4d4b2407cdaaee95e29 c56d6fd4dfbe0cf012bdb4d4b2407cdaaee95e29 geometry-lab-v2/manual.mjs
+e381aa20747b7780a412d85d34e9de22cda9ee6e e381aa20747b7780a412d85d34e9de22cda9ee6e geometry-lab-v2/tests/browser.py
+6733ee74320e2efc682c67ae0b92410b044296d6 6733ee74320e2efc682c67ae0b92410b044296d6 integration/geolab/browser_test.py
+456ef8656a6d6dff1a401c7e2b9cdddfb74f4f7b 456ef8656a6d6dff1a401c7e2b9cdddfb74f4f7b integration/geolab/extra_test.py
+ba0b4daf5caab9c10e290d6d04cbf52c8040c780 ba0b4daf5caab9c10e290d6d04cbf52c8040c780 integration/geolab/cases.mjs
+ae01c00e4c7630d77130f5e857e4725b9a9c72fb ae01c00e4c7630d77130f5e857e4725b9a9c72fb integration/geolab/precision-cases.mjs
+92edf25c3216be013bb17663e56d64887e44eab6 92edf25c3216be013bb17663e56d64887e44eab6 geometry-lab-v2/catalog.mjs
+ace4301105b5c3f3d208313aa65490e4440f8ea9 ace4301105b5c3f3d208313aa65490e4440f8ea9 geometry-lab-v2/examples.mjs
+bd81a07c430c5598f2f605ac3dcf2a40d6422828 bd81a07c430c5598f2f605ac3dcf2a40d6422828 geometry-lab-v2/plane-examples.mjs
+53e444420cebb3a92d1576a23cdebe25c05701ad 53e444420cebb3a92d1576a23cdebe25c05701ad geometry-lab-v2/graph-examples.mjs
+7b60517fb9ae0e1155ec31d8280cd51e09cf15f1 7b60517fb9ae0e1155ec31d8280cd51e09cf15f1 geometry-lab-v2/space-examples.mjs
+26ed1ddf6619d9d4f5cd2d2e9cab11d4d01df2e6 fd4cfbe77ada91851392c82f5b39858d1cc8fb3d geometry-lab-v2/app.mjs
+723762c2fb7dbc069232c4b3904f38deb5295d47 e9e8b86550d5232dd225c9c8bc7e0a82b37429b3 geometry-lab-v2/contract.mjs
+be5487f83bc1abed522d81b8cb7b755476038d49 5ee61573009938fd46e9cfa02c11c94e89af8e4d geometry-lab-v2/serve.mjs
+ef32964c2c2534343837209e535de3a82bfcae00 67489ba8e7417892130bf410a1c813f3a253426d extension/geolab-build.cjs
+
+RESUME WITH AN EXISTING AUTHORIZED OFFLINE CACHE
+Use the tested code SHA above, start in the repo root and reserve loopback ports 4173–4175.
+Set CHROMIUM to the local headless-shell executable, ESBUILD to the local esbuild executable,
+GGB_CACHE to the private offline URL-hash cache and OUT to a fresh directory outside the checkout.
+Do not create placeholder asset files. Cache format is described in CHECKPOINT.md.
+For the previous runtime fingerprint see 610d0ad-environment.txt, GeoGebra Classic 5.4.936.0.
+Run in Bash. Use a fresh OUT for every attempt. The second command is independent of the first.
+Keep the first failing log before retrying. Do not publish the cache, generated binaries or browser profile.
+
+set -euo pipefail
+: "${CHROMIUM:?}" "${GGB_CACHE:?}" "${ESBUILD:?}" "${OUT:?}"
+test -x "$CHROMIUM" && test -x "$ESBUILD" || exit 2
+key=49bd594bd5e7a241434ff797fc8270cb3771ce88a275cf9d4eb47c340d4f7010
+test -s "$GGB_CACHE/$key" && test -s "$GGB_CACHE/$key.json" || exit 2
+mkdir "$OUT"
+export PYTHONDONTWRITEBYTECODE=1
+first=0
+second=0
+python3 -u integration/geolab/browser_test.py --browser "$CHROMIUM" --cache "$GGB_CACHE" --mirror --group all --site --extra --faults --esbuild "$ESBUILD" --evidence "$OUT/extra" > "$OUT/groups.log" 2>&1 || first=$?
+python3 -u integration/geolab/browser_test.py --browser "$CHROMIUM" --cache "$GGB_CACHE" --mirror --precision --evidence "$OUT/precision" > "$OUT/precision.log" 2>&1 || second=$?
+printf 'groups=%s precision=%s\n' "$first" "$second"
+test "$first" -eq 0 && test "$second" -eq 0
+
+Require the expected per-profile counts, PNG checks, native reopen and cache-hit summaries.
+The site square and simulated failures do not count towards the 102. This tests HTTP loopback,
+never a native extension install. Do not weaken browser protections.
+
+LOCAL MISSING-LOADER CHECK — PASS (separate from real applet tests)
+167 local source files matched the candidate's Git blobs before and after the run.
+Live packaged popup and editor via HTTP loopback, fresh browser profile per group. Standard sizes
+and scales. The real frame validates each render request and checks WebGL for space figures before
+requesting the loader. The offline route intercepted that exact request once per case and aborted it.
+Each attempt showed the expected loader error, preserved the source and draft, enabled retry, and
+kept review and both downloads disabled. No page errors, unexpected requests or generated downloads.
+No replacement renderer or fake export. No validation of drawing quality or native file handling.
+OFFLINE basic checked 15 intercepted 15 cache hits 0 downloads 0
+OFFLINE advanced checked 18 intercepted 18 cache hits 0 downloads 0
+OFFLINE graph checked 24 intercepted 24 cache hits 0 downloads 0
+OFFLINE space checked 25 intercepted 25 cache hits 0 downloads 0
+OFFLINE extra checked 12 intercepted 12 cache hits 0 downloads 0
+OFFLINE precision checked 8 intercepted 8 cache hits 0 downloads 0
+
+PASS 102 ordered offline checks over 6 profiles. No runtime success inferred.
+SHA-256 of the offline probe including final LF 444d7ca7362ed04163f04d96dba7d61f2926e7d9cee3123c373c8c4d170bc49d
+SHA-256 of CHECK and OFFLINE lines with LF 890497f8fb6965a118d71f86f45f5d11b8623d77ed013e85c94d9d4b79648495
+
+Reproduction of the local boundary probe
+Save only the Python block below as offline-boundary.py outside the checkout, UTF-8 and LF.
+From the repository root use
+PYTHONDONTWRITEBYTECODE=1 python3 -u ../offline-boundary.py "$CHROMIUM"
+
+--- BEGIN PYTHON ---
+"""Offline boundary probe. No GeoGebra binary, no remote requests and no export claims."""
+import json,sys,subprocess,tempfile
+from pathlib import Path
+sys.path.insert(0,str(Path('integration/geolab').resolve()))
+from browser_test import GROUPS, staging, open_editor, OfflineRoutes, sync_playwright, EDITOR, ROOT
+from extra_test import cases
+from fault_test import locked,LOADER
+from playwright.sync_api import expect
+BROWSER=Path(sys.argv[1]).resolve()
+with tempfile.TemporaryDirectory(prefix="geolab-offline-") as folder:
+ root=Path(folder)
+ pkg=root/"extension"
+ subprocess.run(["node","extension/build.js","--geolab-only",str(pkg)],cwd=ROOT,check=True)
+ with staging(pkg),sync_playwright() as pw:
+  for group,count in [*GROUPS.items(),("extra",12),("precision",8)]:
+   ctx=pw.chromium.launch_persistent_context(str(root/group),headless=True,executable_path=str(BROWSER),args=["--disable-background-networking"],service_workers="block",viewport={"width":1440,"height":960})
+   routes=OfflineRoutes(pkg,None)
+   blocked=[];errors=[];downloads=[]
+   def intercept(route):
+    if route.request.url==LOADER: blocked.append(LOADER)
+    return routes.handle(route)
+   ctx.route("**/*",intercept)
+   try:
+    page=open_editor(ctx,EDITOR)
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.on("download",lambda d:downloads.append(d.suggested_filename))
+    if group in GROUPS:
+     page.locator("#family").select_option(group)
+     assert page.locator("#example option").count()==count
+    else:
+     rows=cases(ROOT,group=="precision")
+     assert len(rows)==count
+    for i in range(count):
+     width,height=[(900,600),(720,720),(600,900)][i%3]
+     if group in GROUPS:
+      page.locator("#example").select_option(index=i)
+      scale=2 if i%2==0 else 1
+     else:
+      if rows[i]["name"]=="edge-label":width,height=600,900
+      scale=2 if i%3==0 else 1
+     page.locator("#frameSize").select_option(f"{width}x{height}")
+     page.locator("#scale").select_option(str(scale))
+     if group not in GROUPS:
+      page.locator("#source").fill(json.dumps(rows[i]["spec"],ensure_ascii=False))
+     before=page.locator("#source").input_value()
+     expect(page.locator("#render")).to_be_enabled()
+     page.locator("#render").click()
+     expect(page.locator("#feedback")).to_contain_text("Không tải được thư viện GeoGebra",timeout=8000)
+     expect(page.locator("#loading")).to_be_hidden()
+     locked(page)
+     expect(page.locator("#render")).to_be_enabled()
+     expect(page.locator("#draft")).to_be_visible()
+     assert page.locator("#source").input_value()==before
+     assert len(blocked)==i+1 and routes.denied==[("GET","www.geogebra.org")]*(i+1)
+     assert not errors and not downloads and not routes.assets
+     print("CHECK",group,i+1,f"{width}x{height}@{scale}","loader intercepted, draft intact, review and downloads locked")
+    print("OFFLINE",group,"checked",count,"intercepted",len(blocked),"cache hits",len(routes.assets),"downloads",len(downloads))
+   finally:ctx.close()
+--- END PYTHON ---

@@ -1,5 +1,11 @@
 # GeoLab v2 · Đợt 7 ngày 28/12/2026 ICT
 
+## Kiểm tra applet trên `10f38fe` ngày 28/12/2026 ICT
+
+**BLOCKED cho xuất và mở lại.** Bộ chạy chuẩn dừng trước khi xuất vì không có bộ đệm được phép dùng. Không tải runtime. Chưa có kết quả PNG/GGB mới. [Nhật ký, đối chiếu SHA và hai lệnh tiếp tục](integration/geolab/evidence/10f38fe-applet.txt). Cần bộ đệm đã duyệt có cả tệp loader và metadata. Chạy cả lượt chính và lượt `--precision` trong thư mục bằng chứng mới.
+
+**PASS cho mất bộ đệm.** Qua popup và trình biên tập HTTP, 102/102 bài đến bước nạp thư viện đã bị chặn có chủ đích. Cả 102 giữ bản nháp, cho phép thử lại và khóa duyệt cùng hai nút tải. Chỉ kiểm tra tình huống lỗi. Không thay đổi mã chức năng.
+
 **Bàn giao mã [`10f38fe`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/10f38fe6d63f6a43e6642802a23ec00b891c7002) · Chỉ thử nội bộ với dữ liệu giả.** [Nhật ký kiểm thử](integration/geolab/evidence/round7-final.txt) · [Phiếu nghiệm thu](RELEASE_REPORT.md) · [Hướng dẫn staging](integration/geolab/STAGING.md). Đối chiếu 167 tệp được cấp quyền với Git trước và sau kiểm thử. Dựng lại ZIP thủ công, checksum, SBOM và kiểm tra từng byte với bộ đã bàn giao. Không kèm runtime GeoGebra.
 
 - **PASS** cho 102 bản vẽ và 32 đầu vào giả qua schema và Worker, kiểm tra phiên quản trị qua HTTP, 6/6 trên Firestore Emulator và tái tạo lockfile ngoại tuyến từ cache cố định.

@@ -14,7 +14,9 @@
 | ZIP độc lập | PASS | Trùng bản bàn giao, 104 tệp, 979958 byte. Kiểm tra xung đột cổng, bốn nhóm, UTF-8 lỗi, 100 điều kiện, lưu và phục hồi. |
 | SBOM | PASS | Hai SBOM riêng. SBOM build đúng CycloneDX 1.5, 273 vị trí thư viện, 276 nút truy cập được và 377 liên kết. |
 | Giấy phép | BLOCKED | Chế độ nghiêm trả 78. [Đã kiểm chứng MIT upstream](integration/geolab/evidence/round7-supply.txt), hai mục metadata vẫn thiếu. |
-| Chrome MV3 và applet | BLOCKED | Popup mở editor qua HTTP. Khung cục bộ bị trình duyệt ngăn. Chưa thử native MV3 hay applet thật tại SHA này. 102/102 xuất và mở lại thuộc `382ebfa`. |
+| [Thiếu runtime](integration/geolab/evidence/10f38fe-applet.txt) | PASS | 102/102 qua popup và editor HTTP. Chặn đúng yêu cầu loader tại máy, bản nháp còn nguyên, duyệt và tải bị khóa, có thể thử lại. Sáu nhóm lần lượt 15, 18, 24, 25, 12 và 8 bài. |
+| [GeoGebra thật](integration/geolab/evidence/10f38fe-applet.txt) | BLOCKED | Không có bộ đệm hợp lệ. Bộ chạy chuẩn dừng với mã 2. Cả 102 bài chưa chạy bước xuất và mở lại tại SHA này. Kết quả 102/102 trước đó thuộc `382ebfa`. |
+| Chrome MV3 | BLOCKED | Popup mở editor qua HTTP. Trình duyệt ngăn khung cục bộ trong thử nghiệm ZIP. Chưa xác minh native MV3. |
 | Phát hành | BLOCKED | Thiếu Windows, Firebase Auth và luật thật, hạn mức nhiều vùng, bản build đầy đủ, quyền thương mại và quy trình phân phối. Không chạy benchmark AI. |
 
 ## Lịch sử các bản trước
