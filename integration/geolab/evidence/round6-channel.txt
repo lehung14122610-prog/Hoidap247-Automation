@@ -1,0 +1,36 @@
+Offline channel split · parent 1c32c121e3e972191018a99f5ce25ce05f5b6f46 · 27 Dec 2026 ICT
+First test fixture reused the previous loopback port and a pooled socket.
+✖ Opt-in renderer remains on its own origin and only the official test loader is configured (9.340541ms)
+✔ Unknown modes, deployment environments and implicit production builds fail closed (293.817485ms)
+✔ Save and reopen a measured drawing even if indentation would exceed the import limit (101.617568ms)
+✔ Keep the editable source valid at the exact limit, including Markdown imports (7.468933ms)
+
+After assigning each mode its own pair of test ports, the three checks were replayed three times.
+✔ A fresh kit starts with an offline renderer that cannot serve the GeoGebra loader (146.009045ms)
+✔ Opt-in renderer remains on its own origin and only the official test loader is configured (43.239483ms)
+✔ Unknown modes, deployment environments and implicit production builds fail closed (336.685304ms)
+ℹ pass 3
+ℹ fail 0
+✔ A fresh kit starts with an offline renderer that cannot serve the GeoGebra loader (61.914308ms)
+✔ Opt-in renderer remains on its own origin and only the official test loader is configured (19.45172ms)
+✔ Unknown modes, deployment environments and implicit production builds fail closed (195.33083ms)
+ℹ pass 3
+ℹ fail 0
+✔ A fresh kit starts with an offline renderer that cannot serve the GeoGebra loader (94.948914ms)
+✔ Opt-in renderer remains on its own origin and only the official test loader is configured (18.327949ms)
+✔ Unknown modes, deployment environments and implicit production builds fail closed (234.689415ms)
+ℹ pass 3
+ℹ fail 0
+
+node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+✖ GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ (0.986542ms)
+ℹ tests 304
+ℹ suites 0
+ℹ pass 303
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2983.690738
+
+Only the pre-existing missing popup.js check failed. No Chrome sandbox flags were changed.

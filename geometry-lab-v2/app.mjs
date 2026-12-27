@@ -14,6 +14,7 @@ let fileRequest = 0;
 let group = "basic", examples = catalog[group].samples;
 let selection = 0, saved = "", plan = null, job = null, files = null, scheduled;
 const frameOrigin = rendererOrigin(location);
+const internalKit = document.documentElement.dataset.geolabKit === "test";
 $("localRenderer").hidden = location.protocol !== "chrome-extension:";
 
 function message(text, kind = "success") {
@@ -141,7 +142,9 @@ function requestImage(current, scale, signal) {
     frame.referrerPolicy = "no-referrer";
     let connected = false;
     const handshake = setTimeout(() => finish(new Error(
-      "Không thấy bộ kết xuất cục bộ. Chạy node geometry-lab-v2/serve.mjs rồi thử lại.")), 5000);
+      internalKit
+        ? "Không thấy bộ kết xuất cục bộ. Chạy Start-GeoLab.cmd và giữ cửa sổ lệnh mở."
+        : "Không thấy bộ kết xuất cục bộ. Chạy node geometry-lab-v2/serve.mjs rồi thử lại.")), 5000);
     const timer = setTimeout(() => finish(new Error(
       "GeoGebra chưa phản hồi. Kiểm tra kết nối rồi thử lại. Bản nháp vẫn có thể chỉnh sửa.")), 120000);
     const cancel = () => finish(new Error("Đã hủy dựng hình."));
@@ -158,6 +161,9 @@ function requestImage(current, scale, signal) {
     port1.onmessage = event => {
       if (!connected) {
         if (event.data?.ready !== protocol) return finish(new Error("Bộ kết xuất không tương thích."));
+        if (event.data.mode === "draft") {
+          return finish(new Error("Đang ở chế độ nháp ngoại tuyến. Hãy lưu JSON. Chỉ bật GeoGebra thử nghiệm theo hướng dẫn khi có quyền sử dụng."));
+        }
         clearTimeout(handshake);
         connected = true;
         port1.postMessage({ plan: forApplet(current), scale });

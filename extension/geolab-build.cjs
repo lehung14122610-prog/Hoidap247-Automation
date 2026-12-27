@@ -51,6 +51,7 @@ async function stageEditor(destination) {
 }
 
 async function buildManual(output) {
+    if (process.env.NODE_ENV === 'production') throw Error('Chỉ có bản thử GeoLab nội bộ.');
     if (!output) throw Error('Chỉ định một thư mục mới bên ngoài kho mã cho --geolab-only.');
     const abs = path.resolve(output);
     const parent = await fs.realpath(path.dirname(abs));
@@ -60,21 +61,20 @@ async function buildManual(output) {
     if (!(relative.startsWith('..' + path.sep) || path.isAbsolute(relative))) {
         throw Error('Thư mục thử nghiệm phải nằm ngoài kho mã.');
     }
-    const popup = await fs.readFile(path.join(__dirname, 'popup.html'), 'utf8');
-    const links = popup.match(entry) || [];
-    const main = links.find(link => link.includes('id="manualGeometryDrawBtn"'));
-    if (links.length !== 2 || !main || !links.some(link => link.includes('id="cardManualGeometryBtn"'))) {
-        throw Error('Cần cả hai liên kết GeoLab trong thanh bên.');
-    }
+    // The standalone popup contains one fixed link. Do not copy arbitrary
+    // attributes, nested markup or unrelated controls from the main product.
+    const main = '<a id="manualGeometryDrawBtn" class="geolab-manual" data-geolab-entry ' +
+        'href="http://127.0.0.1:4173/" target="_blank" rel="noopener noreferrer" ' +
+        'title="Mở trình dựng hình trong thẻ mới">GeoLab v2 · Dựng hình thủ công <span aria-hidden="true">↗</span></a>';
     await fs.mkdir(dir); // Never overwrite or delete a pre-existing directory.
     const manifest = {
-        manifest_version: 3, name: 'GeoLab v2 · Thử nghiệm thủ công', version: '2.0.0',
+        manifest_version: 3, name: 'GeoLab v2 · Thử nghiệm thủ công', version: '2.1.0.1',
         key: stagingKey, action: { default_popup: 'popup.html' },
     };
     await fs.writeFile(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     const page = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>GeoLab v2</title>' +
         '<link rel="stylesheet" href="geolab.css"></head><body class="geolab-staging"><main>' +
-        '<h1>Phòng dựng hình</h1><p>Chọn mẫu, kiểm tra dữ kiện và duyệt hình trước khi xuất.</p>' +
+        '<h1>Phòng dựng hình</h1><p>Thử nghiệm nội bộ · 2.1.0-test.1</p><p>Chọn mẫu, kiểm tra dữ kiện và duyệt hình trước khi xuất.</p>' +
         main + '</main></body></html>\n';
     await fs.writeFile(path.join(dir, 'popup.html'), page);
     await stageEditor(dir);
