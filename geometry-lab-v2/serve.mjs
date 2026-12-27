@@ -7,7 +7,7 @@ import { allowedEditors } from "./origins.mjs";
 const host = "127.0.0.1";
 export const editorFiles = Object.freeze([
   "index.html", "origins.mjs",
-  "style.css", "app.mjs", "manual.mjs", "draft.mjs", "examples.mjs", "geometry.mjs",
+  "style.css", "app.mjs", "document.mjs", "manual.mjs", "draft.mjs", "examples.mjs", "geometry.mjs",
   "commands.mjs", "file-checks.mjs", "contract.mjs", "construction.mjs", "layout.mjs", "export.mjs", "euclid.mjs", "plane.mjs",
   "dependencies.mjs", "space-templates.mjs", "space-math.mjs", "space-model.mjs", "space-layout.mjs",
   "space-examples.mjs", "SPACE_PROMPT.md", "SPACE_MINI.md",

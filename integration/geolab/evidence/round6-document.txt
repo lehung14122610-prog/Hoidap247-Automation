@@ -1,0 +1,54 @@
+Round 6 document checks on parent 82f13f78c999ceb936755d77ef9ecc7aa840ba1b · 27 Dec 2026 ICT
+No access attempted to restricted popup.js, admin.html or constants.js. Partial checkout.
+Before: 25,038-character valid compact JSON with 100 checks was exported as 41,258 characters.
+Re-import failed SIZE. After: fallback to compact form within 40,000.
+✔ Save and reopen a measured drawing even if indentation would exceed the import limit (82.086636ms)
+✔ Keep the editable source valid at the exact limit, including Markdown imports (12.044476ms)
+✔ Strict text import rejects damaged UTF-8, oversize input, invalid and duplicate fields (1.090028ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 328.969004
+
+node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+✖ GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ (1.942338ms)
+ℹ tests 301
+ℹ suites 0
+ℹ pass 300
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2551.017553
+
+Exit 1: mandatory guard needs extension/popup.js; all other tests passed.
+node integration/geolab/bundle-fixture.mjs ../validation-r6/bundler/usr/bin/esbuild ../validation-r6/workerd
+workerd/server/server/run.rs:1394: debug: [ TEST ] manual
+PASS workerd upload: strict JSON, size, partial stream 408, cancellation, origin and retry
+PASS workerd fixture: 102 drawings, 32 synthetic inputs, role, origin and rate checks
+workerd/server/server/run.rs:1401: debug: [ PASS ] manual (10.377038694s)
+PASS staged Worker 187096 bytes, staff site 22083 bytes, square validated
+
+env PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/browser_test.py --browser ../validation-r6/browser/usr/lib/chromium/chromium-headless-shell --mirror --site --faults --esbuild ../validation-r6/bundler/usr/bin/esbuild
+PROFILE faults site
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS incomplete applet API is released after a render failure
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS matching native GGB accepted, same IDs with changed height rejected
+PASS native curve snapshot matches, changed formula with identical points disables GGB
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS staff 15 s timeout discards late results
+PASS staff logout, offline, 401/403/408/413/422/429/500 and malformed 200, successful retry
+PASS no external access, cache hits 0
+
+Worker and HTTP fixture exited 0. No official applet resources loaded or native MV3 test in this run.

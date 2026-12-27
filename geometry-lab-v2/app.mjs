@@ -1,4 +1,5 @@
-import { parseSpec, forApplet } from "./geometry.mjs";
+import { forApplet } from "./geometry.mjs";
+import { decodeDocument, prepareDocument, parseSpec } from "./document.mjs";
 import { protocol, rendererOrigin } from "./origins.mjs";
 import { prepareManual } from "./manual.mjs";
 import { checkedFile, checkedPreviewProject } from "./export.mjs";
@@ -9,6 +10,7 @@ import { draft, describeChecks } from "./draft.mjs";
 
 const $ = id => document.getElementById(id);
 const source = $("source"), example = $("example"), review = $("review"), family = $("family");
+let fileRequest = 0;
 let group = "basic", examples = catalog[group].samples;
 let selection = 0, saved = "", plan = null, job = null, files = null, scheduled;
 const frameOrigin = rendererOrigin(location);
@@ -289,30 +291,38 @@ example.addEventListener("change", async () => {
 $("reset").onclick = async () => { if (await confirmReplace()) loadSample(selection); };
 $("openFile").onclick = () => $("fileInput").click();
 $("fileInput").onchange = async event => {
+  const request = ++fileRequest;
   const file = event.target.files[0];
   event.target.value = "";
   if (!file || !(await confirmReplace())) return;
-  if (file.size > 160000) return message("Tệp quá lớn. Chỉ nhận tối đa 40.000 ký tự.", "error");
+  const original = source.value;
+  const stale = () => request !== fileRequest || source.value !== original;
   try {
-    const original = source.value, content = await file.text();
-    if (source.value !== original) return;
-    saved = source.value = content;
+    if (file.size > 160000) throw new Error("Tệp quá lớn. Chỉ nhận tối đa 40.000 ký tự.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (stale()) return;
+    saved = source.value = decodeDocument(bytes);
     $("exampleText").textContent = "Đã mở tệp " + file.name + ". Nạp lại mẫu để trở về ví dụ đang chọn.";
     refresh();
-  } catch { message("Không đọc được tệp JSON.", "error"); }
+  } catch (error) {
+    if (stale()) return;
+    review.checked = false;
+    permissions();
+    message("Đã giữ bản nháp cũ. " + (error instanceof Error ? error.message : "Không đọc được tệp JSON."), "error");
+  }
 };
 source.addEventListener("input", scheduleDraft);
 $("format").onclick = () => {
   try {
     const pristine = source.value === saved;
-    source.value = formatSpec(parseSpec(source.value));
+    source.value = prepareDocument(source.value, formatSpec);
     if (pristine) saved = source.value;
     refresh();
   } catch (error) { message(error.message, "error"); }
 };
 $("saveJson").onclick = () => {
   try {
-    const json = JSON.stringify(parseSpec(source.value), null, 2) + "\n";
+    const json = prepareDocument(source.value);
     download(new Blob([json], { type: "application/json" }), "hinh-hoc.json");
   } catch (error) { message(error.message, "error"); }
 };

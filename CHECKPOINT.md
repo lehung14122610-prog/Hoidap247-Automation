@@ -1,4 +1,8 @@
-# GeoLab v2 · Bàn giao ngày 27/12/2026
+# GeoLab v2 · Đợt 6 ngày 27/12/2026
+
+Khởi đầu ở `82f13f7`. `main` đã ở `ae07855` trước đợt này, hơn một commit và không lệch nội dung. Chỉ ghi vào `integration/geolab-release`. [Mở lại JSON dài](integration/geolab/evidence/round6-document.txt) đã qua, 300/301 Node và workerd qua 102 hồ sơ hình + 32 đầu vào giả. Thiếu tệp `popup.js` trong bản thử. Chưa xác nhận phát hành, chưa triển khai.
+
+## Bàn giao đợt trước
 
 **GO kiểm thử nội bộ trên dữ liệu giả. NO-GO phát hành hoặc nhập vào nhánh chính.** [Ứng viên `382ebfa`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/382ebfad06588b77adcb7fcac613a2ba93066273) · [Báo cáo](RELEASE_REPORT.md) · [Ma trận kiểm thử](TEST_MATRIX.md) · [Bảo mật](SECURITY_REVIEW.md).
 

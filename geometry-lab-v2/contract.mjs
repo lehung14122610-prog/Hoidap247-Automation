@@ -335,12 +335,16 @@ export function validate(spec) {
 }
 
 export const MAX_LENGTH = 40000;
-export function parseSpec(raw) {
+export function unwrapSpec(raw) {
   requireThat(typeof raw === "string" && raw.length <= MAX_LENGTH, "SIZE", "$",
     "JSON tối đa 40.000 ký tự.");
-  let source = raw.trim();
+  const source = raw.trim();
   const fence = source.match(/^\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60$/i);
-  if (fence) source = fence[1];
+  return fence ? fence[1] : source;
+}
+
+export function parseSpec(raw) {
+  const source = unwrapSpec(raw);
   let value;
   try { value = JSON.parse(source); }
   catch (error) {
