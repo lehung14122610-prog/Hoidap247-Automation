@@ -12,12 +12,13 @@ Validator.check_schema(full)
 validator = Validator(full)
 source = """
 import {extraCases} from './integration/geolab/cases.mjs';
+import {precisionCases} from './integration/geolab/precision-cases.mjs';
 import {sampleSchema} from './geometry-lab-v2/prompt-schema.mjs';
-for (const {name, spec} of extraCases)
+for (const {name, spec} of [...extraCases, ...precisionCases])
     console.log(JSON.stringify({name, spec, compact: sampleSchema(spec)}));
 """
 lines = subprocess.check_output(["node", "--input-type=module", "-e", source], cwd=ROOT, text=True).splitlines()
-assert len(lines) == 12
+assert len(lines) == 20
 for line in lines:
     item = json.loads(line)
     spec, rule = item["spec"], item["compact"]

@@ -1,0 +1,52 @@
+GeoLab manual boundary fixtures · 2026-12-27 ICT
+Runtime code 942c2b64312c80e6d94929cade60ccf659ddf645, new independent test harness in this commit.
+Chromium headless-shell 156 and official Classic 5.4.936.0 in an offline cache.
+No native MV3 or live identity. Pillow checks PNG format, size, opacity and ink extent.
+The editor required acknowledgement before download. ZIP/XML checks preceded loading
+the GGBs in another applet and checking definitions, XYZ/XY targets and re-export.
+PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/browser_test.py --browser ../validation-r5/browser/usr/lib/chromium/chromium-headless-shell --mirror --cache ../validation-r5/cache --precision --evidence ../validation-r5/precision-first
+PROFILE precision editor
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS unseen export decimal-parabola 5.4.936.0 (1800, 1200) 3.36s
+PASS unseen export decimal-sqrt 5.4.936.0 (720, 720) 2.14s
+PASS unseen export secant-left 5.4.936.0 (600, 900) 1.75s
+PASS unseen export outer-secants 5.4.936.0 (1800, 1200) 1.70s
+PASS unseen export inner-secants 5.4.936.0 (720, 720) 2.30s
+PASS unseen export oblique-tangent 5.4.936.0 (600, 900) 2.20s
+PASS unseen export sphere-first 5.4.936.0 (1800, 1200) 4.64s
+PASS unseen export small-cube 5.4.936.0 (720, 720) 3.39s
+PASS native reopen decimal-parabola 5 objects
+PASS native reopen decimal-sqrt 5 objects
+PASS native reopen secant-left 10 objects
+PASS native reopen outer-secants 8 objects
+PASS native reopen inner-secants 8 objects
+PASS native reopen oblique-tangent 8 objects
+PASS native reopen sphere-first 10 objects
+PASS native reopen small-cube 43 objects
+PASS no external access, cache hits 141
+
+env PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/schema_test.py
+PASS 20 extra constructions under full and compact schemas
+PASS 32 synthetic inputs: 4 parse rejections, 10 schema rejections, 18 require semantic checks
+
+Spot review small-cube, decimal-sqrt and inner-secants. For near tangency the selected
+branch is numerically distinct but the second root is closer than one image pixel.
+Archive and PNG digests in this run (timestamps can change when re-exporting):
+693e0f645cb15426c6bab933526bb00e1b4a66a0ee5351b2fcf4099ef0ba4261  decimal-parabola.png
+7a68b1d5e440cdd66617712de1507cfc54b0943f1cc3cbcc85e959c006aa356a  decimal-sqrt.png
+26fef429e55d27a010d8e866478c165e71154d409cab45d1c079ddad22409069  inner-secants.png
+8b090e8c8313dceb8b73d53582d80f7756f6446e9c444976ccbfd4baa6265ec3  oblique-tangent.png
+eeededcf61b05ba6340d3608d1caf166203c6d9d1d53bafe4528d1168337a5ce  outer-secants.png
+036fa32f6999764adcc7cb61027dab3d0fbd049a289d970cd6507a87ebe3947c  secant-left.png
+d7ffa3867bdce1c9cd7f7d076239051b197dd519ad2f183c834a04e01066b591  small-cube.png
+0f4c3e3b8f3e1bfceb98a5ab231cf7c34b79024a4c0ab93799bd48d90b08f3a6  sphere-first.png
+186ccd8927b66058e321a94288084191ed77c1713081dc741b61452da00c9fc8  decimal-parabola.ggb
+b77b2ef1e2e7414957784b0f12f2c209b230330c3eee12315d6cfb4d0753849b  decimal-sqrt.ggb
+975d9ec5fc3f48eaf5a2f186395dbe4bcd2f721c9805eea8fa76e0e02e097cb2  inner-secants.ggb
+a76b7aed28160694182bbac639f75f383b583a87f054e05a0b6bf9d82ee2aed3  oblique-tangent.ggb
+6492b06271f3a98baf5f868643378eb1fc575edb3d0950a46bdd727b16543876  outer-secants.ggb
+3b2e0b65574d57bd1c7b01a534bff174b4524b6955df3bbd70ea60b02b64fd02  secant-left.ggb
+8266fb4f4adfc3073def576b628e7b39ffeb5a46331e796229e802eb540df3c1  small-cube.ggb
+2642df1488aa8ab2ecfc8c39c9f350e094f164ec9944ab9b1dfecdf425a76e97  sphere-first.ggb

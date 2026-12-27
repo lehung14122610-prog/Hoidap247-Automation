@@ -11,16 +11,18 @@ from PIL import Image
 from playwright.sync_api import expect
 
 
-def cases(root):
+def cases(root, precision=False):
     js = """
 import {extraCases} from './integration/geolab/cases.mjs';
+import {precisionCases} from './integration/geolab/precision-cases.mjs';
 import {prepareManual} from './geometry-lab-v2/manual.mjs';
-for (const c of extraCases) {
+for (const c of process.argv[1] === "precision" ? precisionCases : extraCases) {
     const plan = prepareManual(JSON.stringify(c.spec));
     console.log(JSON.stringify({...c, ids: plan.pointIds}));
 }
 """
-    result = subprocess.check_output(["node", "--input-type=module", "-e", js], cwd=root, text=True)
+    group = "precision" if precision else "extra"
+    result = subprocess.check_output(["node", "--input-type=module", "-e", js, group], cwd=root, text=True)
     return [json.loads(line) for line in result.splitlines()]
 
 
@@ -82,10 +84,11 @@ def check_edge_image(png, ggb):
     print("PASS native edge label clear of tick strip", x0, y0, flush=True)
 
 
-def verify_extra(context, page, suite, root, frame, folder):
+def verify_extra(context, page, suite, root, frame, folder, precision=False):
     folder.mkdir()
-    data = cases(root)
-    assert len(data) == 12
+    data = cases(root, precision)
+    assert len(data) == (8 if precision else 12)
+    assert len({item["name"] for item in data}) == len(data)
     jobs = {False: [], True: []}
     for i, fixture in enumerate(data):
         name = fixture["name"]

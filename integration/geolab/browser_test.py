@@ -180,7 +180,7 @@ def run(args, work):
                 folder = args.evidence.resolve() if args.evidence else work / "extra"
                 if folder.is_relative_to(ROOT) or folder.exists():
                     raise ValueError("Choose a fresh evidence directory outside the checkout")
-                verify_extra(context, open_editor(context, base), suite, ROOT, FRAME, folder)
+                verify_extra(context, open_editor(context, base), suite, ROOT, FRAME, folder, args.precision)
             if args.site:
                 from site_test import verify_site
                 verify_site(context, work, ROOT, suite, origin, args.group != "draft" or args.extra, args.faults, args.esbuild)
@@ -196,21 +196,26 @@ if __name__ == "__main__":
     cli.add_argument("--browser", required=True, type=Path, help="Path to a local Chromium binary")
     cli.add_argument("--mirror", action="store_true", help="HTTP fixture for headless-shell, not an MV3 test")
     cli.add_argument("--faults", action="store_true", help="Simulate offline CDN, deadlines and invalid renderer replies")
-    cli.add_argument("--extra", action="store_true", help="Render 12 drawings outside the catalog")
-    cli.add_argument("--evidence", type=Path, help="New external directory for --extra fixture PNG and GGB files only")
+    extras = cli.add_mutually_exclusive_group()
+    extras.add_argument("--precision", action="store_true", help="Round-trip the eight numeric boundary fixtures")
+    extras.add_argument("--extra", action="store_true", help="Render 12 drawings outside the catalog")
+    cli.add_argument("--evidence", type=Path, help="New external directory for --extra or --precision fixture PNG and GGB files only")
     cli.add_argument("--esbuild", type=Path, help="Optional local esbuild binary to bundle both site and Worker fixtures")
     cli.add_argument("--site", action="store_true", help="Also exercise the synthetic staff panel and Worker")
     cli.add_argument("--cache", type=Path, help="Offline URL-hash cache of licensed GeoGebra app assets")
     cli.add_argument("--group", choices=["draft", "all", *GROUPS], default="draft")
     args = cli.parse_args()
+    args.extra = args.extra or args.precision
     if args.esbuild and not args.site:
         cli.error("--esbuild requires --site")
     if args.evidence and not args.extra:
-        cli.error("--evidence requires --extra")
+        cli.error("--evidence requires --extra or --precision")
     if (args.group != "draft" or args.extra) and not args.cache:
         cli.error("Export tests require an existing --cache. No network fallback.")
     for job in phases(args):
         name = "faults" if job.faults else "extra" if job.extra else job.group
+        if job.extra and job.precision:
+            name = "precision"
         print("PROFILE", name, "site" if job.site else "editor", flush=True)
         with TemporaryDirectory(prefix="geolab-run-") as temp:
             run(job, Path(temp))
