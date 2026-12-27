@@ -1,0 +1,21 @@
+GeoLab manual regression · 2026-12-27 ICT
+Source before change: 1bcb6688ef6e197c7549de4d3f5c64a962486feb
+Only test changes in this commit. All setup files restored from GitHub by blob hash (135 files).
+Incomplete source checkout. Did not fetch restricted popup.js, admin.html or constants.js.
+Node 24.24.0, Playwright 1.62.0, Chromium 156.0.8078.79.
+node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+Before: 276 passed / 277. One ENOENT before exercising the packaging behavior.
+After: 277 passed / 278. Same ENOENT for the legacy source guard, now independent.
+PASS stageEditor changed exactly two links in the original HTML. Verified manifest and invalid ID rejection.
+The missing source assertion is still mandatory. No dummy popup.js or skipped assertion.
+
+Full Chromium, sandbox on, fresh profile with only --geolab-only package.
+[pid=31][err] [31:31:1227/145404.482467:FATAL:chrome/browser/process_singleton_posix.cc:297] Check failed: . socket() failed: Operation not permitted (1)
+Native entry point exit 1 before extension initialization. No workaround.
+HTTP-only entry point exit 0. Local bundled staff UI and Worker fixture, no login.
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS no external access, cache hits 0

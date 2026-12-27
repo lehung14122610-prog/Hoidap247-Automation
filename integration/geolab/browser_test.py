@@ -146,6 +146,9 @@ def run(args, work):
             str(work / "isolated"), headless=True, executable_path=str(args.browser.resolve()),
             args=switches, accept_downloads=True, service_workers="block",
             channel=None if args.mirror else "chromium",
+            # Native unpacked verification must keep Chromium's sandbox on.
+            # Leave the HTTP-only headless-shell runner's launch settings unchanged.
+            chromium_sandbox=None if args.mirror else True,
             viewport={"width": 1440, "height": 960},
         )
         errors = []

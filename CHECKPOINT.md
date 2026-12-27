@@ -1,4 +1,8 @@
-# GeoLab v2 · Ứng viên ngày 27/12/2026
+# GeoLab v2 · Đợt kiểm tra tiếp theo ngày 27/12/2026
+
+Mốc gốc `1bcb668`. [Nhật ký kiểm tra thanh bên](integration/geolab/evidence/round5-entry.txt). Đã tách ca kiểm hai liên kết HTML và manifest khỏi ca kiểm mã JS cũ. Ca đóng gói đã đạt. Vẫn thiếu `extension/popup.js` trong bản thử được phép, nên lượt đầy đủ còn 1 lỗi ENOENT. Chromium đầy đủ có sandbox tiếp tục dừng khi tạo socket AF_UNIX. Duy trì **NO-GO phát hành**.
+
+## Bàn giao trước đợt này
 
 [Ứng viên `78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88) trên `integration/geolab-release` của `lehung14122610-prog/Hoidap247-Automation`. 29 commit và 62 tệp thay đổi so với `geometry-lab-v2` tại thời điểm chốt mã. Các commit bằng chứng và tài liệu sau đó không thay đổi chương trình.
 

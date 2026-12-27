@@ -97,7 +97,6 @@ test('Bộ đóng gói thanh bên chỉ chuyển hai liên kết GeoLab sang tr�
     const original = await read(join(out, 'popup.html'));
     const manifest = JSON.parse(await read(join(out, 'manifest.json')));
     assert.equal(build.extensionOrigin(manifest.key), packageOrigins[0]);
-    assert.doesNotMatch(await read(join(source, 'popup.js')), /runManualGeometryDrawFlow/);
     assert.equal(original.match(/data-geolab-entry/g)?.length, 2);
     await build.stageEditor(out);
     const result = await read(join(out, 'popup.html'));
@@ -106,4 +105,10 @@ test('Bộ đóng gói thanh bên chỉ chuyển hai liên kết GeoLab sang tr�
     assert.deepEqual(JSON.parse(await read(join(out, 'manifest.json'))), manifest);
     await writeFile(join(out, 'manifest.json'), JSON.stringify({ ...manifest, key: 'invalid' }));
     await assert.rejects(build.stageEditor(out), /ID/);
+});
+
+// Keep this source-only assertion mandatory, but independent of the actual
+// packaging test so an incomplete checkout cannot hide a packaging regression.
+test('GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ', async () => {
+    assert.doesNotMatch(await read(join(source, 'popup.js')), /runManualGeometryDrawFlow/);
 });
