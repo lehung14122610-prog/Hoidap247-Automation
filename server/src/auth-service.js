@@ -168,13 +168,36 @@ export function isBlogChatBanned(profile, now = new Date()) {
 }
 
 export async function loadProfile(env, uid, { fresh = false } = {}) {
-    const cached = profileCache.get(uid);
-    if (!fresh && cached && Date.now() - cached.at < PROFILE_TTL_MS) return cached.profile;
-    const document = await firestore.tryGet(env, docPath('users', uid));
-    const profile = normalizeProfile(firestoreDocumentToObject(document) || {});
-    profileCache.set(uid, { at: Date.now(), profile });
-    if (profileCache.size > 500) profileCache.delete(profileCache.keys().next().value);
-    return profile;
+    let state = profileCache.get(uid);
+    if (!fresh && state?.profile && Date.now() - state.at < PROFILE_TTL_MS) return state.profile;
+
+    // Cache only plain state, never another Worker's pending I/O. Parallel
+    // misses may share a generation. A forced read, invalidation or eviction
+    // replaces it and prevents an old response from restoring revoked roles.
+    if (fresh || !state || state.profile) {
+        state = { issued: 0, applied: 0, pending: 0 };
+        profileCache.delete(uid);
+        profileCache.set(uid, state);
+        if (profileCache.size > 500) profileCache.delete(profileCache.keys().next().value);
+    }
+    const sequence = ++state.issued;
+    state.pending++;
+    try {
+        const document = await firestore.tryGet(env, docPath('users', uid));
+        if (profileCache.get(uid) !== state ||
+            (sequence < state.applied && Date.now() - state.at >= PROFILE_TTL_MS)) {
+            throw new HttpError(503, 'Hồ sơ vừa thay đổi. Vui lòng thử lại.', 'PROFILE_CHANGED');
+        }
+        if (sequence > state.applied) {
+            state.profile = normalizeProfile(firestoreDocumentToObject(document) || {});
+            state.applied = sequence;
+            state.at = Date.now();
+        }
+        return state.profile;
+    } finally {
+        state.pending--;
+        if (!state.pending && !state.profile && profileCache.get(uid) === state) profileCache.delete(uid);
+    }
 }
 
 export function invalidateProfile(uid) { profileCache.delete(uid); }

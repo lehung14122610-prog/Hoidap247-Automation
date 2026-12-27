@@ -1,0 +1,50 @@
+2026-12-27 UTC. Parent 96e9223 with the test-only profiles and new checks.
+No real credentials or production hosts. New tests import the real auth-service, Worker and router.
+Synthetic adapter for project constants, base64url decoding, DB, profile codec and unrelated services.
+A throwaway, non-exported signing key and a local mocked public-key response verify only identities under .invalid.
+The mock has no network fallback. It is not Firebase or a live entitlement system.
+
+First run on preceding auth-service, before asserting 503 for in-flight superseded reads
+node --test --test-reporter=spec integration/geolab/identity.test.mjs
+✔ Manual route verifies an ephemeral local identity and separates staff, paid users and suspended roles (113.571538ms)
+✖ A delayed profile read must not repopulate the cache after explicit invalidation (1.302883ms)
+✖ A slow response must not overwrite a fresher role decision for the same user (0.325082ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 311.108271
+
+After invalidation the next read was contributor instead of user. A slow response also replaced isBanned=true with false.
+After cache change, old generation rejected, current state retained, late failure discarded, parallel reads ordered.
+A new assertion at worker.fetch for the manual validation endpoint checks 503 PROFILE_CHANGED in flight and 403 on retry.
+node --test --test-reporter=spec integration/geolab/identity.test.mjs integration/geolab/http-policy.test.mjs integration/geolab/worker.test.mjs
+✔ Manual CORS only accepts the exact staff website or same origin, including empty path segments (105.972174ms)
+✔ Manual preflight rejects unknown headers and methods, untrusted origins and missing origins (6.184614ms)
+✔ The origin gate never grants a role and never reinstates wildcard CORS on errors (7.289433ms)
+✔ Count only authenticated validation attempts, before reading malformed input (38.481916ms)
+✔ Expire the per-account window precisely, including retry delay (0.932809ms)
+✔ A full table retains active accounts and admits new ones when the oldest expires (2.686895ms)
+✔ Interleaved staff sessions get independent counters, summaries and no reflected input (92.114387ms)
+✔ Manual route verifies an ephemeral local identity and separates staff, paid users and suspended roles (215.517581ms)
+✔ A delayed profile read must not repopulate the cache after explicit invalidation (1.481748ms)
+✔ A slow response must not overwrite a fresher role decision for the same user (0.97003ms)
+✔ Parallel cold reads keep the latest completed decision without sharing pending I/O (0.791686ms)
+✔ A failed refresh cannot retain stale staff access or delete the next successful read (0.570733ms)
+✔ The 500-entry cap also applies while reads are pending (3.681512ms)
+✔ Worker checks access before manual input and never invokes the AI gateway (40.838552ms)
+✔ Worker applies the bounded expression parser after schema validation (51.67293ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 594.860119
+
+Remaining: normal single-isolate profile TTL still allows 200 at 14999ms, 403 at 15000ms without invalidation.
+The fix does not propagate revocation across regions or alter subscription entitlements. Test full auth flows in staging.

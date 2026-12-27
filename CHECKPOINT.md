@@ -6,6 +6,8 @@
 
 [Kiểm kê thành phần](integration/geolab/evidence/round6-supply.txt) xác minh ZIP và SBOM CycloneDX 1.5 bằng schema công khai đã ghim. Cổng phụ thuộc toàn dự án trả mã 78. Thiếu khai báo giấy phép extension và một thư viện chuyển tiếp, Worker chưa có lockfile. Không đóng gói các thành phần này trong ZIP.
 
+[Bộ nhớ đệm phân quyền dùng chung](integration/geolab/evidence/round6-auth.txt) đã sửa hai ca đọc muộn làm sống lại quyền cũ. 15/15 ca Worker, quyền và giới hạn đạt trên hồ sơ giả. Yêu cầu bị thu hồi trong lúc đọc trả 503, lần tiếp theo 403. TTL thông thường 15 giây vẫn còn nếu không có thông báo thu hồi. Cần thử hồi quy các luồng xác thực khác trước khi áp dụng thay đổi chung.
+
 Khởi đầu ở `82f13f7`. `main` đã ở `ae07855` trước đợt này, hơn một commit và không lệch nội dung. Chỉ ghi vào `integration/geolab-release`. [Mở lại JSON dài](integration/geolab/evidence/round6-document.txt) đã qua, 300/301 Node và workerd qua 102 hồ sơ hình + 32 đầu vào giả. Thiếu tệp `popup.js` trong bản thử. Chưa xác nhận phát hành, chưa triển khai.
 
 [Kênh nháp](integration/geolab/evidence/round6-channel.txt) từ chối tài nguyên applet và kết nối ngoài. Đã thử chế độ nháp và chế độ đánh giá tách biệt trên loopback. Gói thử lấy một liên kết cố định riêng. Chỉ mở trình biên tập và không kế thừa mã popup khác. 303/304 ca Node đạt.
