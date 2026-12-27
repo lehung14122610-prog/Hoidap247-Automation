@@ -1,5 +1,11 @@
 # GeoLab v2 · Ma trận kiểm thử
 
+## Bàn giao ngày 28/12/2026 ICT
+
+[`06a5ac2` và log kiểm thử](integration/geolab/evidence/round7-handoff.txt) · [Bản thử và điều kiện phát hành](COMMERCIAL_READINESS.md). 320/321 Node, một ca thiếu mã popup. Schema 102 bài và 32 đầu vào giả, Worker staging, kiểm tra ZIP và SBOM đạt. Trình duyệt chặn khung từ popup HTTP giả. Chưa nghiệm thu Windows, MV3, Firebase hoặc xuất thật trên revision này.
+
+## Mốc trước đó
+
 **Ngày 27/12/2026 (ICT)** · [Ứng viên 382ebfa](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/382ebfad06588b77adcb7fcac613a2ba93066273) · [Nghiệm thu](RELEASE_REPORT.md) · [Bảo mật](SECURITY_REVIEW.md). Mọi số liệu bên dưới áp dụng cho cùng mã ứng viên trừ mục lịch sử. Chỉ dùng định danh giả, loopback và bộ đệm thử nghiệm. Không đăng nhập dịch vụ thật, triển khai hay gọi nhà cung cấp AI.
 
 ## Kết quả chạy qua giao diện

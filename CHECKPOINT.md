@@ -1,4 +1,8 @@
-# GeoLab v2 · Đợt 6 ngày 27/12/2026
+# GeoLab v2 · Đợt 7 ngày 28/12/2026 ICT
+
+Đã khôi phục bàn giao tại [`06a5ac2`](integration/geolab/evidence/round7-handoff.txt). Cả ZIP, checksum và SBOM đều có trong Library và trùng từng byte khi tải lại. Không tải lên bản trùng. [Quyết định và hướng dẫn kiểm tra](COMMERCIAL_READINESS.md). Giữ NO-GO thương mại.
+
+## GeoLab v2 · Đợt 6 ngày 27/12/2026
 
 **Gói thử hiện tại [GeoLab-Manual-v2.1.0-test.2](integration/geolab/evidence/round6-zip-smoke.txt)**. ZIP 979958 byte, SHA-256 `50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c`. 7/7 CLI, hai lần build giống từng byte, Chromium qua bản web thật ở loopback kiểm tra cả bốn nhóm, bản sao, tệp hỏng và lỗi mạng. Popup HTTP mở được editor, trình duyệt từ chối khung từ popup giả lập. Đã thử hướng dẫn phục hồi. Giữ BLOCKED cho khung đó và chưa xác nhận MV3, Windows, Firebase hoặc phát hành.
 
