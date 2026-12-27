@@ -33,6 +33,25 @@ Thêm `--offline` ở bước cài nếu cache npm đã có đủ gói cho kiế
 
 **BLOCKED đối với ứng dụng đầy đủ.** Cần kiểm thử Wrangler 4 với cấu hình và dịch vụ thay thế cho mọi binding trên bản mã được cấp quyền. Chưa xác nhận di chuyển công cụ triển khai. Muốn quay lại, giữ nguyên nhánh thử và dùng checkout riêng tại `8b1e2b5` với bộ công cụ cũ đã phê duyệt. Bản cũ không có lockfile Worker, không dùng để kết luận có thể build lặp lại.
 
+## Phụ thuộc và phạm vi cấp phép
+
+[Nhật ký kiểm kê](integration/geolab/evidence/round7-supply.txt) · [Thông báo MIT nguyên gốc của prelude-ls](integration/geolab/prelude-ls.LICENSE.txt). GitHub ghi chủ kho là `lehung14122610-prog`, trạng thái công khai, không có mã SPDX áp dụng toàn kho. Tên chủ kho không chứng minh quyền đối với mọi tài sản. Hưng tự quyết định giấy phép cho mã riêng và xác nhận điều khoản bên thứ ba. Không thay đổi quyền xem kho. Nếu cần giữ mã thương mại riêng, cần xem xét khả năng truy cập mã và lịch sử hiện tại.
+
+- **PASS cho kiểm kê**. 172 vị trí trong lockfile tiện ích và 101 của Worker. SBOM đầu vào build theo CycloneDX 1.5 có 273 thành phần thư viện và 377 liên kết. Bao gồm các gói tùy chọn theo nền tảng. Trên máy Linux, hai lượt cài riêng thu được 172 và 45 gói. SBOM của ZIP thủ công mô tả một tập tệp khác.
+- **PASS cho nguồn của prelude-ls 1.1.2**. [Tarball chính thức](https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.1.2.tgz) khớp SHA-512 của lockfile. Cả tarball và bản cài sạch có cùng metadata và thông báo MIT của George Zahariev. Metadata dùng trường cũ `licenses[0].type`. Giữ thông báo bản quyền và điều kiện MIT khi phân phối bản sao hoặc phần đáng kể của thư viện. Bản kiểm tra không phụ thuộc tag Git.
+- **BLOCKED cho điều kiện phân phối**. `node integration/geolab/dependency-report.mjs --strict` trả 78 do thiếu giấy phép trong manifest tiện ích và thiếu trường `license` dạng mới trên một mục lock. Chứng cứ upstream được ghi riêng. Chưa sửa hai tệp của tiện ích. MIT trong manifest Worker không cấp quyền cho toàn hệ thống. Cần xem xét riêng các khai báo LGPL của thư viện nền tảng, các tài sản tĩnh, quyền phân phối mã, logo và GeoGebra. Chưa rà quét lỗ hổng bằng dịch vụ tư vấn bên ngoài.
+
+Dùng checkout thử mới. Lệnh đầu chỉ cài để kiểm kê. Các lệnh còn lại không cần mạng và có thể dùng bản cài đã kiểm tra trước đó.
+
+```powershell
+npm --prefix extension ci --ignore-scripts --no-audit --no-fund
+node integration/geolab/license-evidence.mjs extension
+node integration/geolab/source-bom.mjs --out ../GeoLab-Build-Inputs.cdx.json
+node integration/geolab/dependency-report.mjs --strict
+```
+
+Có thể truyền đường dẫn tarball đã lấy từ npm sau tham số `extension` để đối chiếu thêm SHA-256 và SHA-512. Mã SHA-256 của SBOM build được xác nhận là `db7760d5505bcecad53edbdee0b00c646dcdbdd09a8cbd70cf154eedd3e5590b`. Phải tạo lại khi thay đổi lockfile.
+
 ## Các điều kiện nghiệm thu ở 06a5ac2
 
 | Hạng mục | Trạng thái | Bằng chứng hoặc việc còn thiếu |

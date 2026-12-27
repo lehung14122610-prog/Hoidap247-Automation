@@ -1,0 +1,166 @@
+Offline provenance review and source inventory 2026-12-28 ICT. Parent af5e88d5d841293ab38ca3d3d52001d2275e5d0b plus this commit.
+Repository owner login lehung14122610-prog, visibility public. No repository-wide SPDX license in GitHub metadata.
+Existing server/package.json declares MIT only for that package. No grant inferred for other assets.
+No installation or release of GeoGebra. No registry audit or commercial permission request.
+
+Extension npm ci --ignore-scripts --no-audit --no-fund in isolated metadata fixture
+added 172 packages in 9s
+├── archiver@8.0.0
+└── javascript-obfuscator@5.4.7
+prelude-ls 1.1.2 [ 'MIT' ]
+b9eb082c39fe245e38793699074c394c43a722c51fce031c3c165cb92a31035c  node_modules/prelude-ls/LICENSE
+c2a1312722412d288eb76011cd71ef0ac6f33d230f3ee52319be72dad5b0d167  node_modules/prelude-ls/package.json
+
+No edits to either extension manifest. No execution of the full builder or extension.
+npm explain prelude-ls reports javascript-obfuscator@5.4.7 > @javascript-obfuscator/escodegen@2.4.2 >
+optionator@0.8.3 > prelude-ls@1.1.2, with additional paths through levn and type-check.
+
+https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.1.2.tgz
+The tarball was hashed before reading package/package.json and package/LICENSE.
+PASS tarball integrity matches extension lock fafd8fe4dcc778c2711cdd371f8fd46418b39b90e30a1d4ae5860f4513e65b57
+package/package.json c2a1312722412d288eb76011cd71ef0ac6f33d230f3ee52319be72dad5b0d167
+package/LICENSE b9eb082c39fe245e38793699074c394c43a722c51fce031c3c165cb92a31035c
+
+Upstream package: George Zahariev, licenses[0].type MIT, repository git://github.com/gkz/prelude-ls.git
+Notice retained unchanged in integration/geolab/prelude-ls.LICENSE.txt. Applies solely to that locked tarball.
+GitHub tags collection endpoint unavailable via connector. No upstream Git tag or signature claimed.
+
+node --test --test-reporter=spec integration/geolab/source-bom.test.mjs integration/geolab/dependency.test.mjs
+node integration/geolab/license-evidence.mjs <clean-extension-root> <registry-tarball>
+node integration/geolab/source-bom.mjs --out <new-output.cdx.json>
+Two independently generated inventories matched byte-for-byte. Draft 7 schema checker from sbom_check.py,
+using the same pinned public CycloneDX 1.5 documents as round6-supply.txt.
+✔ Dependency gate separates install locations from name/version pairs and emits no registry credentials (3.253098ms)
+✔ Dependency gate rejects stale declaration groups and missing lock metadata (1.057159ms)
+✔ Dependency gate withholds a non-version direct source from the public report (1.466146ms)
+✔ The legacy MIT record applies only to the exact upstream bytes and lock location (3.287881ms)
+✔ An upstream declaration does not silently change project ownership or the strict raw metadata gate (34.035947ms)
+✔ Nearest installed npm dependency wins, missing targets and invalid input stay explicit (1.699089ms)
+✔ Build SBOM includes every lock location exactly once, preserving per-tarball digest and ancestry (62.377965ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 368.086945
+{"dependency":"prelude-ls@1.1.2","license":"MIT","copyright":"Copyright (c) George Zahariev","packageSha256":"c2a1312722412d288eb76011cd71ef0ac6f33d230f3ee52319be72dad5b0d167","noticeSha256":"b9eb082c39fe245e38793699074c394c43a722c51fce031c3c165cb92a31035c","checkedTarball":true}
+{"locations":273,"applications":2,"bytes":353770,"sha256":"db7760d5505bcecad53edbdee0b00c646dcdbdd09a8cbd70cf154eedd3e5590b"}
+schema error count 0
+276 reachable 276 missing [] edges 377
+optional ['react-native-b4a', 'bare-abort-controller', 'bare-buffer', 'bare-abort-controller,bare-buffer', 'vitest', 'kerberos', 'bufferutil,utf-8-validate']
+invalid sha 0
+
+The 273 package locations include 172 extension and 101 server lock entries, across operating systems.
+Hashes for optional platforms are declared SRI data. No claim that all artifacts were installed or checked.
+node integration/geolab/dependency-report.mjs --strict (exit 78)
+{
+  "scope": "Source declarations only. No installation, registry call, vulnerability or legal clearance.",
+  "extension": {
+    "declared": {
+      "archiver": "^8.0.0",
+      "javascript-obfuscator": "^5.4.7"
+    },
+    "manifestLicense": "NOASSERTION",
+    "lock": {
+      "sha256": "6766fef4817287a9e6a22915c1150042c794f49be7ef7d02d0fec402a2247409",
+      "format": 3,
+      "direct": {
+        "archiver": {
+          "range": "^8.0.0",
+          "version": "8.0.0",
+          "license": "MIT"
+        },
+        "javascript-obfuscator": {
+          "range": "^5.4.7",
+          "version": "5.4.7",
+          "license": "BSD-2-Clause"
+        }
+      },
+      "locations": 172,
+      "uniqueNameVersion": 171,
+      "devOnlyLocations": 43,
+      "licenses": {
+        "0BSD": 1,
+        "Apache-2.0": 17,
+        "BSD-2-Clause": 8,
+        "BSD-3-Clause": 5,
+        "BlueOak-1.0.0": 1,
+        "ISC": 5,
+        "MIT": 134,
+        "NOASSERTION": 1
+      },
+      "missingLicense": [
+        "prelude-ls@1.1.2"
+      ],
+      "missingSha512": [],
+      "nonstandardSource": []
+    },
+    "reviewedUpstream": [
+      {
+        "name": "prelude-ls",
+        "version": "1.1.2",
+        "license": "MIT",
+        "copyright": "Copyright (c) George Zahariev",
+        "tarSha256": "fafd8fe4dcc778c2711cdd371f8fd46418b39b90e30a1d4ae5860f4513e65b57",
+        "noticeSha256": "b9eb082c39fe245e38793699074c394c43a722c51fce031c3c165cb92a31035c"
+      }
+    ]
+  },
+  "server": {
+    "declared": {
+      "esbuild": "0.28.2",
+      "workerd": "1.20261217.1",
+      "wrangler": "4.177.0"
+    },
+    "manifestLicense": "MIT",
+    "lock": {
+      "sha256": "1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9",
+      "format": 3,
+      "direct": {
+        "esbuild": {
+          "range": "0.28.2",
+          "version": "0.28.2",
+          "license": "MIT"
+        },
+        "workerd": {
+          "range": "1.20261217.1",
+          "version": "1.20261217.1",
+          "license": "Apache-2.0"
+        },
+        "wrangler": {
+          "range": "4.177.0",
+          "version": "4.177.0",
+          "license": "MIT OR Apache-2.0"
+        }
+      },
+      "locations": 101,
+      "uniqueNameVersion": 101,
+      "devOnlyLocations": 101,
+      "licenses": {
+        "0BSD": 1,
+        "Apache-2.0": 20,
+        "Apache-2.0 AND LGPL-3.0-or-later": 3,
+        "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
+        "BSD-2-Clause": 1,
+        "BSD-3-Clause": 1,
+        "CC0-1.0": 1,
+        "ISC": 1,
+        "LGPL-3.0-or-later": 10,
+        "MIT": 57,
+        "MIT OR Apache-2.0": 5
+      },
+      "missingLicense": [],
+      "missingSha512": [],
+      "nonstandardSource": []
+    }
+  },
+  "issues": [
+    "extension: manifest license not declared",
+    "extension: missingLicense"
+  ]
+}
+
+The raw license field is absent from one lock entry. The verified legacy notice is reported beside it.
+An owner decision and separate materials review remain mandatory before any sale.

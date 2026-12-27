@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { digest } from './kit-integrity.mjs';
+import { legacyLicense, notice } from './license-evidence.mjs';
 
 const root = new URL('../../', import.meta.url);
 const dependencyFields = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
@@ -66,7 +67,18 @@ async function audit(dir) {
         if (e.code === 'ENOENT') return out;
         throw e;
     }
-    out.lock = { sha256: digest(bytes), ...summarize(manifest, JSON.parse(bytes)) };
+    const lock = JSON.parse(bytes);
+    out.lock = { sha256: digest(bytes), ...summarize(manifest, lock) };
+    // Surface evidence alongside the original npm fields. A raw lock gap is
+    // still a gap for --strict, even after the upstream license is identified.
+    if (dir === 'extension') {
+        const name = 'node_modules/prelude-ls';
+        const evidence = legacyLicense(dir, name, lock.packages[name], await notice());
+        out.reviewedUpstream = evidence ? [{
+            name: evidence.name, version: evidence.version, license: evidence.license,
+            copyright: evidence.copyright, tarSha256: evidence.tarSha256, noticeSha256: evidence.noticeSha256,
+        }] : [];
+    }
     return out;
 }
 
