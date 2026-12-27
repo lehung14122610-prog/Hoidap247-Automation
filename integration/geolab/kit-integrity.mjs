@@ -6,8 +6,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 export const inventoryName = 'CONTENTS.sha256';
-export const version = '2.1.0-test.1';
-export const manifestVersion = '2.1.0.1';
+export const version = '2.1.0-test.2';
+export const manifestVersion = '2.1.0.2';
 export const source = 'https://www.geogebra.org/apps/deployggb.js';
 export const kind = 'internal-test';
 export const locked = 'BLOCKED · Chưa có bản thương mại. Cần kiểm tra độc lập giấy phép, nguồn GeoGebra và các điều kiện phát hành.';

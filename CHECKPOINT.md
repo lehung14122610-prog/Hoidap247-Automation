@@ -1,10 +1,12 @@
 # GeoLab v2 · Đợt 6 ngày 27/12/2026
 
+**Gói thử hiện tại [GeoLab-Manual-v2.1.0-test.2](integration/geolab/evidence/round6-zip-smoke.txt)**. ZIP 979958 byte, SHA-256 `50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c`. 7/7 CLI, hai lần build giống từng byte, Chromium qua bản web thật ở loopback kiểm tra cả bốn nhóm, bản sao, tệp hỏng và lỗi mạng. Popup HTTP mở được editor, trình duyệt từ chối khung từ popup giả lập. Đã thử hướng dẫn phục hồi. Giữ BLOCKED cho khung đó và chưa xác nhận MV3, Windows, Firebase hoặc phát hành.
+
 Khởi đầu ở `82f13f7`. `main` đã ở `ae07855` trước đợt này, hơn một commit và không lệch nội dung. Chỉ ghi vào `integration/geolab-release`. [Mở lại JSON dài](integration/geolab/evidence/round6-document.txt) đã qua, 300/301 Node và workerd qua 102 hồ sơ hình + 32 đầu vào giả. Thiếu tệp `popup.js` trong bản thử. Chưa xác nhận phát hành, chưa triển khai.
 
 [Kênh nháp](integration/geolab/evidence/round6-channel.txt) từ chối tài nguyên applet và kết nối ngoài. Đã thử chế độ nháp và chế độ đánh giá tách biệt trên loopback. Gói thử lấy một liên kết cố định riêng. Chỉ mở trình biên tập và không kế thừa mã popup khác. 303/304 ca Node đạt.
 
-[Gói riêng GeoLab-Manual-v2.1.0-test.1](integration/geolab/evidence/round6-kit.txt) tạo lại giống từng byte ở hai đích, chứa 104 tệp. SHA-256 ZIP `88f7b1157bd1d7c4b8eff7aa0e4f15d3013b4ce122df4fb5b4a6968ad9177ff7`. [Hướng dẫn dùng thử trên Windows](integration/geolab/MANUAL_WINDOWS.md). 7/7 kiểm thử CLI đạt trên Linux. Mặc định ngoại tuyến. Chặn profile thương mại. Chưa xác nhận Chrome MV3, Windows hoặc giấy phép.
+[Gói mốc cũ GeoLab-Manual-v2.1.0-test.1](integration/geolab/evidence/round6-kit.txt) tạo lại giống từng byte ở hai đích, chứa 104 tệp. SHA-256 ZIP `88f7b1157bd1d7c4b8eff7aa0e4f15d3013b4ce122df4fb5b4a6968ad9177ff7`. [Hướng dẫn dùng thử trên Windows](integration/geolab/MANUAL_WINDOWS.md). 7/7 kiểm thử CLI đạt trên Linux. Mặc định ngoại tuyến. Chặn profile thương mại. Chưa xác nhận Chrome MV3, Windows hoặc giấy phép.
 
 ## Bàn giao đợt trước
 

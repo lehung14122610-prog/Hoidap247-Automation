@@ -68,13 +68,13 @@ async function buildManual(output) {
         'title="Mở trình dựng hình trong thẻ mới">GeoLab v2 · Dựng hình thủ công <span aria-hidden="true">↗</span></a>';
     await fs.mkdir(dir); // Never overwrite or delete a pre-existing directory.
     const manifest = {
-        manifest_version: 3, name: 'GeoLab v2 · Thử nghiệm thủ công', version: '2.1.0.1',
+        manifest_version: 3, name: 'GeoLab v2 · Thử nghiệm thủ công', version: '2.1.0.2',
         key: stagingKey, action: { default_popup: 'popup.html' },
     };
     await fs.writeFile(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     const page = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>GeoLab v2</title>' +
         '<link rel="stylesheet" href="geolab.css"></head><body class="geolab-staging"><main>' +
-        '<h1>Phòng dựng hình</h1><p>Thử nghiệm nội bộ · 2.1.0-test.1</p><p>Chọn mẫu, kiểm tra dữ kiện và duyệt hình trước khi xuất.</p>' +
+        '<h1>Phòng dựng hình</h1><p>Thử nghiệm nội bộ · 2.1.0-test.2</p><p>Chọn mẫu, kiểm tra dữ kiện và duyệt hình trước khi xuất.</p>' +
         main + '</main></body></html>\n';
     await fs.writeFile(path.join(dir, 'popup.html'), page);
     await stageEditor(dir);

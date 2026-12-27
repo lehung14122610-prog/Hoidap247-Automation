@@ -1,0 +1,52 @@
+Isolated HTTP kit gate · GeoLab-Manual-v2.1.0-test.2 · 2026-12-27 UTC
+Linux. Code parent b128a43 plus this commit. No browser protection exception, native MV3 launch or live applet fetch.
+Test.1 initial run reached the popup over a Playwright HTTP fixture. The frame never answered.
+Test.1 diagnosis: fixture unavailable http://127.0.0.1:4174/applet.html net::ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS
+Real web drafts on 127.0.0.1 did answer. A fulfilled synthetic HTTP document can have different local network permissions.
+Test.2 keeps this gate BLOCKED and tests the recovery UI without altering permissions.
+set -e
+node integration/geolab/package.mjs build --profile internal-test --out ../validation-r6/kit-e
+for ext in zip sha256.txt cdx.json
+do
+cmp "../validation-r6/kit-d/GeoLab-Manual-v2.1.0-test.2.$ext" "../validation-r6/kit-e/GeoLab-Manual-v2.1.0-test.2.$ext"
+done
+echo 'ZIP, digest file and standalone SBOM byte-identical'
+sha256sum ../validation-r6/kit-d/GeoLab-Manual-v2.1.0-test.2.*
+node integration/geolab/package.mjs verify --file ../validation-r6/kit-d/GeoLab-Manual-v2.1.0-test.2.zip --sha256 50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c
+node --test --test-reporter=spec integration/geolab/package.test.mjs
+{"product":"GeoLab-Manual-v2.1.0-test.2","profile":"internal-test","file":"GeoLab-Manual-v2.1.0-test.2.zip","files":104,"bytes":979958,"sha256":"50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c"}
+ZIP, digest file and standalone SBOM byte-identical
+092e4500a8cf6df3340bb655a8b3ba14b7163b75a1525a63ad50c916a07af0d5  ../validation-r6/kit-d/GeoLab-Manual-v2.1.0-test.2.cdx.json
+cea91e02770a416e080419c7ad5c235325198f9e0829ddd0bbc48b31b59f3b9c  ../validation-r6/kit-d/GeoLab-Manual-v2.1.0-test.2.sha256.txt
+50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c  ../validation-r6/kit-d/GeoLab-Manual-v2.1.0-test.2.zip
+PASS SHA-256 50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c
+✔ Builder and launcher refuse commercial profiles and modified policy before creating output (1530.141949ms)
+✔ ZIP is deterministic across destinations and cannot overwrite source or previously built output (1787.208638ms)
+✔ ZIP has a minimal manual MV3 popup, local-only editor scripts and matching CycloneDX file inventory (606.852858ms)
+✔ ZIP rejects ambiguous, reserved, absolute and duplicate Windows member names (3.947199ms)
+✔ Unpacked launcher checks the inventory before using any drawing modules (752.666538ms)
+✔ CLI verifies a drawing and preserves UTF-8 BOM and CRLF through an external byte-exact backup (3440.855993ms)
+✔ CLI rejects malformed, oversize and duplicate JSON without printing submitted content (1379.643393ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9687.780281
+
+env PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/kit_smoke.py --browser ../validation-r6/browser/usr/lib/chromium/chromium-headless-shell --archive ../validation-r6/kit-d/GeoLab-Manual-v2.1.0-test.2.zip --sha256 50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c
+PASS ZIP SHA-256, Python CRC32, kit inventory and detached SBOM, 104 files
+PASS second start fails safely on busy ports
+PASS local web editor, drafts and prompts for 4 families
+PASS damaged UTF-8 keeps draft, duplicate JSON blocked, 100 checks → save, reopen, CLI backup and restore
+BLOCKED synthetic HTTP popup → local frame net::ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS
+PASS exact packaged popup → packaged editor via HTTP mirror only, noopener, no export
+PASS missing helper gives the kit command and relocks exports. No CDN in draft
+PASS opt-in loader blocked twice locally, retry, source editable and exports disabled
+PASS verified ZIP after test. No native MV3 installation and no remote applet success inferred.
+
+Status 0 from the harness confirms its assertions including safe handling of a refused connection.
+The synthetic popup → local frame remained BLOCKED, separate from direct web success and unverified Chrome MV3.
+All attempted GeoGebra loader requests were aborted by the local fixture. The ZIP contains no GeoGebra distribution.

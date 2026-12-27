@@ -141,10 +141,12 @@ function requestImage(current, scale, signal) {
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
     frame.referrerPolicy = "no-referrer";
     let connected = false;
-    const handshake = setTimeout(() => finish(new Error(
-      internalKit
-        ? "Không thấy bộ kết xuất cục bộ. Chạy Start-GeoLab.cmd và giữ cửa sổ lệnh mở."
-        : "Không thấy bộ kết xuất cục bộ. Chạy node geometry-lab-v2/serve.mjs rồi thử lại.")), 5000);
+    const handshake = setTimeout(() => {
+      if (internalKit) $("localRenderer").hidden = false;
+      finish(new Error(internalKit
+        ? "Không kết nối được với khung cục bộ. Kiểm tra Start-GeoLab.cmd. Nếu Chrome chặn khung, giữ nguyên bảo vệ, lưu JSON và mở bản web cục bộ."
+        : "Không thấy bộ kết xuất cục bộ. Chạy node geometry-lab-v2/serve.mjs rồi thử lại."));
+    }, 5000);
     const timer = setTimeout(() => finish(new Error(
       "GeoGebra chưa phản hồi. Kiểm tra kết nối rồi thử lại. Bản nháp vẫn có thể chỉnh sửa.")), 120000);
     const cancel = () => finish(new Error("Đã hủy dựng hình."));

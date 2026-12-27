@@ -1,4 +1,4 @@
-# GeoLab Manual 2.1.0-test.1 trên Windows
+# GeoLab Manual 2.1.0-test.2 trên Windows
 
 Gói thử nội bộ cho việc tự dựng hình. Chỉ dùng dữ liệu giả. Bản nháp chạy trên máy. Gói không gồm phần mềm GeoGebra, tài khoản, khóa, máy chủ bán hàng hay chức năng đăng bài. **Chưa được phát hành hoặc bán.**
 
@@ -9,12 +9,12 @@ Gói thử nội bộ cho việc tự dựng hình. Chỉ dùng dữ liệu gi�
 3. Mở PowerShell trong thư mục chứa ZIP và chạy các lệnh dưới đây. Dùng một thư mục đích mới, không giải nén chồng bản cũ.
 
 ```powershell
-$zip = '.\GeoLab-Manual-v2.1.0-test.1.zip'
+$zip = '.\GeoLab-Manual-v2.1.0-test.2.zip'
 $expected = (Read-Host 'Nhap SHA-256 tu bao cao ban giao').Trim()
 if ($expected -notmatch '^[0-9a-fA-F]{64}$' -or (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash -ne $expected) { throw 'Sai SHA-256. Dung lai.' }
 if (Test-Path -LiteralPath '.\GeoLab-test') { throw 'Da co thu muc GeoLab-test. Chon dich moi.' }
 Expand-Archive -LiteralPath $zip -DestinationPath '.\GeoLab-test'
-Set-Location '.\GeoLab-test\GeoLab-Manual-v2.1.0-test.1'
+Set-Location '.\GeoLab-test\GeoLab-Manual-v2.1.0-test.2'
 node --version
 node .\launcher.mjs verify
 if ($LASTEXITCODE -ne 0) { throw 'Khong chay goi nay.' }
@@ -61,6 +61,7 @@ Trước khi cập nhật, giữ ZIP cũ đã kiểm tra và sao lưu JSON. Dừ
 
 - **Sai SHA-256 hoặc thiếu/thừa tệp** — dừng, lấy lại ZIP từ nguồn tin cậy và giải nén vào thư mục trống. Không tự cập nhật danh sách checksum.
 - **Không tìm thấy Node** — kiểm tra `node --version` ở PowerShell mới và xác nhận Node.js từ nguồn được phê duyệt có trong PATH.
+- **Chrome chặn khung cục bộ** — lưu JSON rồi thử mở bằng bản web ở 127.0.0.1. Nếu bản web cũng bị chặn, dừng thử xuất và báo mã lỗi cho người kiểm thử. Không thay đổi cờ bảo mật. Nếu gặp ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS, ghi riêng mã này trong biên bản.
 - **Cổng bận** — đóng cửa sổ máy chủ thử cũ của chính bạn. Nếu chưa rõ tiến trình đang chạy, nhờ người quản trị kiểm tra. Không tắt bảo vệ hoặc dừng dịch vụ lạ.
 - **BLOCKED hoặc mã 78** — đây là gói nội bộ. Môi trường production và mọi cấu hình thương mại đều bị chặn. Không sửa cờ để phát hành.
 - **Tệp bị lỗi** — giữ bản gốc và kiểm tra UTF-8, phiên bản 1, khóa trùng, kiểu đối tượng và các điều kiện toán học. Dùng dữ liệu giả khi báo lỗi.
