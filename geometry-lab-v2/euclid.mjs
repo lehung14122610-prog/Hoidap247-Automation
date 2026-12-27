@@ -12,6 +12,20 @@ export const distance = (p, q) => norm(sub(p, q));
 export const perp = p => [-p[1], p[0]];
 export const mid = (p, q) => mul(add(p, q), 0.5);
 export const near = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= EPS * Math.max(1, Math.abs(a), Math.abs(b));
+// Squared and cubed units can be far below 1. An absolute floor of EPS
+// would certify orders of magnitude of error on a small area or volume.
+export const sameMeasure = (a, b) => Number.isFinite(a) && Number.isFinite(b) &&
+  Math.abs(a - b) <= EPS * Math.max(Math.abs(a), Math.abs(b));
+
+// A drawing tolerance is too coarse to decide the number of intersections.
+// Allow a small rounding margin for the computed distance and radii.
+// The coordinates also matter: (9999 + 0.1) - 9999 loses precision.
+export function compareDistance(d, limit, ...points) {
+  const scale = Math.max(0, ...points.flat().map(Math.abs));
+  const tol = Number.EPSILON * (16 * Math.max(Math.abs(d), Math.abs(limit)) + 4 * scale);
+  return Math.abs(d - limit) <= tol ? 0 : Math.sign(d - limit);
+}
+
 export const samePoint = (a, b) => distance(a, b) <= EPS;
 export const linear = o => ["line", "ray", "segment"].includes(o.type);
 export function unit(vector, path = "") {

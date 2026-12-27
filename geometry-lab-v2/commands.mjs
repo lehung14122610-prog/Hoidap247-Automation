@@ -1,7 +1,7 @@
 // Deliberately small output alphabet. Neither JSON object IDs nor untrusted
 // command strings are ever used as GeoGebra variable names.
 import { requireThat, lengthText, labelMetrics } from "./contract.mjs";
-import { formula, parameterFormula, plotColors, valueAt, piecewiseValue } from "./expression.mjs";
+import { formula, parameterFormula, sampleAt, plotColors, valueAt, piecewiseValue } from "./expression.mjs";
 
 function safe(ok) {
   requireThat(ok, "COMMAND", "", "Dữ liệu lệnh nội bộ không hợp lệ.");
@@ -183,7 +183,7 @@ function verifyCurve(api, item, view) {
   // Probe its own interval instead of querying the gap between the two.
   if (lo >= hi) [lo, hi] = item.domain;
   for (let k = 1; k <= 7; k++) {
-    const t = number(lo + (hi - lo) * k / 8);
+    const t = number(sampleAt(lo, hi, k, 8));
     const expected = valueAt(item.tree, Number(t));
     if (!Number.isFinite(expected) || Math.abs(expected) > 10000) continue;
     const actual = api.getValue(curveRef(item.id) + "(" + t + ")");
@@ -208,7 +208,7 @@ function verifyPiecewise(api,item) {
 function verifyParametric(api, item) {
   const [lo, hi] = item.interval;
   for (let k = 0; k <= 8; k++) {
-    const t = number(lo + (hi - lo) * k / 8);
+    const t = number(sampleAt(lo, hi, k, 8));
     const ref = objectRef(item.id) + "(" + t + ")";
     for (const [i, axis] of ["x", "y"].entries()) {
       const expected = valueAt(item.trees[i], Number(t));

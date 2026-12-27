@@ -3,7 +3,7 @@ import { validate, requireThat, DiagramError, checkLengths } from "./contract.mj
 
 import {
   EPS, bounded, add, sub, mul, dot, cross, norm, perp, mid, near, samePoint, linear, unit,
-  distance, projection, within, onObject,
+  distance, projection, within, onObject, compareDistance,
 } from "./euclid.mjs";
 export { add, sub, mul, distance, perp, mid, unit } from "./euclid.mjs";
 import { specialTemplate, buildPlanar, measureAngle, verifyPlanar, polygonEdges } from "./plane.mjs";
@@ -101,10 +101,13 @@ function intersections(a, b, path) {
     roots = intersectConic(b, a, path);
   } else if (linear(a) && b.type === "circle") {
     const f = projection(b.c, a), delta = distance(b.c, f);
-    check(delta <= b.r + EPS, "Đường không cắt đường tròn.");
-    const h = Math.sqrt(Math.max(0, (b.r - delta) * (b.r + delta)));
-    const v = mul(unit(a.d), h);
-    roots = Math.abs(delta - b.r) <= EPS ? [f] : [add(f, v), sub(f, v)];
+    const side = compareDistance(delta, b.r, b.c, f, a.a);
+    check(side <= 0, "Đường không cắt đường tròn.");
+    if (side === 0) roots = [f];
+    else {
+      const v = mul(unit(a.d), Math.sqrt((b.r - delta) * (b.r + delta)));
+      roots = [add(f, v), sub(f, v)];
+    }
   } else if (a.type === "circle" && linear(b)) {
     return intersections(b, a, path);
   } else {
@@ -113,13 +116,19 @@ function intersections(a, b, path) {
     const d = distance(a.c, b.c);
     check(d > EPS, "Hai đường tròn đồng tâm không xác định được giao điểm duy nhất.");
     const outside = a.r + b.r, inside = Math.abs(a.r - b.r);
-    check(d <= outside + EPS && d >= inside - EPS, "Hai đường tròn không giao nhau.");
+    const outer = compareDistance(d, outside, a.c, b.c);
+    const inner = compareDistance(d, inside, a.c, b.c);
+    check(outer <= 0 && inner >= 0, "Hai đường tròn không giao nhau.");
     const u = unit(sub(b.c, a.c));
     const x = ((a.r - b.r) * (a.r + b.r) + d * d) / (2 * d);
     const base = add(a.c, mul(u, x));
-    const v = mul(perp(u), Math.sqrt(Math.max(0, (a.r - x) * (a.r + x))));
-    roots = Math.abs(d - outside) <= EPS || Math.abs(d - inside) <= EPS
-      ? [base] : [add(base, v), sub(base, v)];
+    if (outer === 0 || inner === 0) roots = [base];
+    else {
+      // Factoring the chord height avoids subtracting two near-equal squares.
+      const h = Math.sqrt((outside - d) * (outside + d) * (d - inside) * (d + inside)) / (2 * d);
+      const v = mul(perp(u), h);
+      roots = [add(base, v), sub(base, v)];
+    }
   }
   const valid = roots.filter(p => [a, b].every(o => !linear(o) || within(o, p)));
   check(valid.length, "Giao điểm nằm ngoài đoạn hoặc tia. Kiểm tra loại đường.");

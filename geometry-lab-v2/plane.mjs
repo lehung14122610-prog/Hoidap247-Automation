@@ -2,7 +2,7 @@
 import { requireThat } from "./contract.mjs";
 import {
   EPS, add, sub, mul, dot, cross, norm, distance, mid, perp, unit, near, samePoint,
-  projection, onObject, bounded,
+  projection, onObject, bounded, sameMeasure, compareDistance,
 } from "./euclid.mjs";
 
 const TAU = 2 * Math.PI;
@@ -208,7 +208,7 @@ export function buildPlanar(op, by, path, { point, line, choose, verticesOfTrian
       const p = point(a), o = circle(b), length = distance(p, o.c);
       const u = unit(sub(p, o.c), path);
       if (type === "tangent") {
-        check(near(o.r, length), "Tiếp tuyến cần một điểm nằm trên đường tròn. Dùng contact cho điểm ngoài.");
+        check(compareDistance(length, o.r, p, o.c) === 0, "Tiếp tuyến cần một điểm nằm trên đường tròn. Dùng contact cho điểm ngoài.");
         return { type: "line", a: p, d: perp(u) };
       }
       const x = o.r * o.r / length, base = add(o.c, mul(u, x));
@@ -261,14 +261,14 @@ export function verifyPlanar(condition, path, { point, get, line }) {
     const area = shape.type === "circle" ? Math.PI * shape.r ** 2 :
       shape.type === "sector" ? shape.sweep * shape.r ** 2 / 2 : shape.area;
     requireThat(Number.isFinite(area), "REF_TYPE", path, "Diện tích cần đa giác, hình quạt hoặc đường tròn.");
-    return near(area, value);
+    return sameMeasure(area, value);
   }
   if (type === "radius" || type === "tangent") {
     const o = get(type === "radius" ? a : b);
     requireThat(o.type === "circle", "REF_TYPE", path, "Cần tham chiếu một đường tròn.");
     if (type === "radius") return near(o.r, value);
     const l = line(a), foot = projection(o.c, l);
-    return near(distance(foot, o.c), o.r) && onObject(l, foot);
+    return compareDistance(distance(foot, o.c), o.r, o.c, foot, l.a) === 0 && onObject(l, foot);
   }
   return null;
 }

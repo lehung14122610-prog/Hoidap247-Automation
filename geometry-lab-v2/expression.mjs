@@ -2,6 +2,15 @@
 // literals, x, pi, named unary operations and explicit binary operations.
 import { requireThat } from "./contract.mjs";
 
+// Use the original endpoints. Reconstructing hi from lo + (hi - lo)
+// can cross a closed domain boundary by one or more floating-point steps.
+export function sampleAt(lo, hi, index, count) {
+  if (index === 0) return lo;
+  if (index === count) return hi;
+  return index <= count / 2 ? lo + (hi - lo) * (index / count)
+    : hi - (hi - lo) * ((count - index) / count);
+}
+
 export const plotColors = [[18, 102, 171], [189, 83, 45], [20, 129, 112], [117, 73, 169],
   [161, 49, 99], [75, 113, 38], [112, 82, 55], [72, 89, 135]];
 const calls = ["sqrt", "abs", "sin", "cos", "tan", "ln", "exp"];

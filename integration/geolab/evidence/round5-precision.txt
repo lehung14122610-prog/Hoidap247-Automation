@@ -1,0 +1,85 @@
+GeoLab manual precision checkpoint · 2026-12-27 ICT · Node 24.24.0
+Parent a19577924587bdf65369e7bc5ffda563902cd05a · partial checkout, synthetic diagrams only.
+Baseline probes before production changes (editor points for space are projected):
+line/circle -5e-9 kernel ACCEPT [ 0, 4.999999995 ]
+line/circle -5e-9 editor ACCEPT [ 0, 4.999999995 ]
+circle/circle -5e-9 kernel ACCEPT [ 4.9999999975, 0 ]
+circle/circle -5e-9 editor ACCEPT [ 4.9999999975, 0 ]
+line/sphere -5e-9 kernel ACCEPT [ 0, 4.999999995, 0 ]
+line/sphere -5e-9 editor ACCEPT [ 2.4806946893034745, 1.9294292027915916 ]
+line/circle 0 kernel ACCEPT [ 0, 5 ]
+line/circle 0 editor ACCEPT [ 0, 5 ]
+circle/circle 0 kernel ACCEPT [ 5, 0 ]
+circle/circle 0 editor ACCEPT [ 5, 0 ]
+line/sphere 0 kernel ACCEPT [ 0, 5, 0 ]
+line/sphere 0 editor ACCEPT [ 2.4806946917841692, 1.9294292047210209 ]
+line/circle 5e-9 kernel ACCEPT [ 0, 5.000000005 ]
+line/circle 5e-9 editor ACCEPT [ 0, 5.000000005 ]
+circle/circle 5e-9 kernel ACCEPT [ 5.0000000025, 0 ]
+circle/circle 5e-9 editor ACCEPT [ 5.0000000025, 0 ]
+line/sphere 5e-9 kernel ACCEPT [ 0, 5.000000005, 0 ]
+line/sphere 5e-9 editor ACCEPT [ 2.4806946942648644, 1.9294292066504504 ]
+parametric -1,0.1 kernel DOMAIN $.objects[0] — Tham số nằm ngoài khoảng khai báo.
+parametric -1,0.1 editor DOMAIN $.objects[0] — Tham số nằm ngoài khoảng khai báo.
+parametric -2,0.2 kernel DOMAIN $.objects[0] — Tham số nằm ngoài khoảng khai báo.
+parametric -2,0.2 editor DOMAIN $.objects[0] — Tham số nằm ngoài khoảng khai báo.
+parametric -9,0.3 kernel DOMAIN $.objects[0] — Tham số nằm ngoài khoảng khai báo.
+parametric -9,0.3 editor DOMAIN $.objects[0] — Tham số nằm ngoài khoảng khai báo.
+parametric -3,2.1 kernel ACCEPT 
+parametric -3,2.1 editor ACCEPT 
+parametric 0,1 kernel ACCEPT 
+parametric 0,1 editor ACCEPT 
+vol kernel ACCEPT 
+vol editor ACCEPT 
+
+Red run: node --test --test-reporter=spec integration/geolab/precision.test.mjs
+✖ Keep decimal parameter endpoints inside their original closed interval (9.468079ms)
+✖ A finite square-root endpoint is included, a genuinely undefined endpoint is rejected (1.520399ms)
+✖ Resolve near tangency without inventing a unique point: line (9.52731ms)
+✖ Resolve near tangency without inventing a unique point: pair (2.348662ms)
+✖ Resolve near tangency without inventing a unique point: inner (3.355254ms)
+✖ Resolve near tangency without inventing a unique point: sphere (15.18475ms)
+✖ Tiny volume and area constraints use relative tolerance, not an absolute unit floor (6.06334ms)
+✖ The manual Worker reports the same precision decisions as the editor (13.474599ms)
+
+Intermediate fix treated the original drawing tolerance as a distance rounding margin.
+A strict radius-only margin proved too small on translated circles. At radius 0.1,
+point_on_circle -> tangent -> intersection, before accounting for coordinate scale:
+0 0 OK
+0 31 OK
+0 90 OK
+0 150 OK
+100 0 DEGENERATE
+100 31 DEGENERATE
+100 90 DEGENERATE
+100 150 DEGENERATE
+9999 0 DEGENERATE
+9999 31 DEGENERATE
+9999 90 DEGENERATE
+9999 150 DEGENERATE
+
+The final 10 regression tests include translation, true/disjoint/secant cases,
+decimal endpoints, area/volume constraints and a synthetic Worker request.
+node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+✖ GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ (1.138943ms)
+✔ Keep decimal parameter endpoints inside their original closed interval (31.970401ms)
+✔ A finite square-root endpoint is included, a genuinely undefined endpoint is rejected (5.227378ms)
+✔ Resolve near tangency without inventing a unique point: line (3.686466ms)
+✔ Resolve near tangency without inventing a unique point: pair (1.614372ms)
+✔ Resolve near tangency without inventing a unique point: inner (2.561474ms)
+✔ Resolve near tangency without inventing a unique point: sphere (3.438751ms)
+✔ Tiny volume and area constraints use relative tolerance, not an absolute unit floor (3.095662ms)
+✔ The manual Worker reports the same precision decisions as the editor (17.341872ms)
+✔ A tangent constructed from the same translated circle remains tangent (6.110713ms)
+✔ An assertion of tangency uses the same classification as intersection (1.177181ms)
+ℹ tests 288
+ℹ suites 0
+ℹ pass 287
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2107.396668
+
+Exit 1: missing extension/popup.js, mandatory legacy guard; no other failure.
+This is a model/kernel/adapter test, not proof of an applet or native MV3 run.

@@ -1,6 +1,6 @@
 import { requireThat } from "./contract.mjs";
 import { bounded, near, unit } from "./euclid.mjs";
-import { parseExpression, parseParameter, valueAt, plotColors, piecewiseValue } from "./expression.mjs";
+import { parseExpression, parseParameter, sampleAt, valueAt, plotColors, piecewiseValue } from "./expression.mjs";
 import { estimate, singleRoot, certifyBand } from "./analysis.mjs";
 
 const inDomain = (f, x) => !f.domain || (f.domain[0] <= x && x <= f.domain[1]);
@@ -59,14 +59,14 @@ export function graphOp(op, by, path) {
     // Reject uncertifiable input rather than joining across an undefined point.
     const [lo, hi] = range;
     for (let k = 0; k < 128; k++) {
-      const a = lo + (hi - lo) * k / 128, b = lo + (hi - lo) * (k + 1) / 128;
+      const a = sampleAt(lo, hi, k, 128), b = sampleAt(lo, hi, k + 1, 128);
       requireThat(trees.every(tree => {
         const info = estimate(tree, [a, b]);
         return info && info.v?.every(bounded) && [a, b].every(t => bounded(valueAt(tree, t)));
       }), "DOMAIN", path, "Không xác nhận được hai thành phần liên tục và hữu hạn trên toàn khoảng t.");
     }
     const curve = { type, trees, interval: range };
-    const points = Array.from({ length: 17 }, (_, i) => parameterPoint(curve, lo + (hi-lo)*i/16, path));
+    const points = Array.from({ length: 17 }, (_, i) => parameterPoint(curve, sampleAt(lo, hi, i, 16), path));
     requireThat(points.some(p => Math.hypot(p[0]-points[0][0],p[1]-points[0][1]) > 1e-7),
       "DEGENERATE", path, "Đường tham số phải không co thành một điểm; đổi khoảng t nếu lấy mẫu trùng.");
     return { trees, interval: range, color };
@@ -122,12 +122,12 @@ export function graphPaths(item, view) {
   if (item.type === "parametric") {
     const [lo, hi] = item.interval;
     return [Array.from({ length: 801 }, (_, i) =>
-      item.trees.map(tree => valueAt(tree, lo + (hi - lo) * i / 800)))];
+      item.trees.map(tree => valueAt(tree, sampleAt(lo, hi, i, 800))))];
   }
   if (item.type === "shade") {
     const [lo, hi] = item.interval;
     const [a, b] = item.curves.map(f => Array.from({ length: 241 }, (_, k) => {
-      const x = lo + (hi - lo) * k / 240;
+      const x = sampleAt(lo, hi, k, 240);
       return [x, valueAt(f.tree, x)];
     }));
     return [[...a, ...b.reverse(), a[0]]];
@@ -143,7 +143,7 @@ export function graphPaths(item, view) {
   if (lo >= hi) return paths;
   const n = Math.max(400, Math.min(2000, Math.ceil(view.w * 1.5)));
   for (let i = 0; i <= n; i++) {
-    const x = lo + (hi - lo) * (i / n), y = valueAt(item.tree, x);
+    const x = sampleAt(lo, hi, i, n), y = valueAt(item.tree, x);
     if (!Number.isFinite(y) || Math.abs(y) > 1e9) {
       stop();
       continue;

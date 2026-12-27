@@ -1,6 +1,6 @@
 // All coordinates, lengths and plane equations are in world units, before projection.
 import { requireThat } from "./contract.mjs";
-import { EPS, bounded, near } from "./euclid.mjs";
+import { EPS, bounded, near, compareDistance } from "./euclid.mjs";
 export const add = (a, b) => a.map((x, i) => x + b[i]);
 export const sub = (a, b) => a.map((x, i) => x - b[i]);
 export const mul = (a, s) => a.map(x => x * s);
@@ -266,9 +266,13 @@ export function intersect(a, b, choice = "unique", path) {
   } else {
     check(b.type === "sphere", "Đường chỉ có thể cắt đường, mặt phẳng hoặc mặt cầu.");
     const foot = lineFoot(b.c, a), d = distance(foot, b.c);
-    check(d <= b.r + EPS, "Đường không cắt mặt cầu.");
-    const step = mul(a.unit, Math.sqrt(Math.max(0, (b.r - d) * (b.r + d))));
-    hits = Math.abs(b.r - d) <= EPS ? [foot] : [sub(foot, step), add(foot, step)];
+    const side = compareDistance(d, b.r, b.c, foot, a.a);
+    check(side <= 0, "Đường không cắt mặt cầu.");
+    if (side === 0) hits = [foot];
+    else {
+      const step = mul(a.unit, Math.sqrt((b.r - d) * (b.r + d)));
+      hits = [sub(foot, step), add(foot, step)];
+    }
     check(hits.every(p => near(distance(p, b.c), b.r)), "Sai số giao với mặt cầu quá lớn.");
   }
   hits = hits.filter(p => onLine(p, a));

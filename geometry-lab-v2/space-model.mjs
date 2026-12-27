@@ -1,5 +1,5 @@
 import { requireThat, checkLengths } from "./contract.mjs";
-import { EPS, bounded, near } from "./euclid.mjs";
+import { EPS, bounded, near, sameMeasure } from "./euclid.mjs";
 import { resolveObjects } from "./dependencies.mjs";
 import { expandSpace } from "./space-templates.mjs";
 import {
@@ -153,7 +153,7 @@ function verify({ type, args, value }, by, path) {
   if (type === "volume" || type === "area") {
     const o = get(a);
     requireThat(Number.isFinite(o[type]), "REF_TYPE", path, "Không có đại lượng này trên đối tượng đã chọn.");
-    return near(o[type], value);
+    return sameMeasure(o[type], value);
   }
   requireThat(false, "TYPE", path, "Điều kiện 3D chưa được hỗ trợ.");
 }
