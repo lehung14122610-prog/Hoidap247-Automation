@@ -1,0 +1,27 @@
+GeoLab / account authorization / 2026-12-28 ICT
+Baseline 46069efad7ad5edf22b23e4c9a1f8ada72847c4a and the staging-only tests in this commit.
+37 authorized files matched Git blobs. Partial checkout, Node v24.24.0.
+node --test --test-reporter=spec integration/geolab/access.test.mjs
+✔ No identity, expired identity and banned account cannot consume a code (58.852559ms)
+✔ Member, paid member and uncapped user stay outside staff-only GeoLab (35.189623ms)
+[deprecated] POST /api/pro/redeem
+✔ Admin issue, member redemption and legacy replay record only one grant (12.476502ms)
+✔ Same code, competing UIDs and transaction preconditions give one winner (3.509721ms)
+✔ Same UID, two independent concurrent grants accumulate without lost updates (1.985348ms)
+✔ A ban committed before redemption completes leaves the code available (1.427586ms)
+✔ One admin cannot elevate another account or edit a protected admin (3.432644ms)
+✔ Explicit role and Pro revocation invalidate only the selected profile (10.451474ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 288.519676
+
+Worker.fetch, router, real authorization and user/admin services, Firestore codec
+and masked write builder. In-process synthetic identities and local verification keys only.
+Memory adapter models atomic updates and document version conflicts. No external fetch.
+The test does not establish live IAM, Firebase authentication, payment processing,
+GeoGebra rendering, remote deployment or commercial rights.

@@ -1,3 +1,7 @@
+# GeoLab v2 · Đợt 8 ngày 28/12/2026 ICT
+
+[Phân quyền tài khoản tại `46069ef`](integration/geolab/evidence/round8-baseline.txt). 8/8 ca nền mới qua `worker.fetch` trong Node với danh tính và kho dữ liệu cục bộ. Đã kiểm tra mã sử dụng một lần, hai lệnh cấp đồng thời, thu hồi và phân biệt người trả phí với nhân viên. Chưa kết luận về hệ thống thanh toán hoặc phát hành. Kho thử chỉ chứa các mô-đun cần thiết. Không dùng dịch vụ thật.
+
 # GeoLab v2 · Đợt 7 ngày 28/12/2026 ICT
 
 ## Kiểm tra applet trên `10f38fe` ngày 28/12/2026 ICT
