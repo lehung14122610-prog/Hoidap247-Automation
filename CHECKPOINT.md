@@ -2,6 +2,8 @@
 
 [Worker staging đã được khóa phiên bản](integration/geolab/evidence/round7-lock.txt). Đã tái hiện lỗi trên Wrangler 3, xác nhận hai lượt npm ci ngoại tuyến và chạy Worker thành công bằng Wrangler 4.177.0, esbuild 0.28.2, workerd 1.20261217.1, Node 24.24.0. Không đổi ngày tương thích hay triển khai. Cần xác nhận công cụ mới trên ứng dụng đầy đủ trước khi nhập nhánh.
 
+[Firestore Emulator](integration/geolab/evidence/round7-firestore.txt) chạy hai lượt độc lập, mỗi lượt đạt 6/6 ca danh tính và cache. Đã xác minh profile qua emulator, không dùng khóa hoặc tài khoản thật. Chưa chạy Firebase Auth, IAM, luật thật. [Quy trình Windows, Chromium và staging](integration/geolab/STAGING.md).
+
 [Tách dữ liệu giữa phiên](integration/geolab/evidence/round7-session.txt). Đã tái hiện và sửa bản nháp chưa gửi còn trong giao diện sau khi đăng nhập lại trên cùng bridge. Khi trang báo xác thực lại hoặc máy chủ trả 401/403, bản nhập quản trị trở về mẫu công khai. Lỗi mạng và 429 giữ nguyên bản nhập. 15/15 ca Worker và thử qua giao diện giả đạt. Cần kiểm tra hợp đồng sự kiện với ứng dụng quản trị thật ở staging.
 
 [Kiểm kê build](integration/geolab/evidence/round7-supply.txt) bao gồm 273 vị trí dependency, 377 liên kết và bằng chứng MIT cho đúng `prelude-ls@1.1.2`. Cổng nghiêm vẫn trả 78. GitHub đang để kho công khai. Không thay đổi quyền, không gắn giấy phép thay chủ kho.

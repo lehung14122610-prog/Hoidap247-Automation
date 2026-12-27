@@ -1,0 +1,57 @@
+Firestore Emulator integration · 2026-12-28 ICT. Parent e3a1936fed4d7191e8232b632d597e7c100280b3 with code in this commit.
+Java runtime OpenJDK 21.0.13.1, Linux x64. Official Firebase Tools metadata
+https://github.com/firebase/firebase-tools/blob/v15.2.1/src/emulator/downloadableEmulatorInfo.json
+Blob 70f419e2afaadc67d29e62d5af1eb1c0016c04ab
+https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.20.2.jar
+First attempted the current emulator. Its class version requires a new Java version.
+PASS official Firestore emulator 139904327 05fc86a1b77fd2c2cb145b54a23755a48fdd990699aff2916b8d560bff55867a
+Error: LinkageError occurred while loading main class com.google.cloud.datastore.emulator.firestore.CloudFirestore
+	java.lang.UnsupportedClassVersionError: com/google/cloud/datastore/emulator/firestore/CloudFirestore has been compiled by a more recent version of the Java Runtime (class file version 69.0), this version of the Java Runtime only recognizes class file versions up to 65.0
+
+Selected the Java 21-compatible version instead. Pinned archive verified before launch and each test execution.
+PASS official Firestore emulator 123046947 4a117fc297b1441eac1b7756e80442e86ef88865b9e3caf6f59eabf83da574f8
+
+node integration/geolab/firestore-stage.mjs ../validation-r7/firestore/cloud-firestore-emulator-v1.20.2.jar
+PASS Firestore Emulator 1.20.2: fixture rules, typed profile, no cross-user write, role change, ban and restore
+✔ Manual route verifies an ephemeral local identity and separates staff, paid users and suspended roles (7503.759677ms)
+✔ A delayed profile read must not repopulate the cache after explicit invalidation (0.613848ms)
+✔ A slow response must not overwrite a fresher role decision for the same user (3.656458ms)
+✔ Parallel cold reads keep the latest completed decision without sharing pending I/O (0.536662ms)
+✔ A failed refresh cannot retain stale staff access or delete the next successful read (1.702234ms)
+✔ The 500-entry cap also applies while reads are pending (6.697652ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7801.550948
+
+Second run, production and wrong-jar checks first
+Use node integration/geolab/firestore-stage.mjs <verified-emulator-1.20.2.jar> inside staging only.
+PASS production refused
+PASS unapproved JAR version rejected before launch
+PASS Firestore Emulator 1.20.2: fixture rules, typed profile, no cross-user write, role change, ban and restore
+✔ Manual route verifies an ephemeral local identity and separates staff, paid users and suspended roles (6581.310125ms)
+✔ A delayed profile read must not repopulate the cache after explicit invalidation (0.602601ms)
+✔ A slow response must not overwrite a fresher role decision for the same user (0.309878ms)
+✔ Parallel cold reads keep the latest completed decision without sharing pending I/O (0.171339ms)
+✔ A failed refresh cannot retain stale staff access or delete the next successful read (0.301295ms)
+✔ The 500-entry cap also applies while reads are pending (2.061557ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6738.980113
+PASS second clean Firestore session
+
+Real Firestore Emulator REST document I/O through a loopback-only test adapter, actual Firestore codec,
+Worker and application authorization logic. Random demo project, fresh directory, no real token, account,
+cloud SDK credentials, Functions or production rule set. Tested missing, paid, staff, banned, demoted
+and restored staff profiles with explicit invalidation. Real Firebase Authentication, deployment IAM,
+production Firestore rules, provider fallback, multi-isolate revocation and billing remain unverified.
+The six identity tests overlap with the Node suite. Do not add six to that suite's count.

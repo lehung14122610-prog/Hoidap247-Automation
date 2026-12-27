@@ -128,6 +128,10 @@ test('Manual route verifies an ephemeral local identity and separates staff, pai
     await submit('separate-account', contributor, 200);
     now += 60000;
     await submit('renewed-session', contributor, 200);
+    if (process.env.GEOLAB_FIRESTORE_JAR) {
+        const { testProfiles } = await import('./firestore-stage.mjs');
+        await testProfiles(process.env.GEOLAB_FIRESTORE_JAR, auth, env, submit);
+    }
     assert.equal(keysRead, 1);
     assert.equal(offline.mock.callCount(), 1);
 });
