@@ -1,0 +1,93 @@
+GeoLab HTTP validation · parent a5957ee335a82aad2a127ccbae928bc9cf2a7de9 · 2026-12-27 ICT
+Only in-process requests and temporary loopback staging. No live authentication.
+Before (Node 24.24.0):
+ordinary 200 OK
+leading NBSP 200 OK
+trailing VT 200 OK
+trailing line separator 200 OK
+size cancel calls 1 returned before cleanup: false
+size eventual status 413
+bad encoding cancel calls 1 returned before cleanup: false
+bad encoding eventual status 400
+✔ All manual examples produce the same summary on the server and in the editor (444.943842ms)
+✔ Reject commands, duplicate fields, forged ASTs and contradictions without echoing user text (2.831441ms)
+✔ Bound streaming input and reject non-JSON, invalid encoding and unexpected methods (1.906202ms)
+✔ Decode UTF-8 split across chunks and enforce the same 40,000 character limit as the editor (2.515073ms)
+✖ HTTP permits only JSON whitespace around the object and keeps editor paste conveniences local (2.524238ms)
+✖ Bad uploads are cancelled without waiting for transport cleanup to settle (4.492884ms)
+✖ An unfinished upload times out even after a partial read and is cancelled once (2.052053ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 4
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+
+After:
+ordinary 200 OK
+leading NBSP 400 JSON
+trailing VT 400 JSON
+trailing line separator 400 JSON
+size cancel calls 1 returned before cleanup: true
+size eventual status 413
+bad encoding cancel calls 1 returned before cleanup: true
+bad encoding eventual status 400
+
+node --test --test-reporter=spec server/test/geolab-manual.test.js
+✔ All manual examples produce the same summary on the server and in the editor (579.704908ms)
+✔ Reject commands, duplicate fields, forged ASTs and contradictions without echoing user text (5.933091ms)
+✔ Bound streaming input and reject non-JSON, invalid encoding and unexpected methods (4.185278ms)
+✔ Decode UTF-8 split across chunks and enforce the same 40,000 character limit as the editor (7.36093ms)
+✔ HTTP permits only JSON whitespace around the object and keeps editor paste conveniences local (9.432131ms)
+✔ Bad uploads are cancelled without waiting for transport cleanup to settle (10.320465ms)
+✔ An unfinished upload times out even after a partial read and is cancelled once (7.631128ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 893.238131
+
+node integration/geolab/bundle-fixture.mjs ../validation-r5/bundler/usr/bin/esbuild ../validation-r5/workerd
+workerd/server/server/run.rs:1394: debug: [ TEST ] manual
+PASS workerd upload: strict JSON, size, partial stream 408, cancellation, origin and retry
+PASS workerd fixture: 102 drawings, 32 synthetic inputs, role, origin and rate checks
+workerd/server/server/run.rs:1401: debug: [ PASS ] manual (10.303107674s)
+PASS staged Worker 187027 bytes, staff site 22083 bytes, square validated
+
+PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/browser_test.py --browser ../validation-r5/browser/usr/lib/chromium/chromium-headless-shell --mirror --cache ../validation-r5/cache --group draft --site --faults --esbuild ../validation-r5/bundler/usr/bin/esbuild
+PROFILE faults site
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS incomplete applet API is released after a render failure
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS matching native GGB accepted, same IDs with changed height rejected
+PASS native curve snapshot matches, changed formula with identical points disables GGB
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS staff 15 s timeout discards late results
+PASS staff logout, offline, 401/403/413/422/429/500 and malformed 200, successful retry
+PASS no external access, cache hits 0
+
+This run included a mock HTTP 408 with an untrusted error string. The print label
+did not list 408 at that point; only the final print text was updated afterward.
+node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+✖ GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ (0.827511ms)
+✔ 102 constructions have a closed wire format with ordered references and a verified scale (398.091038ms)
+ℹ tests 292
+ℹ suites 0
+ℹ pass 291
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1662.930907
+
+Exit 1, missing extension/popup.js in approved partial checkout. All other tests passed.

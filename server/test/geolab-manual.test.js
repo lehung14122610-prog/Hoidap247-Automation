@@ -80,3 +80,61 @@ test('Decode UTF-8 split across chunks and enforce the same 40,000 character lim
     assert.equal((await check(raw.padEnd(40000))).status, 200);
     assert.equal((await check(raw.padEnd(40001))).status, 413);
 });
+
+const nextTurn = () => new Promise(resolve => setImmediate(resolve));
+
+test('HTTP permits only JSON whitespace around the object and keeps editor paste conveniences local', async () => {
+    const raw = '{"version":1,"template":{"kind":"square","side":2}}';
+    const ws = ' \t\n\r';
+    assert.equal((await check(ws + raw + ws)).status, 200);
+    for (const ch of ['\u00a0', '\f', '\v', '\u2028', '\u2029']) {
+        // The manual editor can still clean up text copied from rich content.
+        assert.equal(prepareManual(ch + raw + ch).points.length, 4);
+        for (const text of [ch + raw, raw + ch]) {
+            const r = await check(text);
+            assert.equal(r.status, 400);
+            assert.equal(r.body.code, 'JSON');
+        }
+    }
+});
+
+test('Bad uploads are cancelled without waiting for transport cleanup to settle', async () => {
+    for (const [chunk, status] of [[new Uint8Array(40001).fill(32), 413], [Uint8Array.of(255), 400]]) {
+        let cancelled = 0, release, result;
+        const cleanup = new Promise(done => { release = done; });
+        const pending = check(new ReadableStream({
+            start(c) { c.enqueue(chunk); },
+            cancel() { cancelled++; return cleanup; },
+        })).then(r => { result = r; });
+        await nextTurn();
+        const beforeCleanup = result;
+        release();
+        await pending;
+        assert.equal(cancelled, 1);
+        assert.equal(beforeCleanup?.status, status);
+    }
+});
+
+test('An unfinished upload times out even after a partial read and is cancelled once', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let controller, cancelled = 0, result;
+    const pending = check(new ReadableStream({
+        start(c) { controller = c; },
+        cancel() { cancelled++; },
+    })).then(r => { result = r; });
+    await nextTurn();
+    t.mock.timers.tick(9999);
+    controller.enqueue(new TextEncoder().encode('{"version":1,'));
+    await nextTurn();
+    assert.equal(result, undefined);
+    t.mock.timers.tick(1);
+    await nextTurn();
+    const atDeadline = result;
+    if (!cancelled) controller.close();
+    await pending;
+    assert.equal(atDeadline?.status, 408);
+    assert.equal(atDeadline.body.code, 'TIMEOUT');
+    assert.equal(cancelled, 1);
+    assert.doesNotMatch(JSON.stringify(atDeadline.body), /version/);
+    assert.equal((await check('{"version":1,"template":{"kind":"square","side":2}}')).status, 200);
+});

@@ -6,6 +6,10 @@ Mốc gốc `1bcb668`. [Nhật ký kiểm tra thanh bên](integration/geolab/evi
 
 Đã sửa lấy mẫu đầu mút thập phân, số giao điểm sát tiếp tuyến và kiểm tra diện tích, thể tích nhỏ. [Nhật ký và ca hồi quy](integration/geolab/evidence/round5-precision.txt). 10/10 ca số học qua, toàn bộ Node đạt 287/288, còn ca thiếu `popup.js`. [Đã kiểm tra qua applet](integration/geolab/evidence/round5-boundary.txt) trên `942c2b6` cho 8 bài riêng. Mỗi bài xuất PNG/GGB và mở lại GGB, có kiểm tra tọa độ độc lập. [Editor cảnh báo](integration/geolab/evidence/round5-visibility.txt) khi hai nghiệm cách nhau dưới 2 px trên hình chiếu, kể cả chỉ vẽ một nhánh. Đã xuất và mở lại 8/8 bài sau thay đổi.
 
+### Mốc tiếp nhận dữ liệu
+
+[Worker, giao diện và giới hạn](integration/geolab/evidence/round5-http.txt). Giới hạn tổng 10 giây khi đọc nội dung, trả 408 cho lượt chưa xong, hủy luồng lỗi không chờ hạ tầng dọn xong. Kiểm tra khoảng trắng JSON ở hai đầu. Đã thử workerd tách dịch vụ ngoài với 102 bài và 32 đầu vào tổng hợp. Node 291/292, vẫn thiếu một tệp trong bản thử.
+
 ## Bàn giao trước đợt này
 
 [Ứng viên `78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88) trên `integration/geolab-release` của `lehung14122610-prog/Hoidap247-Automation`. 29 commit và 62 tệp thay đổi so với `geometry-lab-v2` tại thời điểm chốt mã. Các commit bằng chứng và tài liệu sau đó không thay đổi chương trình.

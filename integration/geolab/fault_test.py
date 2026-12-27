@@ -283,6 +283,7 @@ def site_faults(page, verify, sample):
     literal = "<img src=x onerror=alert(3)>"
     for code, data, expected in [
         (0, None, invalid), (401, {}, "quyền"), (403, {}, "quyền"), (413, {}, "40.000"),
+        (408, {"error": literal}, "Hết thời gian nhận dữ liệu"),
         (422, {"error": literal}, "dữ kiện"), (429, {}, "chờ một phút"), (500, {"error": literal}, invalid),
         (200, {"ok": True, "family": literal}, invalid),
         (200, {**valid, "family": ["geometry"]}, invalid),
@@ -317,4 +318,4 @@ def site_faults(page, verify, sample):
     page.locator("#logout").click()
     save.click()
     expect(save).to_be_disabled()
-    print("PASS staff logout, offline, 401/403/413/422/429/500 and malformed 200, successful retry", flush=True)
+    print("PASS staff logout, offline, 401/403/408/413/422/429/500 and malformed 200, successful retry", flush=True)

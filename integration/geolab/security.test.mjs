@@ -7,14 +7,15 @@ import { validateRenderRequest } from '../../geometry-lab-v2/commands.mjs';
 import { acceptsHello, packageOrigins, protocol } from '../../geometry-lab-v2/origins.mjs';
 import { createLocalServers, editorFiles } from '../../geometry-lab-v2/serve.mjs';
 import { extraCases } from './cases.mjs';
+import { precisionCases } from './precision-cases.mjs';
 
 function request(spec, scale = 1) {
     return { plan: forApplet(compile(spec)), scale };
 }
 
-test('94 constructions have a closed wire format with ordered references and a verified scale', () => {
-    const samples = [...Object.values(catalog).flatMap(group => group.samples), ...extraCases];
-    assert.equal(samples.length, 94);
+test('102 constructions have a closed wire format with ordered references and a verified scale', () => {
+    const samples = [...Object.values(catalog).flatMap(group => group.samples), ...extraCases, ...precisionCases];
+    assert.equal(samples.length, 102);
     for (const { spec } of samples) {
         const plan = compile(spec);
         for (const scale of [1, 2]) {

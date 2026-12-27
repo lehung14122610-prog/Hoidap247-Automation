@@ -10,6 +10,7 @@ import { siteModules } from './site-modules.mjs';
 import { editorFiles } from '../../geometry-lab-v2/serve.mjs';
 import { catalog } from '../../geometry-lab-v2/catalog.mjs';
 import { extraCases } from './cases.mjs';
+import { precisionCases } from './precision-cases.mjs';
 
 const root = new URL('../../', import.meta.url);
 
@@ -55,10 +56,10 @@ function bundle(esbuild, dir, entry, output) {
 }
 
 async function testRuntime(dir, binary) {
-    const samples = [...Object.values(catalog).flatMap(group => group.samples), ...extraCases];
+    const samples = [...Object.values(catalog).flatMap(group => group.samples), ...extraCases, ...precisionCases];
     const errors = JSON.parse(await readFile(new URL('./weak-inputs.json', import.meta.url)));
     const cases = { valid: samples.map(item => item.spec), errors };
-    if (cases.valid.length !== 94 || cases.errors.length !== 32) throw Error('Unexpected case count');
+    if (cases.valid.length !== 102 || cases.errors.length !== 32) throw Error('Unexpected case count');
     await writeFile(join(dir, 'cases.json'), JSON.stringify(cases));
     for (const file of ['workerd-entry.mjs', 'staging.capnp'])
         await copyFile(new URL(file, import.meta.url), join(dir, file));
