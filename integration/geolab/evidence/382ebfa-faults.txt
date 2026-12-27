@@ -1,0 +1,21 @@
+GeoLab manual · 2026-12-27 ICT · 382ebfad06588b77adcb7fcac613a2ba93066273 · faults
+Chromium headless-shell 156.0.8078.79, isolated HTTP mirror of --geolab-only. No native MV3 installation.
+Offline cache of GeoGebra Classic 5.4.936.0. Synthetic identities and drawings only.
+PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/browser_test.py --browser ../validation-r5/browser/usr/lib/chromium/chromium-headless-shell --mirror --cache ../validation-r5/cache --group all --site --extra --faults --esbuild ../validation-r5/bundler/usr/bin/esbuild --evidence ../validation-r5/extra-round5
+Selected PROFILE and PASS lines from this profile, in original order:
+PROFILE faults site
+PASS popup → editor HTTP fixture
+PASS editor, input validation, local files, prompts, viewport widths
+PASS missing renderer fails closed, editing and retry remain available
+PASS 32 synthetic inputs through packaged UI; literal text and no automatic render
+PASS offline CDN and missing WebGL leave the draft editable, nothing exported
+PASS incomplete applet API is released after a render failure
+PASS cancel, edit, 120 s render deadline, typed channel and iframe cleanup
+PASS matching native GGB accepted, same IDs with changed height rejected
+PASS native curve snapshot matches, changed formula with identical points disables GGB
+PASS wrong protocol, literal error, malformed, mis-sized and blank PNG; PNG-only review with broken GGB
+PASS staff UI uses a single staged bundle and bundled Worker
+PASS authenticated fixture mount, no automatic POST, stale reply rejected, exact JSON handoff
+PASS staff 15 s timeout discards late results
+PASS staff logout, offline, 401/403/408/413/422/429/500 and malformed 200, successful retry
+PASS no external access, cache hits 0

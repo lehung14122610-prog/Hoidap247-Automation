@@ -1,8 +1,20 @@
-# GeoLab v2 · Đợt kiểm tra tiếp theo ngày 27/12/2026
+# GeoLab v2 · Bàn giao ngày 27/12/2026
 
-Mã ứng viên `382ebfad06588b77adcb7fcac613a2ba93066273`. [Node, schema, build, workerd](integration/geolab/evidence/382ebfa-checks.txt) và [kiểm tra quyền cục bộ](integration/geolab/evidence/382ebfa-auth.txt). 297/298 ca Node đạt, kiểm tra được 138 tệp đúng SHA. Đã xuất và mở lại đủ 82 mẫu gốc trên cùng mã, gồm [15 cơ bản](integration/geolab/evidence/382ebfa-basic.txt), [18 nâng cao](integration/geolab/evidence/382ebfa-advanced.txt), [24 đồ thị](integration/geolab/evidence/382ebfa-graph.txt) và [25 không gian](integration/geolab/evidence/382ebfa-space.txt). Đang kiểm tra các bài ngoài danh mục và luồng lỗi.
+**GO kiểm thử nội bộ trên dữ liệu giả. NO-GO phát hành hoặc nhập vào nhánh chính.** [Ứng viên `382ebfa`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/382ebfad06588b77adcb7fcac613a2ba93066273) · [Báo cáo](RELEASE_REPORT.md) · [Ma trận kiểm thử](TEST_MATRIX.md) · [Bảo mật](SECURITY_REVIEW.md).
+
+## Kết quả đợt 5
+
+Mã ứng viên `382ebfad06588b77adcb7fcac613a2ba93066273`. [Node, schema, build, workerd](integration/geolab/evidence/382ebfa-checks.txt) và [kiểm tra quyền cục bộ](integration/geolab/evidence/382ebfa-auth.txt). 297/298 ca Node đạt, kiểm tra được 138 tệp đúng SHA. Đã xuất và mở lại đủ 82 mẫu gốc trên cùng mã, gồm [15 cơ bản](integration/geolab/evidence/382ebfa-basic.txt), [18 nâng cao](integration/geolab/evidence/382ebfa-advanced.txt), [24 đồ thị](integration/geolab/evidence/382ebfa-graph.txt) và [25 không gian](integration/geolab/evidence/382ebfa-space.txt). Đã hoàn tất cả [12 bài ngoài mẫu và hình vuông quản trị](integration/geolab/evidence/382ebfa-extra.txt), [8 bài sát biên](integration/geolab/evidence/382ebfa-precision.txt) và [thử lỗi](integration/geolab/evidence/382ebfa-faults.txt). **102/102 bài** xuất qua các nút PNG/GGB của editor và mở lại GGB bằng applet mới cho từng nhóm. Hình vuông từ trang quản trị tính riêng. Cả hai lệnh trình duyệt trả mã 0 trên mã ứng viên. 138 tệp nguồn và kiểm thử khớp GitHub trước và sau lượt chạy. Chỉ thay nhật ký và báo cáo sau khi chốt mã.
 
 Mốc gốc `1bcb668`. [Nhật ký kiểm tra thanh bên](integration/geolab/evidence/round5-entry.txt). Đã tách ca kiểm hai liên kết HTML và manifest khỏi ca kiểm mã JS cũ. Ca đóng gói đã đạt. Vẫn thiếu `extension/popup.js` trong bản thử được phép, nên lượt đầy đủ còn 1 lỗi ENOENT. Chromium đầy đủ có sandbox tiếp tục dừng khi tạo socket AF_UNIX. Duy trì **NO-GO phát hành**.
+
+### Việc cần môi trường khác
+
+1. Chạy cả 298 ca Node trong checkout đầy đủ được cấp quyền. Nạp gói `--geolab-only` trong hồ sơ Chromium sạch có sandbox. Thử popup, editor, iframe, duyệt, tải và mở lại. HTTP loopback không xác nhận các bước của Chrome.
+2. Kiểm tra bản dựng đầy đủ và quyền trên staging được phê duyệt. Thử thu hồi phiên, khóa tài khoản, đổi vai trò, CORS và hạn mức giữa nhiều Worker. Bộ đệm hồ sơ trong một tiến trình tồn tại 15 giây. Đợt này chỉ dùng danh tính giả và gói thử không có kết nối dịch vụ.
+3. Xác nhận điều kiện sử dụng GeoGebra và chính sách MV3 trước khi phân phối. Không dùng gói Worker có dịch vụ giả cho triển khai. Xem [hướng dẫn thử và hoàn tác](RELEASE_REPORT.md).
+
+## Các mốc trong đợt 5
 
 ### Mốc số học
 
@@ -16,7 +28,7 @@ Mốc gốc `1bcb668`. [Nhật ký kiểm tra thanh bên](integration/geolab/evi
 
 [Ca mô phỏng, dữ liệu sinh và applet thật](integration/geolab/evidence/round5-stress.txt). Thể tích 10⁻⁹ không còn chấp nhận kết quả 0 từ API. Khi mở lại tệp lập phương trong 8 bài riêng, applet đọc đúng diện tích đáy và thể tích. Năm nhóm kiểm thử sinh dữ liệu đều đạt.
 
-## Bàn giao trước đợt này
+## Kết quả lịch sử trước đợt 5
 
 [Ứng viên `78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88) trên `integration/geolab-release` của `lehung14122610-prog/Hoidap247-Automation`. 29 commit và 62 tệp thay đổi so với `geometry-lab-v2` tại thời điểm chốt mã. Các commit bằng chứng và tài liệu sau đó không thay đổi chương trình.
 
@@ -29,7 +41,7 @@ Mốc gốc `1bcb668`. [Nhật ký kiểm tra thanh bên](integration/geolab/evi
 | `78e2589` | Yêu cầu cờ xác minh email đúng kiểu khi cấp Super Admin theo email. Cần thử trên staging trước khi nâng cấp Worker. [Hai kiểm thử quyền](integration/geolab/evidence/78e2589-roles.txt) |
 | Kiểm tra độc lập | [Node, schema, build, workerd và trình duyệt](integration/geolab/evidence/78e2589-checks.txt). 276 ca đạt và 1 ca thiếu tệp `popup.js`. Chromium có sandbox dừng khi tạo socket AF_UNIX trước khi nạp tiện ích. |
 
-**Kết quả cuối.** Đã duyệt và xuất 94 PNG, tải 94 GGB và mở lại 94 GGB bằng applet GeoGebra Classic 5.4.936.0 trong một lệnh tách sáu hồ sơ. [15 cơ bản](integration/geolab/evidence/78e2589-basic.txt), [18 nâng cao](integration/geolab/evidence/78e2589-advanced.txt), [24 đồ thị](integration/geolab/evidence/78e2589-graph.txt), [25 không gian](integration/geolab/evidence/78e2589-space.txt), [12 ngoài mẫu và một hình quản trị riêng](integration/geolab/evidence/78e2589-extra.txt). [Hồ sơ mô phỏng lỗi](integration/geolab/evidence/78e2589-faults.txt) chạy sau các bài thật. Không quá hạn ngoài dự kiến, không cần chạy lại trên mã ứng viên. Các tệp lịch sử `610d0ad` và `f05eacd` không được cộng vào số liệu của ứng viên.
+**Kết quả đợt 4.** Đã duyệt và xuất 94 PNG, tải 94 GGB và mở lại 94 GGB bằng applet GeoGebra Classic 5.4.936.0 trong một lệnh tách sáu hồ sơ. [15 cơ bản](integration/geolab/evidence/78e2589-basic.txt), [18 nâng cao](integration/geolab/evidence/78e2589-advanced.txt), [24 đồ thị](integration/geolab/evidence/78e2589-graph.txt), [25 không gian](integration/geolab/evidence/78e2589-space.txt), [12 ngoài mẫu và một hình quản trị riêng](integration/geolab/evidence/78e2589-extra.txt). [Hồ sơ mô phỏng lỗi](integration/geolab/evidence/78e2589-faults.txt) chạy sau các bài thật. Không quá hạn ngoài dự kiến, không cần chạy lại trên mã ứng viên. Các tệp lịch sử `610d0ad` và `f05eacd` không được cộng vào số liệu của ứng viên.
 
 ## Mốc đầu đợt 4 · `610d0ad`
 
@@ -109,7 +121,7 @@ node geometry-lab-v2/serve.mjs
 | `d0383a820278cce5a476516ddb5de6af7a7edbf4` | Thay sandbox quản trị sau xác thực, khóa tải khi sửa dữ liệu và thêm fixture trang quản trị. |
 | `e9d79ac4f271b9f1787ca83d468f7d3095467600` | Hướng dẫn và điều kiện sử dụng GeoGebra. |
 
-## Kết quả đã kiểm tra
+## Kết quả đã kiểm tra trong đợt 1
 
 - **214/214 kiểm thử Node** gồm 203 ca gốc và 11 ca tích hợp. Đã gọi `worker.fetch` qua router thật với danh tính và dịch vụ ngoài giả lập. Kiểm tra quyền, JSON sai, khóa trùng, mâu thuẫn, AST quá sâu, biểu thức không được phép, lệnh giả và lỗi kích thước.
 - **82/82 mẫu** hợp lệ với cả JSON Schema 2020-12 đầy đủ và schema rút gọn. Trình biên tập và Worker trả cùng kết quả cho các mẫu.
@@ -129,7 +141,7 @@ python3 integration/geolab/browser_test.py --browser "$CHROMIUM" --mirror --site
 
 Để chạy cả phần xuất và mở lại, thêm `--group all --cache "$GGB_CACHE"` vào lệnh cuối. Bộ đệm phải có sẵn hợp pháp. Mỗi URL tài nguyên chính thức ánh xạ tới tệp tên SHA-256 dạng hex của URL và tệp cùng tên thêm đuôi `.json` chứa `[url, headers]`. Không đóng gói hoặc phân phối thư viện, bộ đệm hay dữ liệu phiên. Bỏ `--mirror` để chạy phép thử MV3 unpacked với Chromium đầy đủ có hỗ trợ tiện ích.
 
-## Giới hạn và bước tiếp theo
+## Giới hạn tại đợt 1
 
 1. Chromium Headless Shell trả `ERR_ABORTED` khi mở URL `chrome-extension://`. Chưa xác minh MV3 unpacked, quyền truy cập mạng nội bộ trên Chrome đầy đủ hoặc toàn bộ thanh bên sản xuất. Thử lại bản riêng trong hồ sơ sạch, kiểm tra CSP và thao tác mở, duyệt, tải trước khi xem xét phát hành.
 2. Chưa chạy bản quản trị đầy đủ, Firebase, Wrangler hay gói ZIP sản xuất. Xác minh trong staging được cấp phép rằng khối sandbox cũ vẫn nằm ngay trước `geoConfigSaveStatus` với bốn ID mà adapter kiểm tra. Khi bố cục không khớp, adapter giữ nguyên khu vực đó. Kiểm tra bundler Worker có truy cập được thư mục `geometry-lab-v2` ở gốc kho.

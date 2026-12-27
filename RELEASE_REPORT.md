@@ -1,31 +1,36 @@
 # GeoLab v2 · Phiếu nghiệm thu ngày 27/12/2026
 
-**GO cho thử nghiệm tích hợp nội bộ trên dữ liệu giả. NO-GO cho phát hành hoặc nhập vào nhánh chính.** Mã ứng viên [`78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88) trên `integration/geolab-release`. So với `610d0ad`, bộ thử đã tách đồng hồ mô phỏng, trình biên tập kiểm tra thêm định nghĩa GGB và máy chủ yêu cầu cờ xác minh email rõ ràng cho Super Admin. Chưa triển khai.
+**GO cho kiểm thử nội bộ với dữ liệu giả. NO-GO cho phát hành hoặc nhập vào nhánh chính.** Mã ứng viên [`382ebfad06588b77adcb7fcac613a2ba93066273`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/382ebfad06588b77adcb7fcac613a2ba93066273) trên nhánh `integration/geolab-release`. Chưa triển khai. [Ma trận và nhật ký](TEST_MATRIX.md) · [Rà soát bảo mật](SECURITY_REVIEW.md) · [Bàn giao](CHECKPOINT.md).
 
-## Trạng thái
+## Những thay đổi cần kiểm tra khi chuyển phiên bản
 
-| Hạng mục | Kết quả của chính ứng viên |
+- Bộ dựng giữ nguyên hai đầu khoảng thập phân, phân biệt đường ngoài, tiếp xúc và hai giao điểm gần nhau trong giới hạn số thực. Nếu hai nghiệm gần hơn 2 px trên hình chiếu, editor cảnh báo ngay cả khi chỉ vẽ một nhánh. Chọn lại khung nhìn khi cần. Kiểm tra diện tích và thể tích dùng sai số tương đối trong cả mô hình và bước đọc lại số đo từ applet.
+- Worker yêu cầu khoảng trắng đúng chuẩn JSON. Có thể dán văn bản định dạng vào editor để kiểm tra cục bộ trước. Nếu nội dung chưa gửi xong sau 10 giây, Worker trả 408. Giao diện quản trị giữ thời hạn 15 giây và cho phép thử lại. Các thao tác dựng hình, duyệt và xuất vẫn do người dùng thực hiện.
+
+## Kết quả của ứng viên
+
+| Hạng mục | Kết quả và giới hạn |
 | --- | --- |
-| Mã nguồn | Đối chiếu nội dung 135 tệp dùng để thử GeoLab với GitHub. Các commit sau mã ứng viên chỉ bổ sung báo cáo và bằng chứng. |
-| Node.js 24.24.0 | 276 đạt trong 277 ca. Một ca dừng vì máy thử không có `extension/popup.js`. Chạy riêng 276 ca còn lại đạt toàn bộ. Thử bổ sung xác nhận đúng hai liên kết HTML được thay, manifest giữ nguyên và ID sai bị chặn. Còn thiếu kiểm tra JS thanh bên trên checkout đầy đủ. |
-| Schema | Cả 82 mẫu gốc và 12 bài mới đạt trên schema đầy đủ và rút gọn. 32 đầu vào viết tay được phân loại theo lỗi cú pháp, cấu trúc và ngữ nghĩa. Chưa đo mô hình AI thật. |
-| Gói thử và Worker | `--geolab-only` tạo hai lần được 47 tệp giống nhau từng byte, trong đó 44 tệp thuộc editor. esbuild 0.25.5 sinh Worker thử 185.029 byte và giao diện 21.965 byte. workerd 2026-12-23 đạt 94 bản dựng, 32 đầu vào giả lập và các kiểm tra quyền, origin, hạn mức. [Nhật ký](integration/geolab/evidence/78e2589-checks.txt) |
-| Ảnh và GGB | **94/94 bài** qua xuất PNG, GGB, mở lại và kiểm tra đối tượng trong GeoGebra Classic 5.4.936.0 thật. Không có lần chạy lại trên ứng viên. [Ma trận và log từng nhóm](TEST_MATRIX.md). |
-| Cài đặt MV3 | [Chromium đầy đủ](integration/geolab/evidence/78e2589-checks.txt) không thể tạo socket AF_UNIX trong môi trường thử. Chưa xác nhận cài đặt và quyền mở iframe loopback trong MV3. |
-| Phân quyền | [2/2 ca chính sách](integration/geolab/evidence/78e2589-roles.txt) đạt với danh tính giả. Chưa đăng nhập Firebase. |
+| Mã nguồn | 41 commit, 87 tệp khác `geometry-lab-v2` tại thời điểm chốt mã. Đã đối chiếu đúng Git blob của 138 tệp dùng để thử. Bản thử thiếu một số tệp của hệ thống đầy đủ. |
+| Node.js 24.24.0 | **297/298**. Lượt đầy đủ trả mã 1. Thiếu `extension/popup.js` trong bản thử nên chưa thể xác nhận JS thanh bên đã bỏ lời gọi trình dựng cũ. Kiểm tra thay đúng hai liên kết HTML, giữ manifest và từ chối ID sai đã qua độc lập. Không bỏ qua ca bắt buộc. |
+| JSON Schema và tính toán | 82 mẫu, 12 bài ngoài mẫu, 8 bài sát biên đều đạt schema đầy đủ và rút gọn. [Năm nhóm dữ liệu sinh](integration/geolab/stress.test.mjs) kiểm tra tính toán 2D/3D, miền hàm, dữ liệu đầu vào và thông điệp applet. 32 đầu vào viết tay được kiểm riêng. Chưa đo mô hình AI thật. |
+| [Build và Worker](integration/geolab/evidence/382ebfa-checks.txt) | Hai lần tạo gói riêng cho 47 tệp giống từng byte. esbuild 0.25.5 tạo Worker thử 187.027 byte và giao diện 22.083 byte. workerd 2026-12-23 đạt 102 bản dựng, 32 đầu vào giả, kiểm tra HTTP, quyền, origin và hạn mức. |
+| PNG và GGB | **102/102** bài đã xem trước, duyệt trong giao diện thử, xuất cả hai tệp và mở lại GGB bằng GeoGebra Classic 5.4.936.0 thật từ bộ đệm. Đã kiểm tra PNG bằng Pillow. Kết quả áp dụng cho bộ bài này. |
+| Cài MV3 | [Chromium đầy đủ](integration/geolab/evidence/round5-entry.txt) dừng trước khi nạp tiện ích vì hệ điều hành từ chối tạo socket AF_UNIX. Không thay đổi biện pháp bảo vệ. Chưa kiểm tra quyền mở iframe loopback của tiện ích trong Chrome. |
+| [Phân quyền](integration/geolab/evidence/382ebfa-auth.txt) | Đã thử cờ xác minh email, vai trò, tách hai hồ sơ giả và hết hạn cache trong một tiến trình. Hồ sơ cũ có thể còn hiệu lực gần 15 giây sau thay đổi. Chưa thử Firebase. |
 
 ## Đường đi đã xác minh
 
-- Popup của gói riêng mở editor trên bản sao HTTP loopback. Chọn mẫu hoặc nhập JSON, dựng, duyệt rồi tải. GGB được mở bằng GeoGebra mới. Thay dữ liệu hoặc kích thước sẽ hủy duyệt.
-- [Trang quản trị thử](integration/geolab/evidence/78e2589-extra.txt) dùng DOM tối thiểu và Worker đóng gói chạy trong Node. Không tự gửi khi mở. Sau khi kiểm tra, người dùng tải JSON, mở trong editor và duyệt. Hình vuông 900 × 600 xuất PNG/GGB và mở lại thành công, tính riêng ngoài 94 bài. `workerd test` chạy độc lập.
-- [Thử lỗi](integration/geolab/evidence/78e2589-faults.txt) bao gồm tệp cũ có cùng giao điểm nhưng khác công thức, ảnh trắng, mất mạng, hết hạn, thông điệp sai và hủy tác vụ. Đợt đầu trên `610d0ad` từng quá hạn với mặt cầu. Ở `78e2589`, bài đó xuất trong 6,80 giây ở hồ sơ riêng, giữ thời hạn 120 giây. 12 ảnh ngoài mẫu giống từng điểm ảnh với lượt chạy sạch trước khi sửa.
-- Bộ thử chỉ dùng dữ liệu giả và tài nguyên GeoGebra từ bộ đệm cục bộ. Không truy cập Hoidap247, không thực thi luồng tự động gửi bài, trả lời hay bỏ phiếu.
+- Popup của gói riêng mở editor trên bản sao HTTP loopback. Người dùng phải bấm dựng và duyệt ảnh trước khi xuất. Thay dữ liệu hoặc kích thước hủy duyệt. 82 mẫu, [12 bài ngoài danh mục](integration/geolab/evidence/382ebfa-extra.txt) và [8 bài sát biên](integration/geolab/evidence/382ebfa-precision.txt) cùng chạy trên một mã. Các lần thử trước đó không cộng dồn. Cả 12 PNG ngoài danh mục khớp từng byte với ảnh từ `78e2589`.
+- Trang quản trị thử dùng DOM tối thiểu và Worker đóng gói chạy trong Node, không tự gửi khi mở. Hình vuông 900 × 600 qua kiểm tra, tải JSON, mở trong editor, duyệt, xuất và mở lại, tính riêng ngoài 102 bài. Bài `workerd test` chạy độc lập.
+- [Thử lỗi](integration/geolab/evidence/382ebfa-faults.txt) bao gồm tệp cũ có cùng giao điểm nhưng khác công thức, ảnh trắng, mất mạng, thiếu WebGL, hết hạn, thông điệp sai, mất phiên và hủy tác vụ. Việc duyệt trong bộ thử do Playwright thao tác trên dữ liệu giả. Cần kiểm tra bằng mắt với bài thực tế trước khi sử dụng.
+- Không truy cập Hoidap247 hoặc kết nối với luồng tự động đăng, trả lời hay bỏ phiếu. Bộ thử không dùng thông tin đăng nhập, khóa dự án, tài khoản sản xuất hay mô hình AI.
 
 ## Các điều kiện còn thiếu trước phát hành
 
-1. **Tiện ích.** Chạy lại đủ 277 ca trên checkout đầy đủ. Dùng bản build riêng, nạp thật trên Chromium hỗ trợ MV3 với sandbox mặc định. Xác minh ID, popup, hai liên kết của thanh bên khi đóng gói đầy đủ, iframe cổng 4174, CSP, hủy duyệt, tải PNG/GGB và mở lại bằng applet mới. Xác nhận bản dựng sản xuất không đưa thư viện từ xa vào ngữ cảnh tiện ích.
+1. **Tiện ích.** Chạy lại đủ 298 ca trên checkout đầy đủ. Dùng bản build riêng, nạp thật trên Chromium hỗ trợ MV3 với sandbox mặc định. Xác minh ID, popup, hai liên kết của thanh bên khi đóng gói đầy đủ, iframe cổng 4174, CSP, hủy duyệt, tải PNG/GGB và mở lại bằng applet mới. Xác nhận bản dựng sản xuất không đưa thư viện từ xa vào ngữ cảnh tiện ích.
 2. **Máy chủ và quản trị.** Dựng gói sản xuất trong môi trường staging tách biệt, kiểm tra bundler truy cập được `geometry-lab-v2` từ gốc kho. Trang đầy đủ phải còn khối trước `geoConfigSaveStatus` với `geoSandboxRunBtn`, `geoSandboxLocalBtn`, `geoSandboxQuestionInput`, `geoSandboxPreviewImg`. Thử bằng tài khoản staging từ cấp người dùng đến quản trị. Khi chưa xác thực, bị cấm hoặc phiên bị thu hồi, không được tải dữ liệu vừa kiểm bằng phiên đó.
-3. **Vận hành.** Kiểm tra HTTPS origin và giới hạn theo tài khoản. Mặc định 60 lượt trong cửa sổ 60 giây trên mỗi isolate sau xác thực. Nếu cần giới hạn trên toàn hệ thống, kiểm tra cấu hình của gateway. Không phát hành khi chưa xác nhận giấy phép GeoGebra, nguồn thư viện và chính sách mã từ xa.
+3. **Vận hành.** Kiểm tra HTTPS origin và giới hạn theo tài khoản. Xác nhận khoảng trễ thu hồi quyền tối đa chấp nhận được so với cache hồ sơ 15 giây. Mặc định 60 lượt trong cửa sổ 60 giây trên mỗi isolate sau xác thực. Nếu cần giới hạn trên toàn hệ thống, kiểm tra cấu hình của gateway. Không phát hành khi chưa xác nhận giấy phép GeoGebra, nguồn thư viện và chính sách mã từ xa.
 
 ## Cách thử không dùng môi trường thật
 
@@ -43,7 +48,8 @@ node geometry-lab-v2/serve.mjs
 
 ## Chuyển phiên bản và hoàn tác
 
-- Trước khi đổi Worker, kiểm tra tài khoản chủ sở hữu trên staging thực sự có `email_verified: true` hoặc `emailVerified: true` từ dịch vụ danh tính. Giá trị thiếu hoặc sai kiểu không còn cấp quyền Super Admin. Chuẩn bị cách khôi phục tài khoản được phê duyệt. Khi có lỗi, ưu tiên giữ bản vá phân quyền và hoàn tác riêng giao diện GeoLab.
+- Nếu đang dùng phiên bản trước `78e2589`, hãy kiểm tra trước khi nâng cấp Worker rằng tài khoản chủ sở hữu trên staging thực sự có `email_verified: true` hoặc `emailVerified: true` từ dịch vụ danh tính. Giá trị thiếu hoặc sai kiểu không còn cấp quyền Super Admin. Chuẩn bị cách khôi phục tài khoản được phê duyệt. Khi có lỗi, ưu tiên giữ bản vá phân quyền và hoàn tác riêng giao diện GeoLab.
+- Hợp đồng JSON dựng hình giữ nguyên. Khi nâng cấp, cài cả editor và máy chủ applet từ cùng commit. JSON ngoài chuẩn trước đây có khoảng trắng không hợp lệ ở đầu hoặc cuối có thể cần lưu lại. Hai giao điểm gần tiếp xúc cần chọn nhánh rõ. Một khẳng định diện tích, thể tích hoặc tiếp tuyến trước đây được chấp nhận có thể bị từ chối sau khi tính lại. Không tự sửa kích thước để bỏ qua lỗi.
 - Không đổi schema cơ sở dữ liệu. Giữ bản JSON gốc của người dùng. Trước khi thay giao diện, chụp lại cấu hình origin và phiên bản Worker, trang quản trị, tiện ích và máy chủ loopback đang hoạt động. Thử endpoint trước khi trỏ giao diện staging vào đó. Danh sách HTTPS `GEOLAB_ADMIN_ORIGINS` thay thế `WEB_ORIGINS` nếu được đặt. Kiểm tra riêng quyền contributor và hạn mức ở gateway.
-- Khi cần quay lại, dừng thử nghiệm, gỡ gói riêng khỏi hồ sơ thử và dừng máy chủ cục bộ. Nếu đã thử trên staging, khôi phục giao diện và gói tiện ích trước, sau đó đưa Worker và cấu hình origin về phiên bản đã lưu qua quy trình phát hành được cấp phép. Không cần ghi đè lịch sử Git. Không xóa tệp của người dùng.
+- Để đối chiếu, mốc bàn giao trước đợt này là `1bcb6688ef6e197c7549de4d3f5c64a962486feb`, ứng viên mã cũ là `78e258917cf6a6fc0dfbbbc42f446f6e1fbcfe88`. Hai bản đó chưa đủ điều kiện phát hành. Khi cần quay lại, dừng thử nghiệm, gỡ gói riêng khỏi hồ sơ thử và dừng máy chủ cục bộ. Nếu đã thử trên staging, khôi phục giao diện và gói tiện ích trước, sau đó đưa Worker và cấu hình origin về phiên bản đã lưu qua quy trình phát hành được cấp phép. Không cần ghi đè lịch sử Git. Không xóa tệp của người dùng.
 - Chỉ xem xét phát hành sau khi đủ bằng chứng trên trình duyệt MV3, build đầy đủ, trang quản trị thật trong staging, xác thực Firebase và [điều kiện cấp phép GeoGebra](https://www.geogebra.org/license). Không đóng gói lại thư viện hoặc bộ đệm. Chưa xác minh quyền phân phối hay quyền thương mại.
