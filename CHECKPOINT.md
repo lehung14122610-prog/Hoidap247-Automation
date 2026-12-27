@@ -4,6 +4,8 @@
 
 [Máy chủ và phiên quản trị giả](integration/geolab/evidence/round6-staff.txt) đã tái hiện và sửa lỗi kết quả của phiên trước bật lại nút tải. 7/7 chính sách HTTP đạt. Cần đối chiếu tín hiệu đăng xuất với ứng dụng thực và xác minh Firebase, quyền theo gói trả phí và hạn mức dùng chung.
 
+[Kiểm kê thành phần](integration/geolab/evidence/round6-supply.txt) xác minh ZIP và SBOM CycloneDX 1.5 bằng schema công khai đã ghim. Cổng phụ thuộc toàn dự án trả mã 78. Thiếu khai báo giấy phép extension và một thư viện chuyển tiếp, Worker chưa có lockfile. Không đóng gói các thành phần này trong ZIP.
+
 Khởi đầu ở `82f13f7`. `main` đã ở `ae07855` trước đợt này, hơn một commit và không lệch nội dung. Chỉ ghi vào `integration/geolab-release`. [Mở lại JSON dài](integration/geolab/evidence/round6-document.txt) đã qua, 300/301 Node và workerd qua 102 hồ sơ hình + 32 đầu vào giả. Thiếu tệp `popup.js` trong bản thử. Chưa xác nhận phát hành, chưa triển khai.
 
 [Kênh nháp](integration/geolab/evidence/round6-channel.txt) từ chối tài nguyên applet và kết nối ngoài. Đã thử chế độ nháp và chế độ đánh giá tách biệt trên loopback. Gói thử lấy một liên kết cố định riêng. Chỉ mở trình biên tập và không kế thừa mã popup khác. 303/304 ca Node đạt.

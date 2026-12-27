@@ -1,0 +1,86 @@
+Source dependency and payload checks (Linux, 2026-12-27 UTC). Parent b740b20 plus this commit.
+External standards, public data only, fetched by commit. No schema document is bundled in the ZIP.
+https://github.com/CycloneDX/specification/tree/52dc6af1178c975df9b4e880ed34fee682daa7de/schema
+d9c4d08031d45ecf0c4b2f6fcac8eeb8c9e78a65  bom-1.5.schema.json
+f46bfb1e52731ad1280123ff3e2bd29bd18d4bc2  jsf-0.82.schema.json
+566c4a32518c60778e55a56ccf71bf781320b279  spdx.schema.json
+env PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/sbom_check.py --archive ../validation-r6/kit-d/GeoLab-Manual-v2.1.0-test.2.zip --sha256 50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c --schema-dir ../validation-r6/cyclonedx-schemas
+PASS CycloneDX 1.5 schema, detached BOM, full inventory, payload hashes and unique dependency refs
+Version 2.1.0-test.2 payload 102 external prerequisites 2 services 1
+ZIP 50e43e7b4e90d59f5ac5952ecfb03bea84bc6b5084e445a282507c206ab8ba2c SBOM 092e4500a8cf6df3340bb655a8b3ba14b7163b75a1525a63ad50c916a07af0d5
+
+node --test --test-reporter=spec integration/geolab/dependency.test.mjs
+✔ Dependency gate separates install locations from name/version pairs and emits no registry credentials (3.643999ms)
+✔ Dependency gate rejects stale declaration groups and missing lock metadata (2.283046ms)
+✔ Dependency gate withholds a non-version direct source from the public report (0.675009ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 271.237683
+
+node integration/geolab/dependency-report.mjs --strict
+Exit 78 expected because full-application metadata is incomplete.
+{
+  "scope": "Source declarations only. No installation, registry call, vulnerability or legal clearance.",
+  "extension": {
+    "declared": {
+      "archiver": "^8.0.0",
+      "javascript-obfuscator": "^5.4.7"
+    },
+    "manifestLicense": "NOASSERTION",
+    "lock": {
+      "sha256": "6766fef4817287a9e6a22915c1150042c794f49be7ef7d02d0fec402a2247409",
+      "format": 3,
+      "direct": {
+        "archiver": {
+          "range": "^8.0.0",
+          "version": "8.0.0",
+          "license": "MIT"
+        },
+        "javascript-obfuscator": {
+          "range": "^5.4.7",
+          "version": "5.4.7",
+          "license": "BSD-2-Clause"
+        }
+      },
+      "locations": 172,
+      "uniqueNameVersion": 171,
+      "devOnlyLocations": 43,
+      "licenses": {
+        "0BSD": 1,
+        "Apache-2.0": 17,
+        "BSD-2-Clause": 8,
+        "BSD-3-Clause": 5,
+        "BlueOak-1.0.0": 1,
+        "ISC": 5,
+        "MIT": 134,
+        "NOASSERTION": 1
+      },
+      "missingLicense": [
+        "prelude-ls@1.1.2"
+      ],
+      "missingSha512": [],
+      "nonstandardSource": []
+    }
+  },
+  "server": {
+    "declared": {
+      "wrangler": "^3.100.0"
+    },
+    "manifestLicense": "MIT",
+    "lock": null
+  },
+  "issues": [
+    "extension: manifest license not declared",
+    "extension: missingLicense",
+    "server: no package-lock.json in checkout"
+  ]
+}
+
+The full GitHub tree at b740b20 also has no server/package-lock.json.
+A registry integrity field was checked for syntax only. No tarballs were installed or validated by this inventory.
+License declarations are unverified metadata. No grant of rights, signing, SCA or live vulnerability scan inferred.
