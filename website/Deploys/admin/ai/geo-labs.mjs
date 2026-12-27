@@ -38,7 +38,8 @@ function issue(error) {
 // changes, leave it intact. No session, diagram or URL parameter goes to localhost.
 export function mountManualGeoLab() {
     const box = document.getElementById('geoConfigSaveStatus')?.previousElementSibling;
-    if (!box || box.dataset.geolabMounted || !window.AdminLegacy?.isAuthenticated) return false;
+    const signedIn = () => window.AdminLegacy?.isAuthenticated === true;
+    if (!box || box.dataset.geolabMounted || !signedIn()) return false;
     const legacy = ['geoSandboxRunBtn', 'geoSandboxLocalBtn', 'geoSandboxQuestionInput', 'geoSandboxPreviewImg'];
     if (!legacy.every(id => box.contains(document.getElementById(id)))) return false;
 
@@ -56,7 +57,7 @@ export function mountManualGeoLab() {
         target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer',
     });
     open.style.justifySelf = 'start';
-    const instruction = element('p', 'Chạy node geometry-lab-v2/serve.mjs từ thư mục dự án. Mở GeoLab để chọn mẫu hoặc nhập JSON, xem trước và duyệt hình trước khi tải PNG hoặc GGB.');
+    const instruction = element('p', 'Gói thử nội bộ mở bằng Start-GeoLab.cmd. Bản nháp chạy ngoại tuyến. Chỉ bật GeoGebra nếu đã có quyền. Xem trước và duyệt hình trước khi tải PNG hoặc GGB.');
     const label = element('label', 'Kiểm tra JSON với máy chủ quản trị (tùy chọn)', { for: 'geoManualSource' });
     const source = element('textarea', '', {
         id: 'geoManualSource', rows: '8', autocomplete: 'off', spellcheck: 'false',
@@ -68,7 +69,7 @@ export function mountManualGeoLab() {
         font: '14px/1.5 monospace', background: '#0b1424', border: '1px solid #64748b',
         color: '#f1f5f9', borderRadius: '8px',
     });
-    const notice = element('p', 'Chỉ nút Kiểm tra mới gửi JSON này đến máy chủ. Sau khi hợp lệ, tải JSON và dùng Mở JSON trong GeoLab. Không đưa thông tin cá nhân hoặc khóa vào đây.', { id: 'geoManualNotice' });
+    const notice = element('p', 'Chỉ nút Kiểm tra mới gửi JSON này đến máy chủ. Sau khi hợp lệ, tải JSON và dùng Mở JSON trong GeoLab. Không đưa thông tin cá nhân hoặc khóa vào đây. Lưu bản riêng trước khi đổi phiên.', { id: 'geoManualNotice' });
     const actions = element('div', '');
     Object.assign(actions.style, { display: 'flex', flexWrap: 'wrap', gap: '10px' });
     const check = element('button', 'Kiểm tra JSON', { id: 'geoManualCheck', type: 'button', class: 'btn-admin btn-admin-primary' });
@@ -88,14 +89,37 @@ export function mountManualGeoLab() {
         download.disabled = true;
         result.textContent = 'Dữ liệu mới chưa được kiểm tra.';
     }
+    // A true authentication flag before and after an asynchronous call does
+    // not establish continuity. Even a bridge that ignores AbortSignal must
+    // not restore a previous session's approval after the next login event.
+    let bridge = window.AdminLegacy;
+    function forget(message = 'Vui lòng đăng nhập lại.') {
+        invalidate();
+        source.value = JSON.stringify(sample, null, 2);
+        result.textContent = message;
+    }
+    function currentSession() {
+        if (signedIn() && window.AdminLegacy === bridge && panel.isConnected) return true;
+        forget();
+        return false;
+    }
+    window.addEventListener('admin:authenticated', () => {
+        const changed = bridge !== window.AdminLegacy;
+        bridge = window.AdminLegacy;
+        // A repeated bootstrap notification alone should not lose an
+        // unsubmitted draft from the same still-mounted bridge.
+        if (changed || active || verified !== null || !signedIn()) {
+            forget('Phiên kiểm tra đã thay đổi. Hãy nhập và kiểm tra lại JSON.');
+        }
+    });
+    window.addEventListener('admin:logout', () => forget());
+    window.addEventListener('pagehide', () => forget('Hãy kiểm tra lại JSON sau khi trở về trang.'));
+    window.addEventListener('focus', currentSession);
     source.addEventListener('input', invalidate);
     check.addEventListener('click', async () => {
         invalidate();
         const raw = source.value;
-        if (!window.AdminLegacy?.isAuthenticated) {
-            result.textContent = 'Vui lòng đăng nhập lại.';
-            return;
-        }
+        if (!currentSession()) return;
         if (raw.length > 40000 || !raw.trimStart().startsWith('{')) {
             result.textContent = 'Cần một đối tượng JSON dài tối đa 40.000 ký tự.';
             return;
@@ -114,15 +138,12 @@ export function mountManualGeoLab() {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw, signal: job.signal,
             });
             if (job !== active || source.value !== raw) return;
-            if (!window.AdminLegacy?.isAuthenticated) {
-                result.textContent = 'Vui lòng đăng nhập lại.';
-                return;
-            }
+            if (!currentSession()) return;
             result.textContent = summaryText(summary);
             verified = raw;
             download.disabled = false;
         } catch (error) {
-            if (job === active) result.textContent = issue(error);
+            if (job === active && currentSession()) result.textContent = issue(error);
         } finally {
             clearTimeout(timeout);
             if (active === job) {
@@ -132,7 +153,8 @@ export function mountManualGeoLab() {
         }
     });
     download.addEventListener('click', () => {
-        if (verified === null || source.value !== verified || !window.AdminLegacy?.isAuthenticated) return invalidate();
+        if (!currentSession()) return;
+        if (verified === null || source.value !== verified) return invalidate();
         const url = URL.createObjectURL(new Blob([verified], { type: 'application/json' }));
         const link = element('a', '', { href: url, download: 'geolab.json' });
         link.click();

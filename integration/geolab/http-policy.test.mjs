@@ -108,3 +108,39 @@ test('A full table retains active accounts and admits new ones when the oldest e
     assert.equal(consume('other', 60000).status, 429);
     assert.equal(consume('other', 60001).status, 200);
 });
+
+test('Interleaved staff sessions get independent counters, summaries and no reflected input', async () => {
+    // All requests go to the in-memory Worker with synthetic identity hooks.
+    const cases = [
+        { id: 'fixture-square-01', role: 'admin', points: 4, doc: body },
+        { id: 'fixture-triangle-02', role: 'contributor', points: 3,
+            doc: '{"version":1,"template":{"kind":"equilateral_triangle","side":5}}' },
+    ];
+    const attempt = async ({ id, role, points, doc }) => {
+        const response = await fixtureWorker.fetch(new Request(same + path, {
+            method: 'POST', headers: { Origin: staff, 'Content-Type': 'application/json',
+                'X-Fixture-Role': role, 'X-Fixture-User': id }, body: doc,
+        }), {}, {});
+        checkHeaders(response, response.status, staff);
+        const text = await response.text();
+        for (const session of cases) assert.ok(!text.includes(session.id));
+        assert.doesNotMatch(text, /"template"|"objects"|"commands"|"uid"/);
+        const result = JSON.parse(text);
+        if (response.status === 200) {
+            assert.equal(result.ok, true);
+            assert.equal(result.points, points);
+            assert.equal(response.headers.get('Retry-After'), null);
+        } else {
+            assert.equal(response.status, 429, text);
+            assert.equal(result.code, 'RATE_LIMIT');
+            const seconds = Number(response.headers.get('Retry-After'));
+            assert.ok(Number.isInteger(seconds) && seconds >= 1 && seconds <= 60);
+        }
+        return [id, response.status];
+    };
+    const results = await Promise.all(Array.from({ length: 62 }, () => cases.map(attempt)).flat());
+    for (const { id } of cases) {
+        assert.equal(results.filter(([subject, status]) => subject === id && status === 200).length, 60);
+        assert.equal(results.filter(([subject, status]) => subject === id && status === 429).length, 2);
+    }
+});

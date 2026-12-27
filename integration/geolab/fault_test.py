@@ -275,7 +275,35 @@ def site_faults(page, verify, sample):
     check.click()
     expect(status).to_contain_text("đăng nhập lại")
     page.locator("#login").click()
+    # The bridge can finish reading a response before logout. A subsequent login
+    # must not make that stale response eligible for a download again.
+    area = page.locator("#geoManualSource")
+    alternate = '{"version":1,"mode":"measured","template":{"kind":"square","side":13}}'
+    area.fill(alternate)
+    check.click()
+    expect(page.locator("#release")).to_be_visible()
+    page.locator("#logout").click()
+    page.locator("#login").click()
+    page.locator("#release").click()
+    expect(page.locator("#release")).to_be_hidden()
+    expect(save).to_be_disabled()
+    expect(check).to_be_enabled()
+    expect(area).not_to_have_value(alternate)
     page.locator("#defer").uncheck()
+    area.fill(alternate)
+    check.click()
+    expect(save).to_be_enabled()
+    page.locator("#logout").click()
+    page.locator("#login").click()
+    expect(save).to_be_disabled()
+    expect(area).not_to_have_value(alternate)
+    # A host with an explicit logout event can also clear unsubmitted data.
+    area.fill(alternate)
+    page.evaluate("window.dispatchEvent(new Event('admin:logout'))")
+    expect(area).not_to_have_value(alternate)
+    expect(save).to_be_disabled()
+    area.fill(sample)
+    print("PASS account transition discards pending and already approved documents, explicit logout clears input", flush=True)
 
     valid = {"ok": True, "version": 1, "mode": "measured", "family": "geometry", "frame": [900, 600],
              "points": 4, "marks": 3, "checks": 0, "assumptions": 0, "warnings": 0}
