@@ -4,6 +4,8 @@ Khởi đầu ở `82f13f7`. `main` đã ở `ae07855` trước đợt này, hơ
 
 [Kênh nháp](integration/geolab/evidence/round6-channel.txt) từ chối tài nguyên applet và kết nối ngoài. Đã thử chế độ nháp và chế độ đánh giá tách biệt trên loopback. Gói thử lấy một liên kết cố định riêng. Chỉ mở trình biên tập và không kế thừa mã popup khác. 303/304 ca Node đạt.
 
+[Gói riêng GeoLab-Manual-v2.1.0-test.1](integration/geolab/evidence/round6-kit.txt) tạo lại giống từng byte ở hai đích, chứa 104 tệp. SHA-256 ZIP `88f7b1157bd1d7c4b8eff7aa0e4f15d3013b4ce122df4fb5b4a6968ad9177ff7`. [Hướng dẫn dùng thử trên Windows](integration/geolab/MANUAL_WINDOWS.md). 7/7 kiểm thử CLI đạt trên Linux. Mặc định ngoại tuyến. Chặn profile thương mại. Chưa xác nhận Chrome MV3, Windows hoặc giấy phép.
+
 ## Bàn giao đợt trước
 
 **GO kiểm thử nội bộ trên dữ liệu giả. NO-GO phát hành hoặc nhập vào nhánh chính.** [Ứng viên `382ebfa`](https://github.com/lehung14122610-prog/Hoidap247-Automation/commit/382ebfad06588b77adcb7fcac613a2ba93066273) · [Báo cáo](RELEASE_REPORT.md) · [Ma trận kiểm thử](TEST_MATRIX.md) · [Bảo mật](SECURITY_REVIEW.md).

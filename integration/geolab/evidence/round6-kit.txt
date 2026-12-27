@@ -1,0 +1,32 @@
+GeoLab Manual, isolated kit gate. 2026-12-27 UTC. Parent 56f49a4 plus the code in this commit.
+Linux. No GeoGebra distribution, no account or external application call. The generated kit is not committed here.
+Test source (all use throwaway output directories)
+node --test --test-reporter=spec integration/geolab/package.test.mjs
+✔ Builder and launcher refuse commercial profiles and modified policy before creating output (1362.506578ms)
+✔ ZIP is deterministic across destinations and cannot overwrite source or previously built output (999.555811ms)
+✔ ZIP has a minimal manual MV3 popup, local-only editor scripts and matching CycloneDX file inventory (419.646278ms)
+✔ ZIP rejects ambiguous, reserved, absolute and duplicate Windows member names (1.064621ms)
+✔ Unpacked launcher checks the inventory before using any drawing modules (668.866779ms)
+✔ CLI verifies a drawing and preserves UTF-8 BOM and CRLF through an external byte-exact backup (2031.443165ms)
+✔ CLI rejects malformed, oversize and duplicate JSON without printing submitted content (1075.856482ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6780.751626
+
+Independent outputs
+node integration/geolab/package.mjs build --profile internal-test --out ../validation-r6/kit-b
+node integration/geolab/package.mjs build --profile internal-test --out ../validation-r6/kit-c
+cmp each output and sha256sum ../validation-r6/kit-b/GeoLab-Manual-v2.1.0-test.1.*
+{"product":"GeoLab-Manual-v2.1.0-test.1","profile":"internal-test","file":"GeoLab-Manual-v2.1.0-test.1.zip","files":104,"bytes":978681,"sha256":"88f7b1157bd1d7c4b8eff7aa0e4f15d3013b4ce122df4fb5b4a6968ad9177ff7"}
+{"product":"GeoLab-Manual-v2.1.0-test.1","profile":"internal-test","file":"GeoLab-Manual-v2.1.0-test.1.zip","files":104,"bytes":978681,"sha256":"88f7b1157bd1d7c4b8eff7aa0e4f15d3013b4ce122df4fb5b4a6968ad9177ff7"}
+ZIP, digest file and standalone SBOM byte-identical
+339f07e052d8b7f7c45db6880ce34226d3f9fd3c47bbfbf2b3ed51f17397ad05  ../validation-r6/kit-b/GeoLab-Manual-v2.1.0-test.1.cdx.json
+f320613ea076e4a396810532f61e5a0dd5ce2b4d0c7b40f788f04244855988a6  ../validation-r6/kit-b/GeoLab-Manual-v2.1.0-test.1.sha256.txt
+88f7b1157bd1d7c4b8eff7aa0e4f15d3013b4ce122df4fb5b4a6968ad9177ff7  ../validation-r6/kit-b/GeoLab-Manual-v2.1.0-test.1.zip
+
+No Windows shell, native MV3 install, live authentication, payment, actual applet success or permission to sell inferred from this gate.

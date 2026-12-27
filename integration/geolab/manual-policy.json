@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "product": "GeoLab Manual",
+  "version": "2.1.0-test.1",
+  "manifestVersion": "2.1.0.1",
+  "profile": "internal-test",
+  "defaultRenderer": "draft",
+  "evaluationSource": "https://www.geogebra.org/apps/deployggb.js",
+  "commercial": {
+    "status": "blocked",
+    "licenseEvidence": null,
+    "sourceEvidence": null
+  }
+}

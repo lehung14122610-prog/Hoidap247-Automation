@@ -58,8 +58,14 @@ export function createLocalServers(port = 4173, mode = "draft") {
         return;
       }
       try {
-        const bytes = files === draftFiles && name === "applet.html"
+        let bytes = files === draftFiles && name === "applet.html"
           ? draftFrame : await readFile(new URL(name, import.meta.url));
+        if (files === editorFiles && name === "index.html" && bytes.includes('data-geolab-kit="test"')) {
+          const note = offline
+            ? "Nháp ngoại tuyến · Lưu và mở JSON. Xuất PNG và GGB đang tắt."
+            : "Thử nghiệm có mạng · Chỉ bấm Dựng nếu được phép tải GeoGebra. Không dùng dữ liệu nhạy cảm.";
+          bytes = bytes.toString("utf8").replace("Chế độ thử nội bộ.", note);
+        }
         res.writeHead(200, { "Content-Type": types[name.split(".").pop()] + "; charset=utf-8" });
         res.end(req.method === "HEAD" ? undefined : bytes);
       } catch {
