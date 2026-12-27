@@ -1,0 +1,70 @@
+GeoLab role / cache checks · code 382ebfad06588b77adcb7fcac613a2ba93066273 · 2026-12-27 ICT
+Synthetic fixtures with an empty API key. No real identity provider, token, account or project.
+The checked-in auth-service module and HTTP helpers are used. Imports for configuration,
+storage, decoding and cryptographic helpers are fully synthetic. No signature testing.
+PASS missing bearer rejected before storage; 8 verification flag variants and 8 profile variants
+OBSERVED cached profile still contributor at +14999 ms; refreshed banned profile at +15000 ms
+PASS isolate mock: separate user records, explicit refresh, cache invalidation and zero fetch calls
+
+Reproduce from the repository root in Node 24:
+node --input-type=module - <<'JS'
+import { registerHooks } from 'node:module';
+import assert from 'node:assert/strict';
+let calls = 0;
+globalThis.fetch = () => { calls++; throw Error('unexpected network'); };
+const fixtures = new Map([
+  ['users/subject-a',{role:'contributor'}], ['users/subject-b',{role:'user'}],
+]);
+let reads = 0;
+const env = { read(name) { reads++; return fixtures.get(name); } };
+const stubs = {
+  './lib/constants.js': 'export const ADMIN_EMAIL="owner@example.invalid", FIREBASE_API_KEY="", FIREBASE_PROJECT_ID="fixture";',
+  './constants.js': 'export const WEB_ORIGINS=[];',
+  './lib/db.js': 'export const firestore={tryGet:(env,path)=>env.read(path)};',
+  './lib/firestore-codec.js': 'export function firestoreDocumentToObject(obj) { return obj; }',
+  './lib/crypto-service.js': 'export function fromBase64Url(){throw Error("not testing tokens");}',
+};
+const source = new URL('./server/src/',import.meta.url).href;
+const hooks = registerHooks({resolve(specifier,ctx,next) {
+  if (ctx.parentURL?.startsWith(source) && Object.hasOwn(stubs,specifier))
+    return {url:'data:text/javascript,' + encodeURIComponent(stubs[specifier]),shortCircuit:true};
+  return next(specifier,ctx);
+}});
+const { getRoleState, normalizeProfile, requireLevel, loadProfile, invalidateProfile } =
+  await import('./server/src/auth-service.js');
+hooks.deregister();
+await assert.rejects(requireLevel(new Request('https://staff.invalid/'),env,'contributor'), {status:401});
+assert.equal(reads,0);
+for(const emailVerified of [undefined, null, false, 'true', 1, [], {}, true]) {
+  const flags=getRoleState({email:'owner@example.invalid',emailVerified},normalizeProfile());
+  assert.equal(flags.isSuperAdmin,emailVerified===true);
+  assert.equal(flags.isAdmin,emailVerified===true);
+}
+for(const role of ['user','admin','contributor','ctv','superadmin',null,['admin'],'admin ']) {
+  const flags=getRoleState({email:'nobody@example.invalid',emailVerified:true},normalizeProfile({role,isUnlimited:true}));
+  assert.equal(flags.isSuperAdmin,false);
+  assert.equal(flags.isAdmin,role==='admin');
+  assert.equal(flags.isContributor,role==='contributor'||role==='ctv');
+}
+console.log('PASS missing bearer rejected before storage; 8 verification flag variants and 8 profile variants');
+let now=1800000000000;
+Date.now=()=>now;
+assert.equal((await loadProfile(env,'subject-a')).role,'contributor');
+assert.equal((await loadProfile(env,'subject-b')).role,'user');
+assert.equal(reads,2);
+fixtures.set('users/subject-a',{role:'user',isBanned:true});
+now+=14999;
+assert.equal((await loadProfile(env,'subject-a')).role,'contributor');
+assert.equal(reads,2);
+now++;
+assert.equal((await loadProfile(env,'subject-a')).isBanned,true);
+assert.equal(reads,3);
+console.log('OBSERVED cached profile still contributor at +14999 ms; refreshed banned profile at +15000 ms');
+fixtures.set('users/subject-a',{role:'user'});
+assert.equal((await loadProfile(env,'subject-a',{fresh:true})).isBanned,false);
+invalidateProfile('subject-a');
+assert.equal((await loadProfile(env,'subject-a')).role,'user');
+assert.equal(reads,5);
+assert.equal(calls,0);
+console.log('PASS isolate mock: separate user records, explicit refresh, cache invalidation and zero fetch calls');
+JS

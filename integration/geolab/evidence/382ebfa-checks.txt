@@ -1,0 +1,69 @@
+GeoLab manual RC 382ebfad06588b77adcb7fcac613a2ba93066273 · 2026-12-27 ICT
+Base 149fc17ccdf3dd8929039dd0e76defae12838c2b, ahead 41 / behind 0, 87 files changed as of this code commit.
+138 allowlisted files matched the Git blob IDs before the browser run. Partial checkout only.
+SHA-256 of sorted compact JSON {path: Git blob}: ae68adeb19dd49f3e2a0fec734880cac621b6ff0a78d57c90826906fbe9f6650
+
+Node 24.24.0, unfiltered exit 1. Selected raw lines and exact totals below.
+node --test --test-reporter=spec integration/geolab/*.test.mjs server/test/geolab-manual.test.js geometry-lab-v2/tests/*.test.mjs
+✖ GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ (1.124791ms)
+✔ Manual CORS only accepts the exact staff website or same origin, including empty path segments (115.04588ms)
+✔ Manual preflight rejects unknown headers and methods, untrusted origins and missing origins (18.826211ms)
+✔ The origin gate never grants a role and never reinstates wildcard CORS on errors (21.273067ms)
+✔ Count only authenticated validation attempts, before reading malformed input (63.184805ms)
+✔ Expire the per-account window precisely, including retry delay (5.784846ms)
+✔ A full table retains active accounts and admits new ones when the oldest expires (7.214547ms)
+✔ Warn only for two visually inseparable roots, without drawing an unrequested point (69.08565ms)
+✔ Reject incorrect tiny quantities reported by the renderer, including a zero volume (12.068496ms)
+✔ 102 constructions have a closed wire format with ordered references and a verified scale (754.876564ms)
+✔ Drop invalid requests and commands at the applet boundary before any runtime loads (9.94751ms)
+✔ Default editor and renderer have distinct CSP policies and an exact origin allowlist (52.151979ms)
+✔ Manual drawing sources use no dynamic code or HTML sinks and only one fixed applet loader (6.34328ms)
+✔ Worker checks access before manual input and never invokes the AI gateway (74.654605ms)
+✔ Worker applies the bounded expression parser after schema validation (23.611682ms)
+✔ All manual examples produce the same summary on the server and in the editor (507.632763ms)
+✔ HTTP permits only JSON whitespace around the object and keeps editor paste conveniences local (4.956503ms)
+✔ Bad uploads are cancelled without waiting for transport cleanup to settle (4.981451ms)
+✔ An unfinished upload times out even after a partial read and is cancelled once (2.576886ms)
+ℹ tests 298
+ℹ suites 0
+ℹ pass 297
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3106.01718
+✖ failing tests:
+✖ GeoLab: thanh bên không còn gọi trình vẽ thủ công cũ (1.124791ms)
+
+ENOENT: extension/popup.js in the approved partial checkout. Guard remains mandatory.
+env PYTHONDONTWRITEBYTECODE=1 python3 geometry-lab-v2/tests/schema_check.py
+PASS 82 examples in both full and compact schemas (1077–3933 bytes)
+
+env PYTHONDONTWRITEBYTECODE=1 python3 integration/geolab/schema_test.py
+PASS 20 extra constructions under full and compact schemas
+PASS 32 synthetic inputs: 4 parse rejections, 10 schema rejections, 18 require semantic checks
+
+node integration/geolab/bundle-fixture.mjs ../validation-r5/bundler/usr/bin/esbuild ../validation-r5/workerd
+workerd/server/server/run.rs:1394: debug: [ TEST ] manual
+PASS workerd upload: strict JSON, size, partial stream 408, cancellation, origin and retry
+PASS workerd fixture: 102 drawings, 32 synthetic inputs, role, origin and rate checks
+workerd/server/server/run.rs:1401: debug: [ PASS ] manual (10.410510604s)
+PASS staged Worker 187027 bytes, staff site 22083 bytes, square validated
+
+Both schema suites and esbuild/workerd test exited 0.
+The bundle substitutes only local synthetic services; not a full production build.
+
+node extension/build.js --geolab-only ../validation-r5/rc-manual-a
+node extension/build.js --geolab-only ../validation-r5/rc-manual-b
+Both builds passed. A first inspection assumed a content_security_policy field in
+the manifest and stopped with KeyError. The standalone manifest inherits MV3 defaults.
+The corrected inspection checked the default policy, popup markup and editor meta policy.
+PASS identical --geolab-only output 47 files 465792 bytes
+SHA256 sorted file/hash inventory 1ffff2df427ce1b216ff4711350b6a20e04c4193d3ed72a61860a323fe58c806
+PASS no hosts, grants, service worker, content scripts, external entry points, GeoGebra applet or projects
+PASS MV3 action popup.html manifest uses default MV3 CSP; editor meta CSP default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data:; frame-src http://127.0.0.1:4174
+PASS 29 JS / module syntax and source checks for dynamic evaluation or HTML assignment
+CONTENTS geolab/BASIC_PROMPT.md geolab/COVERAGE.md geolab/GRAPH_MINI.md geolab/GRAPH_PROMPT.md geolab/MINI_PROMPT.md geolab/PLANE_MINI.md geolab/PLANE_PROMPT.md geolab/README.md geolab/ROUTER.md geolab/SPACE_MINI.md geolab/SPACE_PROMPT.md geolab/SYSTEM_PROMPT.md geolab/analysis.mjs geolab/app.mjs geolab/catalog.mjs geolab/commands.mjs geolab/conic.mjs geolab/construction.mjs geolab/contract.mjs geolab/dependencies.mjs geolab/draft.mjs geolab/euclid.mjs geolab/examples.mjs geolab/export.mjs geolab/expression.mjs geolab/file-checks.mjs geolab/geometry.mjs geolab/graph-examples.mjs geolab/graph.mjs geolab/index.html geolab/layout.mjs geolab/manual.mjs geolab/origins.mjs geolab/plane-examples.mjs geolab/plane.mjs geolab/prompt-schema.mjs geolab/region.mjs geolab/schema.json geolab/space-examples.mjs geolab/space-layout.mjs geolab/space-math.mjs geolab/space-model.mjs geolab/space-templates.mjs geolab/style.css geolab.css manifest.json popup.html
+
+Native launch remained blocked on this host before loading any extension (round5-entry.txt).
+Package and HTTP mirror tests cannot establish native Chromium MV3 compatibility.

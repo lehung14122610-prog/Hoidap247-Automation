@@ -2,7 +2,16 @@
 
 **Phạm vi ngày 26–27/12/2026.** Trình biên tập web và gói thử MV3, iframe applet, tệp xuất, khung nhập liệu quản trị, đường đi qua `worker.fetch` đến `POST /api/v2/admin/geometry/validate`. Kiểm tra bằng mã nguồn và dữ liệu giả. Chưa triển khai, chưa chứng nhận bảo mật cho toàn kho.
 
-## Kết luận cho `78e2589`
+## Đợt 5 · `382ebfa`
+
+**Chỉ dùng nội bộ với dữ liệu giả.** [Kiểm tra bộ dựng và Worker](integration/geolab/evidence/382ebfa-checks.txt) · [Bộ thử phân quyền riêng](integration/geolab/evidence/382ebfa-auth.txt) · [Lỗi đầu vào đã tái hiện](integration/geolab/evidence/round5-http.txt).
+
+- **Luồng nhận dữ liệu.** Worker trả 400 cho khoảng trắng ngoài JSON ở hai đầu, kể cả NBSP, 413 khi vượt kích thước và 408 nếu nhận nội dung quá 10 giây. Đồng hồ tính toàn bộ lượt đọc, không đặt lại sau mỗi đoạn. Không chờ tác vụ dọn luồng hoàn tất mới trả lỗi. App quản trị vẫn dùng giới hạn 15 giây và chỉ cho tải JSON sau khi xác thực thành công. Bộ đếm áp dụng sau xác thực và trước khi đọc.
+- **Quyền và bộ nhớ đệm.** Với hồ sơ giả, yêu cầu thiếu Bearer nhận 401 trước khi đọc kho. Chỉ giá trị boolean `true` ở cờ xác minh mới cho phép nâng quyền theo email chủ sở hữu. Kiểm tra các vai trò không cấp quyền dựa trên cờ không giới hạn. Dữ liệu hai UID khác nhau được tách. Hồ sơ cũ của cùng UID còn trong cache ở 14.999 ms sau lần đọc đầu tiên. Ở mốc 15.000 ms lần đọc tiếp theo nhận trạng thái khóa mới. Đã kiểm tra đọc mới và xóa cache theo UID. Đây là hành vi trong một tiến trình, chưa đo thời gian lan truyền trên Firebase hoặc nhiều Worker. Cần xác nhận yêu cầu thu hồi quyền trên staging. Không tự tăng số lượt đọc dịch vụ thật.
+- **Gói riêng.** Manifest dùng CSP mặc định của MV3, không khai báo quyền hoặc host. Popup không có script. Editor đặt thêm CSP trong HTML, chỉ mở khung ở `http://127.0.0.1:4174`. Kiểm tra tĩnh 29 mô-đun JavaScript, bộ kiểm tra định dạng thông điệp trên 102 hình ở hai mức xuất và [240 biến thể sai](integration/geolab/evidence/round5-stress.txt) đều đạt. Không đưa chuỗi lệnh, khóa, dữ liệu phiên hoặc bộ đệm applet vào gói gửi thử.
+- **Giới hạn.** `workerd test` dùng router và bộ kiểm tra thật, thay dịch vụ xác thực bằng vai trò thử. Bài kiểm tra quyết định phân quyền chạy riêng. Chưa chạy Firebase thật, bản dựng đầy đủ, cài đặt MV3 hay kiểm toán mọi luồng. Các giới hạn CORS, rate limit, điều kiện cấp phép và kiểm tra phụ thuộc đã ghi bên dưới vẫn áp dụng.
+
+## Kết luận trước đó cho `78e2589`
 
 **Chỉ thử nội bộ. Chưa phát hành.** Không đóng gói các stub đăng nhập hoặc thư viện GeoGebra để phân phối. [Phiếu nghiệm thu](RELEASE_REPORT.md) ghi trạng thái kiểm thử.
 
