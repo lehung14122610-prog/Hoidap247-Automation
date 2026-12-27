@@ -1,5 +1,7 @@
 # GeoLab v2 · Đợt 7 ngày 28/12/2026 ICT
 
+[Worker staging đã được khóa phiên bản](integration/geolab/evidence/round7-lock.txt). Đã tái hiện lỗi trên Wrangler 3, xác nhận hai lượt npm ci ngoại tuyến và chạy Worker thành công bằng Wrangler 4.177.0, esbuild 0.28.2, workerd 1.20261217.1, Node 24.24.0. Không đổi ngày tương thích hay triển khai. Cần xác nhận công cụ mới trên ứng dụng đầy đủ trước khi nhập nhánh.
+
 Đã khôi phục bàn giao tại [`06a5ac2`](integration/geolab/evidence/round7-handoff.txt). Cả ZIP, checksum và SBOM đều có trong Library và trùng từng byte khi tải lại. Không tải lên bản trùng. [Quyết định và hướng dẫn kiểm tra](COMMERCIAL_READINESS.md). Giữ NO-GO thương mại.
 
 ## GeoLab v2 · Đợt 6 ngày 27/12/2026

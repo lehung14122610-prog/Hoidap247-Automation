@@ -1,0 +1,79 @@
+GeoLab staging dependency lock and compatibility · 2026-12-28 ICT
+Parent 8b1e2b59acbf75bf7679f9972738a5225ffa7141 plus this commit. Linux x64, Node 24.24.0, npm 11.21.3.
+Production app code and live bindings were never loaded. Staging tree includes only the source files listed by
+the fixture and support modules, with the following settings mirrored from server/wrangler.toml
+main = "src/worker.js"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+Original package.json + npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+Wrangler 3.114.17, 104 dev locations, 2 deprecated packages. npm ci succeeded. The locked runtime did not.
+0.17.19
+workerd 2025-07-18
+service manual: This Worker requires compatibility date "2026-01-01", but the newest date supported by this server binary is "2025-07-18".
+
+Candidate Wrangler 4.177.0 selected in a separate fixture with no change to the Worker date.
+3 101
+wrangler 4.177.0 { node: '>=22.19.0' }
+workerd 1.20261217.1 { node: '>=16' }
+esbuild 0.28.2 { node: '>=18' }
+miniflare 5.20261217.1 { node: '>=22.19.0' }
+sources []
+deprecated []
+
+After pinning esbuild and workerd directly as development dependencies
+1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9  package-lock.json
+entries 101 base 101 diffs []
+
+node --test --test-reporter=spec integration/geolab/locked-stage.test.mjs
+✔ Linux, macOS and Windows mappings resolve to pinned platform entries without install scripts (5.681431ms)
+✔ Staging refuses stale wrappers, unpinned versions, a missing platform package and new sources (6.183759ms)
+✔ Staging date must match the Worker, keep outbound disabled and reject the old runtime (1.313015ms)
+✔ Staging child environment contains no ambient credentials, preload hooks or proxy settings (0.280364ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 209.991809
+
+npm --prefix server ci --offline --include=dev --include=optional --ignore-scripts --no-audit --no-fund
+npm --prefix server run test:geolab:staging --ignore-scripts
+The two clean offline installs reused an npm cache populated from the public registry, not prior node_modules.
+Run stage-entry
+Staging-only tree 79 files plus three nonsecret Worker settings. No live bindings.
+added 45 packages in 6s
+1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9  server/package-lock.json
+├── esbuild@0.28.2
+├── workerd@1.20261217.1
+└── wrangler@4.177.0
+PASS pinned tools {"esbuild":"0.28.2","workerd":"1.20261217.1","wrangler":"4.177.0"} compatibility 2026-01-01
+workerd/server/server/run.rs:1379: debug: [ TEST ] manual
+PASS workerd upload: strict JSON, size, partial stream 408, cancellation, origin and retry
+PASS workerd fixture: 102 drawings, 32 synthetic inputs, role, origin and rate checks
+workerd/server/server/run.rs:1386: debug: [ PASS ] manual (10.324078263s)
+PASS staged Worker 187112 bytes, staff site 22969 bytes, square validated
+1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9  server/package-lock.json
+Run stage-replay
+Staging-only tree 79 files plus three nonsecret Worker settings. No live bindings.
+added 45 packages in 7s
+GeoLab staging · Chỉ chạy lệnh test:geolab:staging trong môi trường thử.
+Production request refused
+1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9  server/package-lock.json
+├── esbuild@0.28.2
+├── workerd@1.20261217.1
+└── wrangler@4.177.0
+PASS pinned tools {"esbuild":"0.28.2","workerd":"1.20261217.1","wrangler":"4.177.0"} compatibility 2026-01-01
+workerd/server/server/run.rs:1379: debug: [ TEST ] manual
+PASS workerd upload: strict JSON, size, partial stream 408, cancellation, origin and retry
+PASS workerd fixture: 102 drawings, 32 synthetic inputs, role, origin and rate checks
+workerd/server/server/run.rs:1386: debug: [ PASS ] manual (10.307817523s)
+PASS staged Worker 187112 bytes, staff site 22969 bytes, square validated
+1e0e9c475084627572e28d3ec0797f954c7846bdce5282f67620bbad1282a0b9  server/package-lock.json
+
+Second run used CRLF for the runner and capnp file. No Windows execution.
+The lock covers 101 dev-only locations, 45 physically installed here, 0 production dependencies.
+No advisory service was called. No claim about active vulnerabilities, Cloudflare deployment, real users or unrehearsed legacy routes.
+Workerd executes a closed fixture with no outbound network. Its role, datastore and provider stubs are test-only.

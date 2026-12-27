@@ -20,6 +20,19 @@ node integration/geolab/package.mjs verify --file ../manual-check/GeoLab-Manual-
 
 Trước khi chạy, dùng Get-FileHash với SHA-256 từ kênh bàn giao độc lập, giải nén vào chỗ mới, vào thư mục chứa launcher rồi chạy `node launcher.mjs verify` và `node launcher.mjs start`. Mở http://127.0.0.1:4173/ để soạn và lưu JSON. Chế độ nháp không kết nối GeoGebra, không xuất PNG/GGB. Hướng dẫn Windows mô tả sao lưu, phục hồi, dùng Chrome và cách thử applet khi đủ điều kiện. Checksum chỉ đối chiếu nội dung, chưa có chữ ký nhà phát hành.
 
+## Cài đặt Worker để thử thủ công
+
+**PASS trong fixture biệt lập.** [Bằng chứng và lần thử không tương thích](integration/geolab/evidence/round7-lock.txt). Wrangler 3.114.17 chỉ nạp được workerd 2025-07-18. Ứng dụng yêu cầu 2026-01-01. Nâng công cụ phát triển lên Wrangler 4.177.0, workerd 1.20261217.1 và esbuild 0.28.2. Server cần Node từ 22.19, khuyến nghị Node 24 LTS. Gói nháp độc lập vẫn dùng yêu cầu phiên bản trong hướng dẫn riêng. Dùng checkout kiểm thử mới để `npm ci` không thay thư mục phụ thuộc đang dùng.
+
+```powershell
+npm --prefix server ci --include=dev --include=optional --ignore-scripts --no-audit --no-fund
+npm --prefix server run test:geolab:staging --ignore-scripts
+```
+
+Thêm `--offline` ở bước cài nếu cache npm đã có đủ gói cho kiến trúc hiện tại. Trình chạy chọn đúng tệp nhị phân theo nền tảng, kiểm tra lockfile và ngày tương thích, giới hạn biến môi trường truyền cho tiến trình con. Máy thử dùng 45 trong 101 mục phát triển của lockfile. Chỉ kiểm tra bảng ánh xạ trên Windows x64 và macOS. Chưa chạy hai hệ điều hành đó. Không dùng bundle fixture để triển khai. Không hạ ngày tương thích để chạy bản cũ.
+
+**BLOCKED đối với ứng dụng đầy đủ.** Cần kiểm thử Wrangler 4 với cấu hình và dịch vụ thay thế cho mọi binding trên bản mã được cấp quyền. Chưa xác nhận di chuyển công cụ triển khai. Muốn quay lại, giữ nguyên nhánh thử và dùng checkout riêng tại `8b1e2b5` với bộ công cụ cũ đã phê duyệt. Bản cũ không có lockfile Worker, không dùng để kết luận có thể build lặp lại.
+
 ## Các điều kiện nghiệm thu ở 06a5ac2
 
 | Hạng mục | Trạng thái | Bằng chứng hoặc việc còn thiếu |
